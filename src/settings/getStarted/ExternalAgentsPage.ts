@@ -262,7 +262,7 @@ export class ExternalAgentsPage {
     }
 
     const config = ready && node && connectorPath ? buildMcpConfigJson(this.serverKey(), node.path, connectorPath) : '';
-    const copyConfig = new Setting(steps).setDesc(AGENTS_PAGE.step2Desc);
+    const copyConfig = new Setting(steps).setDesc(AGENTS_PAGE.step2Desc).setClass('nexus-code-row');
     setStepName(copyConfig, 2, AGENTS_PAGE.step2Name);
     copyConfig.descEl.createEl('pre', { cls: 'nexus-code', text: config || AGENTS_PAGE.step2NeedsNode });
     copyConfig.addButton(button => button
@@ -271,7 +271,7 @@ export class ExternalAgentsPage {
       .onClick(() => this.copy(config, 'Config copied.')));
 
     const prompt = ready && node && connectorPath ? buildAgentSetupPrompt(this.serverKey(), node.path, connectorPath) : '';
-    const copyPrompt = new Setting(steps).setDesc(AGENTS_PAGE.step3Desc);
+    const copyPrompt = new Setting(steps).setDesc(AGENTS_PAGE.step3Desc).setClass('nexus-code-row');
     setStepName(copyPrompt, 3, AGENTS_PAGE.step3Name);
     copyPrompt.descEl.createEl('pre', { cls: 'nexus-code nexus-prompt', text: prompt || AGENTS_PAGE.step3NeedsNode });
     copyPrompt.addButton(button => button
@@ -381,7 +381,8 @@ export class ExternalAgentsPage {
     const row = new Setting(itemsEl)
       .setName('Shell setup')
       .setDesc(`The nexus command is installed, but your ${fix.shell} shell can’t find it yet. Add this line to ${fix.profilePath}, then run ${fix.reloadCommand} or open a new terminal.`)
-      .setClass('nexus-child-row');
+      .setClass('nexus-child-row')
+      .setClass('nexus-code-row');
     row.descEl.createEl('pre', { cls: 'nexus-code', text: fix.exportLine });
     row.addButton(button => button
       .setButtonText('Copy')

@@ -48,7 +48,7 @@ export class ConversationStateBuilder {
       const controller = new AbortController();
       const abort = () => controller.abort();
       options.signal?.addEventListener('abort', abort, { once: true });
-      const timer = globalThis.setTimeout(abort, Math.min(600_000, Math.max(120_000, maxTokens * 30)));
+      const timer = window.setTimeout(abort, Math.min(600_000, Math.max(120_000, maxTokens * 30)));
       try {
         for await (const chunk of this.llm.generateResponseStream([
           { id: `compaction_state_${offset}`, role: 'user', content: text,
@@ -66,7 +66,7 @@ export class ConversationStateBuilder {
           completed ||= chunk.type === 'turn.completed' || chunk.complete === true;
         }
       } finally {
-        globalThis.clearTimeout(timer);
+        window.clearTimeout(timer);
         options.signal?.removeEventListener('abort', abort);
       }
       if (controller.signal.aborted || !completed) throw new Error('Saved state generation did not complete');
