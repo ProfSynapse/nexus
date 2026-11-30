@@ -106,3 +106,5 @@ Runtime store and disclosure introduce no packages or Node imports. Production b
 ## 2026-10-20 — bounded-storage work
 
 The new modules (trace compactor, tool-result trimming, turn checkpoints) add no packages or Node imports. Hashing uses Web Crypto with an FNV-1a fallback. The reachability check passed. One observation, not acted on: `src/utils/platform.ts:7` says iOS lacks regex lookbehind, yet `src/utils/pathUtils.ts:246` uses `(?<!\.)` and the bundle contains three lookbehinds. The new code avoids them. Whether current minimum iOS versions accept them was not verified. No protocol change.
+
+- 2026-11-30 — Plugin-warning review: dependency entry points were vetted, the standalone CLI was confirmed unreachable from mobile init, and production build/mobile checks passed with the same startup surface. No protocol change.

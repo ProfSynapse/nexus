@@ -2192,11 +2192,11 @@ body.is-mobile .nexus-accordion-toggle {
     overflow-wrap: anywhere;
 }
 
-.setting-item:has(.nexus-code) {
+.setting-item.nexus-code-row {
     align-items: flex-start;
 }
 
-.setting-item:has(.nexus-code) .setting-item-control {
+.setting-item.nexus-code-row .setting-item-control {
     padding-top: 2px;
 }
 

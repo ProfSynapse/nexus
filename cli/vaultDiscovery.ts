@@ -5,6 +5,8 @@
  * pipes are visible to Windows but Node's fs.readdirSync('\\\\.\\pipe\\')
  * reports ENOTDIR, so Windows enumeration uses the built-in PowerShell file
  * system provider. The command is fixed and receives no user-controlled text.
+ * This module is bundled only by scripts/build-cli.mjs (platform: node), never
+ * imported by the Obsidian plugin. Platform from 'obsidian' is unavailable here.
  */
 import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';

@@ -40,6 +40,12 @@ type ServerInfo = {
 /**
  * Refactored MCP Server following SOLID principles
  * Orchestrates specialized services for server operations
+ *
+ * The low-level SDK Server is intentional: RequestHandlerFactory forwards raw
+ * protocol requests to Nexus's dynamic tool/resource/prompt registry. The
+ * high-level McpServer registration and validation path would change that
+ * contract; its deprecation recommendation does not require this advanced use
+ * case to migrate.
  */
 export class MCPServer implements IMCPServer {
     // Core SDK server
