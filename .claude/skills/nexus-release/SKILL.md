@@ -12,8 +12,8 @@ Everything downstream (installing, building, naming the release, uploading
 the release; you make the tagged commit correct and then tag it.
 
 Two consequences shape everything here. The tag is the point of no return — the
-workflow reads the tree *as committed at that tag*. And the workflow guards only
-three things, so everything else is on you.
+workflow reads the tree *as committed at that tag*. The workflow's explicit guard
+checks version metadata; it does not replace the release checks below.
 
 Path convention: `<repo>/…` means relative to the Nexus repo root. Bare paths
 (`protocols/…`, `scripts/…`) are inside this skill.

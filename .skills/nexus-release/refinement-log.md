@@ -149,3 +149,5 @@ mirrored with the repository sync command.
 - 2026-11-10 | Preparing 5.22.0 with locked pnpm import, real test-vault bundle verification and affected-media review; existing procedures cover the installation and CLI targeting issues. No procedure change.
 
 - 2026-11-19: Owner selected patch versions despite newly added models. Locked pnpm builds, full test suites and isolated app verification completed. Qualified repo-owned media paths with <repo> in doc-review.md and this log so skill validation resolves them correctly.
+
+- 2026-12-01 | The router still described a fixed number of workflow guards after versioned schema checks were added. Replaced the stale count with the actual metadata-guard scope. Locked pnpm setup, Node20.19.0 build, media review and isolated Obsidian candidate checks followed the existing protocol. Files: SKILL.md, this log.

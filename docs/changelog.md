@@ -1,5 +1,16 @@
 # Nexus Changelog
 
+## December 2026
+
+**v5.22.2** — Antigravity chat tools, cache recovery, and safer PDF processing
+
+- Antigravity CLI chat streams through ACP on macOS and Linux with `agy` 1.5.14 or newer, using your existing Google sign-in. Its session can use the current vault's Nexus tools and built-in resource/task helpers; filesystem, terminal, delegation and other MCP servers are disabled. Existing Google CLI settings carry over. Windows keeps text completions ([#452](https://github.com/ProfSynapse/nexus/pull/452)).
+- Rebuilt caches remain usable when a local snapshot cannot be saved, so that failure no longer prevents storage from starting. Nexus retries snapshot persistence without discarding the usable cache or synced changes ([#450](https://github.com/ProfSynapse/nexus/pull/450)).
+- Gemini read-aloud accepts the WAV audio returned by Gemini 3.8 TTS without adding a second WAV header. Older saved speech-model choices move to the supported replacement while retaining the selected voice ([#447](https://github.com/ProfSynapse/nexus/pull/447)).
+- Updated PDF, XML and MCP dependencies address known security advisories. Code previews in external-agent setup keep their alignment without broad CSS selectors, and conversation checkpoint timers use Obsidian's window ([#453](https://github.com/ProfSynapse/nexus/pull/453)).
+
+---
+
 ## November 2026
 
 **v5.22.1** — New speech and chat models, and configurable endpoint context windows

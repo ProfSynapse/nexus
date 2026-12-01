@@ -296,3 +296,5 @@ Verified the installed 5.21.3 candidate in Nexus Redesign Test with matching art
 On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-first `eval` reached the verified test vault after vault-first `dev:debug on`. The installed candidate passed twice after plugin reload with a disposable 1.2 MB cache and injected export failures. Updated `protocols/live-loop.md` with the debugger and vault verification sequence.
 
 - 2026-11-30 — Plugin-warning review: full Jest/build checks passed and PDF.js text extraction plus OffscreenCanvas rendering were exercised in the running Obsidian renderer without deploying the plugin. No procedure change.
+
+- 2026-12-01: Locked release-engine build and full tests passed. The isolated Obsidian candidate reported the intended running version, ready storage and clean errors through a vault-asserted TTY CLI wrapper. Existing live-loop guidance covered the targeting checks; no procedure change.
