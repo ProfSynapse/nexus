@@ -82,6 +82,8 @@ Sign-in requests begin when you choose Connect. ChatGPT on mobile and GitHub Cop
 
 Ollama and LM Studio talk to your own machine and leave it entirely.
 
+**Local CLI providers.** Chat through Claude Code or Antigravity starts the installed CLI, which manages its own provider connections using your existing account. Your prompt and the vault context included in that chat go through that CLI. On macOS and Linux, Antigravity's ACP session can use this vault's Nexus MCP server and its built-in resource/task helpers; filesystem, terminal, delegation and other MCP servers are disabled in that session. Windows uses text completions.
+
 **Addresses you add yourself.** An OpenAI-compatible endpoint (Providers) is contacted only at the URL you enter, and only when you connect to discover models, check a model's context window, or chat with one of its models. A Hermes or OpenClaw remote agent (Remote agents) is contacted only at the URL you enter; while a connection is enabled, Nexus also checks its availability once on startup and every 30 seconds after that, without sending any vault content. A task delegated to a remote agent sends that agent the task text and whatever context the model attaches to it. Turn the connection off to stop all of these requests.
 
 **Downloads for optional desktop features.** A few features fetch their engine the first time you enable them, rather than shipping inside `main.js` — the download is cached and does not repeat. Never enabling the feature means never making the request.

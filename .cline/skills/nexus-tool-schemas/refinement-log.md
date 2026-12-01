@@ -53,3 +53,5 @@ Exported the search memory subset through the live normalizer and validated the 
 - 2026-11-10 | Version lifecycle generated the CLI and MCP release bundle; catalog and exporter-coverage gates pass. No procedure change.
 
 - 2026-11-19: Release lifecycle regenerated versioned catalogs and compatibility aliases; no procedure change.
+
+- 2026-12-01: Regenerated the patch release catalogs through the version lifecycle and validated the repo-root alias. No protocol change.

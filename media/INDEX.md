@@ -1193,6 +1193,18 @@ Refresh recipe: In a sanitized practice vault, connect a local or fictional endp
 
 Watch: `src/components/openai-compatible/*`, `src/services/llm/adapters/openai-compatible/*`, `styles.css`
 
+## antigravity-acp-chat — Antigravity ACP chat with vault-scoped Nexus tools
+
+Status: **planned**. Coverage gap for Antigravity ACP streaming and the restricted vault MCP tool session introduced in 5.22.2; no authenticated capture claimed.
+
+Source: https://github.com/ProfSynapse/nexus/pull/452
+
+Placements: none in scanned repository files.
+
+Refresh recipe: In a sanitized practice vault on macOS or Linux with an existing authorized Antigravity login, choose an Antigravity model and record a real streamed response plus one Nexus vault tool call. Verify that filesystem, terminal, delegation and other MCP servers are disabled; hide account identity and retain actual capture versions.
+
+Watch: `src/services/llm/adapters/google-gemini-cli/*`, `src/settings/tabs/ProvidersTab.ts`, `src/ui/chat/services/ChatSendCoordinator.ts`, `styles.css`
+
 ## Other discovered media references
 
 These are indexed even without a catalog entry. Register product screenshots and demos; badges and mockup/example references can remain here.
