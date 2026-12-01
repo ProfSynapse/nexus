@@ -183,6 +183,11 @@ A vault-asserted plugin-manager disable, manifest refresh from the installed
 folder, and enable loaded the candidate. Recheck readiness and fresh errors after
 that operation; a successful CLI acknowledgement alone does not prove replacement.
 
+When refreshing an `app.plugins.manifests` entry from the installed manifest,
+preserve its runtime `dir` field. The JSON file does not contain that directory;
+replacing the entry with raw JSON caused `Failed to enable: nexus` on Linux
+Obsidian 1.15.1. Restoring the verified plugin directory before enabling fixed it.
+
 ### 9. Commit and push
 ```bash
 git add <the files from step 7>
