@@ -14,10 +14,10 @@
       ],
       "recipe": "Open the public course page, confirm its title and availability, and review the README and visual-guide callouts for accurate optional course promotion.",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "336bda8dbd5fe1641ed04c25c6c35ce83931c3d3f5b1fb046711d68c642b2a5d",
+        "head": "b3714f8d2dd928300a42fef820489be1ff9c9bab",
+        "fingerprint": "0481744050476a3c26429c8b95baf9bae05f5cd4bdb6c487bfc236ebe390eadb",
         "decision": "keep",
-        "note": "Verified the public Your AI Second Brain landing page on 2026-12-01. README and visual-tour CTA remain optional alongside complete setup docs; no course publication changed.",
+        "note": "Verified public Your AI Second Brain landing page on 2026-12-01 and current committed README/visual-tour placement. CTA is optional alongside complete setup docs; no external course changes.",
         "date": "2026-12-01"
       }
     },
