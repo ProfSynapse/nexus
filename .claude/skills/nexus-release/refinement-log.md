@@ -151,3 +151,5 @@ mirrored with the repository sync command.
 - 2026-11-19: Owner selected patch versions despite newly added models. Locked pnpm builds, full test suites and isolated app verification completed. Qualified repo-owned media paths with <repo> in doc-review.md and this log so skill validation resolves them correctly.
 
 - 2026-12-01 | The router still described a fixed number of workflow guards after versioned schema checks were added. Replaced the stale count with the actual metadata-guard scope. Locked pnpm setup, Node20.19.0 build, media review and isolated Obsidian candidate checks followed the existing protocol. Files: SKILL.md, this log.
+
+- 2026-12-01 | Restoring the isolated test plugin failed after a manifest refresh discarded its runtime dir field. Preserving the verified plugin directory restored enablement. Added the observed requirement to cut-release.md; the original test plugin version was read back successfully.
