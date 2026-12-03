@@ -2,7 +2,7 @@
 """Check that the Nexus repo is in a releasable state before a tag is pushed.
 
 ERRORS reproduce, locally and for free, the exact `Validate version metadata`
-guard in .github/workflows/release.yml:
+guard and built-artifact size gate in .github/workflows/release.yml:
 
   1. package.json version is a bare X.Y.Z
   2. manifest.json version equals it
@@ -10,6 +10,7 @@ guard in .github/workflows/release.yml:
   4. with --tag: the tag equals it and is itself a bare X.Y.Z (the workflow's
      tag filter has no `v` prefix, and a non-matching tag fires nothing at all)
   5. schemas/manifest.json points at CLI and MCP artifacts for that version
+  6. built plugin assets exist and fit scripts/release-size-budget.json
 
 A non-zero exit here is a release that would have failed after the tag existed.
 
@@ -332,6 +333,32 @@ def check_workflow(root: Path, report: Report) -> None:
         )
 
 
+def check_release_size(root: Path, report: Report) -> None:
+    """Use the same byte budget as the Node build and hosted release gates."""
+    budget = load_json(root / "scripts" / "release-size-budget.json", report)
+    if budget is None:
+        return
+    limit = budget.get("maxBytes")
+    assets = budget.get("assets")
+    if (type(limit) is not int or limit <= 0 or not isinstance(assets, list)
+            or not assets or any(not isinstance(name, str) or Path(name).name != name for name in assets)):
+        report.error("scripts/release-size-budget.json", "invalid byte limit or asset list")
+        return
+    for name in assets:
+        asset = root / name
+        try:
+            if not asset.is_file():
+                report.error(name, "built asset is missing; run the production build before tagging")
+                continue
+            size = asset.stat().st_size
+            if size == 0:
+                report.error(name, "built asset is empty")
+            elif size > limit:
+                report.error(name, f"{size} bytes exceeds the {limit}-byte release limit")
+        except OSError as exc:
+            report.error(name, f"cannot inspect built asset: {exc}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -367,6 +394,7 @@ def main() -> int:
         check_changelog(root, version, report)
     check_formatting(root, report)
     check_workflow(root, report)
+    check_release_size(root, report)
 
     for w in report.warnings:
         print(f"WARN  {w}")

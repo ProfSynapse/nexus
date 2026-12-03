@@ -53,6 +53,11 @@ Read it: `cat .github/workflows/release.yml`.
   `../scripts/check_release_ready.py` reproduces these as errors.
 - **Build.** `npm ci` then `npm run build`, from the tagged commit, on a pinned
   Node version.
+- **Size.** The build and a separate pre-publication workflow step run
+  `scripts/check-release-size.mjs`. It reads `scripts/release-size-budget.json`
+  and rejects missing, empty, or greater-than-5,000,000-byte plugin files.
+  `check_release_ready.py` reads the same policy before tagging. Only raw byte
+  counts matter; compressed downloads do not change the Sync file-size limit.
 - **Publish.** The release name is set from the tag ref, so the title is always
   the bare number — there is no manual naming step and nothing to get wrong.
   Release notes are auto-generated. Uploaded assets are the plugin files plus

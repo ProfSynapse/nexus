@@ -1,10 +1,10 @@
 /**
  * Location: src/agents/ingestManager/tools/services/PdfTextExtractor.ts
- * Purpose: Extract text content from PDF pages using pdfjs-dist getTextContent().
+ * Purpose: Extract text content from PDF pages using Obsidian's PDF.js API.
  * This is the default (free) PDF mode — no LLM API calls needed.
  *
  * Used by: IngestionPipelineService (text mode)
- * Dependencies: pdfjs-dist legacy build
+ * Dependencies: Obsidian's public loadPdfJs API
  */
 
 import { PdfPageContent } from '../../types';
@@ -12,7 +12,7 @@ import { loadPdfJs } from './PdfJsLoader';
 
 /**
  * Extract text from all pages of a PDF file.
- * Uses pdfjs-dist's legacy getTextContent() build for Node/Electron compatibility.
+ * Uses the same PDF engine and worker as Obsidian's PDF viewer.
  */
 export async function extractPdfText(pdfData: ArrayBuffer): Promise<PdfPageContent[]> {
   const pdfjsLib = await loadPdfJs();

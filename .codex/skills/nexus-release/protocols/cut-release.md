@@ -98,6 +98,15 @@ grep -A4 'setup-node' .github/workflows/release.yml
 
 If yours differs, treat a green local build as necessary but not sufficient.
 
+The production build must pass `npm run size:check`. The shared policy in
+`<repo>/scripts/release-size-budget.json` limits each plugin asset to **5,000,000
+raw bytes** for Obsidian Sync compatibility. Gzip size is irrelevant. The hosted
+release workflow repeats this check before creating a release, and the readiness
+script rejects missing, empty, or oversized built assets. Do not raise the limit
+to make a release pass; reduce the bundle first.
+
+Run `npm run test:release-size` when changing the budget or its enforcement.
+
 When machine policy requires pnpm, import the committed npm lockfile into a
 temporary pnpm lockfile and use a temporary workspace with `nodeLinker: hoisted`.
 Strict pnpm isolation cannot resolve npm-hoisted transitive imports such as the

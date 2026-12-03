@@ -298,3 +298,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-11-30 — Plugin-warning review: full Jest/build checks passed and PDF.js text extraction plus OffscreenCanvas rendering were exercised in the running Obsidian renderer without deploying the plugin. No procedure change.
 
 - 2026-12-01: Locked release-engine build and full tests passed. The isolated Obsidian candidate reported the intended running version, ready storage and clean errors through a vault-asserted TTY CLI wrapper. Existing live-loop guidance covered the targeting checks; no procedure change.
+
+- 2026-12-02: Verified the host PDF loader in the real Obsidian renderer using a disposable probe plugin and generated two-page PDF: exact text, page progress, PNG signatures and dimensions passed with the host worker unchanged. Vault-first eval targeted the asserted test vault. Asynchronous eval returned no CLI value; storing its result on the test window and reading it synchronously exposed completion and errors. The retry tests failed after injecting a cached-rejection regression, then passed after restoration. No testing procedure change.

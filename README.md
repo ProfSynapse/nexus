@@ -93,7 +93,7 @@ Ollama and LM Studio talk to your own machine and leave it entirely.
 | Semantic search | `cdn.jsdelivr.net` (transformers.js), `huggingface.co` (embedding model) |
 | Vector cache | `cdn.jsdelivr.net` or `unpkg.com` (`sqlite3.wasm`) |
 | Data analysis | `cdn.jsdelivr.net` (Pyodide), `files.pythonhosted.org` (openpyxl) |
-| PDF ingestion | `cdn.jsdelivr.net` (pdf.js worker) |
+| PDF ingestion | Uses Obsidian's installed PDF engine and worker; no separate PDF.js download |
 | In-browser local models | `cdn.jsdelivr.net`, `esm.run`, `huggingface.co`, `raw.githubusercontent.com` (model weights) |
 
 **Housekeeping.** Opening Nexus settings checks for a newer version (`api.github.com`, `raw.githubusercontent.com`). Asking an agent to load the built-in guides workspace fetches the current guides (`raw.githubusercontent.com`).

@@ -44,6 +44,11 @@ jobs:
       - name: Build release assets
         run: npm run build
 
+      - name: Enforce Obsidian Sync file size budget
+        run: |
+          npm run test:release-size
+          npm run size:check
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:

@@ -1,34 +1,33 @@
 /**
  * Location: src/agents/ingestManager/tools/services/PdfJsLoader.ts
- * Purpose: Load PDF.js in a way that works inside the Obsidian/Electron renderer.
+ * Purpose: Reuse Obsidian's PDF engine and its matching local worker.
  *
- * PDF.js treats the renderer as a browser and expects a configured workerSrc.
- * Obsidian community releases can only ship main.js/manifest.json/styles.css,
- * so the worker must not be bundled into main.js or emitted as a separate
- * release asset. Configure PDF.js to load its worker lazily when PDF ingestion
- * is actually used.
+ * A second PDF.js copy adds more than 500 KB to main.js and needs a worker
+ * download. Obsidian's public loader supplies both. Defer loading until needed.
  */
 
-type PdfJsModule = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
+import { loadPdfJs as loadObsidianPdfJs } from 'obsidian';
+
+// Type-only: this package must not enter the production bundle.
+type PdfJsModule = Pick<typeof import('pdfjs-dist/legacy/build/pdf.mjs'), 'getDocument'>;
 
 let pdfJsModulePromise: Promise<PdfJsModule> | null = null;
 
 export async function loadPdfJs(): Promise<PdfJsModule> {
   if (!pdfJsModulePromise) {
-    pdfJsModulePromise = initializePdfJs();
+    pdfJsModulePromise = loadObsidianPdfJs()
+      .then((pdfjsLib: unknown) => {
+        if (typeof pdfjsLib !== 'object' || pdfjsLib === null ||
+            !('getDocument' in pdfjsLib) || typeof pdfjsLib.getDocument !== 'function') {
+          throw new Error('Obsidian could not load its PDF engine.');
+        }
+        return pdfjsLib as PdfJsModule;
+      })
+      .catch((error: unknown) => {
+        // A temporary failure must not poison later ingestion attempts.
+        pdfJsModulePromise = null;
+        throw error;
+      });
   }
   return pdfJsModulePromise;
-}
-
-async function initializePdfJs(): Promise<PdfJsModule> {
-  // The legacy entry guards Node APIs with its environment check and excludes
-  // Electron renderers; keep this deferred so mobile init never loads PDF.js.
-  const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-
-  if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/legacy/build/pdf.worker.mjs`;
-  }
-
-  return pdfjsLib;
 }
