@@ -6,6 +6,7 @@ import { cloneSettings, mergeSettingsChanges, reconcileSettingsInPlace, settings
 import { SecretStore } from './services/secrets/SecretStore';
 import { normalizeInstructionLibrarySettings } from './services/instructions/InstructionMetadataService';
 import { normalizeRetiredMediaDefaults } from './services/llm/types/RetiredMediaModels';
+import { normalizeRetiredChatDefaults } from './services/llm/types/RetiredChatModels';
 import {
     clearStoredSecrets,
     hydrateSecrets,
@@ -116,10 +117,11 @@ export class Settings {
                     // Ensure providers exists with all default providers
                     providers
                 };
-                // Saved image/video defaults naming a retired model id move to
+                // Saved defaults naming a retired model id move to
                 // the documented successor, in memory only; see
                 // normalizeRetiredMediaDefaults for why data.json is not rewritten.
                 normalizeRetiredMediaDefaults(settings.llmProviders);
+                normalizeRetiredChatDefaults(settings.llmProviders);
             }
         } catch {
             // Continue with defaults - plugin should still function

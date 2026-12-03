@@ -27,7 +27,7 @@ function config() {
     defaults: { ...value.defaults, maxRetries: 0, maxTokens: 2048, maxToolIterations: 2 } };
 }
 
-const provider = { id: 'google', apiKey: 'not-a-real-key', models: ['gemini-4-argon'] };
+const provider = { id: 'google', apiKey: 'not-a-real-key', models: ['gemini-4-carbon'] };
 
 afterEach(() => jest.restoreAllMocks());
 

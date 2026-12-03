@@ -41,7 +41,7 @@ describe('eval HTTP usage accounting', () => {
       const capture = new RequestCapture();
       capture.install({ enabled: true, dumpOnFailure: true, artifactsDir: dir });
       await capture.runWithScope('scenario-one', async () => {
-        await requestUrl({ url: 'https://example.com/models/gemini-4-argon:streamGenerateContent?key=secret',
+        await requestUrl({ url: 'https://example.com/models/gemini-4-carbon:streamGenerateContent?key=secret',
           headers: { Authorization: 'secret' } });
       });
       expect(capture.getCapturedRequests()[0].response.body).not.toContain('usageMetadata');

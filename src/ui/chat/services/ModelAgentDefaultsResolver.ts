@@ -15,6 +15,7 @@ import { buildOpenAICompatibleModels, OPENAI_COMPATIBLE_CONTEXT_WINDOW } from '.
 import { resolveAgentTemperature } from '../../../services/llm/utils/SubagentModelResolver';
 import { getContextWindowOverrideKey } from '../utils/ContextWindowSettings';
 import { DEFAULT_IMAGE_MODEL } from '../../../services/llm/types/ImageTypes';
+import { getRetiredChatModel } from '../../../services/llm/types/RetiredChatModels';
 
 interface PluginWithSettings {
   settings?: {
@@ -151,6 +152,8 @@ export class ModelAgentDefaultsResolver {
     if (!providerId || !modelId) {
       return null;
     }
+
+    modelId = getRetiredChatModel(providerId, modelId)?.replacement ?? modelId;
 
     const availableModels = await this.deps.getAvailableModels();
     const discoveredModel = availableModels.find(

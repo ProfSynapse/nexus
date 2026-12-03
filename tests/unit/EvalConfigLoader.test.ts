@@ -107,10 +107,11 @@ describe('EvalConfigLoader', () => {
     ]);
   });
 
-  it('loads the bounded Argon matrix and permits explicit budget overrides', async () => {
+  it('loads the historical Argon matrix with a Carbon target and explicit budget overrides', async () => {
     const { loadConfig } = await import('../eval/ConfigLoader');
+    process.env.EVAL_TARGETS = 'google=gemini-4-carbon';
     const config = loadConfig('tests/eval/configs/gemini-4-argon-2026-10-13.yaml');
-    expect(config.providers.google.models).toEqual(['gemini-4-argon']);
+    expect(config.providers.google.models).toEqual(['gemini-4-carbon']);
     expect(config.scenarioNames).toHaveLength(5);
     expect(config.defaults).toMatchObject({ maxTokens: 2048, maxToolIterations: 4, maxRetries: 0,
       enableThinking: true, thinkingEffort: 'low' });
