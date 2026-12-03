@@ -17,8 +17,6 @@
 
 import { ModelSpec } from '../modelTypes';
 
-export const GOOGLE_ARGON_MODEL = 'gemini-4-argon';
-
 export const GOOGLE_MODELS: ModelSpec[] = [
   // https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-neon (verified 2026-11-19).
   {
@@ -70,33 +68,6 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     apiName: 'gemini-4-carbon',
     googleGeneration: { thinkingLevels: ['low', 'medium', 'high'], maxStreamingTokens: 65536 },
     releaseDate: '2026-11-10',
-    // Shared input + thinking + output window. The authenticated models.get
-    // listing publishes 32,768 output tokens; streaming permits an explicit
-    // allowance up to 65,536 without the separate long-decode protocol.
-    contextWindow: 1048576,
-    maxTokens: 32768,
-    // https://ai.google.dev/gemini-api/docs/pricing
-    // Introductory rates through November 30, 2026; double to $4/$20/$0.20
-    // (input/output/implicit cache read) on December 1, 2026. Revisit then.
-    inputCostPerMillion: 2,
-    outputCostPerMillion: 10,
-    cacheReadCostPerMillion: 0.1,
-    supportsSamplingParams: false,
-    capabilities: {
-      supportsJSON: true,
-      supportsImages: true,
-      supportsFunctions: true,
-      supportsStreaming: true,
-      supportsThinking: true
-    }
-  },
-
-  {
-    provider: 'google',
-    name: 'Gemini 4 Argon',
-    apiName: GOOGLE_ARGON_MODEL,
-    googleGeneration: { thinkingLevels: ['low', 'medium', 'high'], maxStreamingTokens: 65536 },
-    releaseDate: '2026-10-13',
     // Shared input + thinking + output window. The authenticated models.get
     // listing publishes 32,768 output tokens; streaming permits an explicit
     // allowance up to 65,536 without the separate long-decode protocol.

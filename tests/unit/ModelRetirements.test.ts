@@ -12,6 +12,11 @@ import { ModelRegistry } from '../../src/services/llm/adapters/ModelRegistry';
 import { getVideoModel } from '../../src/services/llm/types/VideoTypes';
 import { OpenRouterVideoAdapter } from '../../src/services/video/adapters/OpenRouterVideoAdapter';
 import { DEFAULT_LLM_PROVIDER_SETTINGS, LLMProviderSettings } from '../../src/types/llm/ProviderTypes';
+import { getRetiredChatModel, normalizeRetiredChatDefaults } from '../../src/services/llm/types/RetiredChatModels';
+import { Settings } from '../../src/settings';
+import { ModelAgentManager } from '../../src/ui/chat/services/ModelAgentManager';
+import { resolveAgentModel } from '../../src/services/llm/utils/SubagentModelResolver';
+import type { Plugin } from 'obsidian';
 
 function settingsWith(providers: Array<'google' | 'openai'>, extra: Partial<LLMProviderSettings> = {}): LLMProviderSettings {
   const settings = JSON.parse(JSON.stringify(DEFAULT_LLM_PROVIDER_SETTINGS)) as LLMProviderSettings;
@@ -67,8 +72,10 @@ describe('retired realtime models', () => {
   });
 });
 
-describe('chat models past or at shutdown are gone', () => {
+describe('retired chat models are no longer offered', () => {
   it.each([
+    ['google', 'gemini-4-argon'],
+    ['openrouter', 'google/gemini-4-argon'],
     ['openrouter', 'minimax/minimax-m2.7'],
     ['openrouter', 'xiaomi/mimo-v2-omni'],
     ['openrouter', 'xiaomi/mimo-v2-pro'],
@@ -87,11 +94,73 @@ describe('chat models past or at shutdown are gone', () => {
     ['openai', 'gpt-6.1-terra'],
     ['openai-codex', 'gpt-6.1-terra'],
     ['openrouter', 'openai/gpt-6.1-terra'],
-    ['openrouter', 'google/gemini-4-argon'],
+    ['google', 'gemini-4-carbon'],
+    ['openrouter', 'google/gemini-4-carbon'],
     ['openrouter', 'anthropic/claude-haiku-4.5']
   ])('%s %s is offered', (provider, id) => {
     expect(ModelRegistry.findModel(provider, id)).toBeDefined();
   });
+});
+
+describe.each([
+  ['google', 'gemini-4-argon', 'gemini-4-carbon'],
+  ['openrouter', 'google/gemini-4-argon', 'google/gemini-4-carbon']
+])('saved %s Argon selections', (provider, model, replacement) => {
+  it('maps to a shipped successor with the shutdown date', () => {
+    expect(getRetiredChatModel(provider, model)).toEqual({ id: model, replacement, shutdown: '2026-12-15' });
+    expect(ModelRegistry.findModel(provider, replacement)).toBeDefined();
+  });
+
+  it('loads chat and agent defaults on Carbon without rewriting synced settings', async () => {
+    const stored = { llmProviders: { defaultModel: { provider, model }, agentModel: { provider, model } } };
+    const plugin = { loadData: jest.fn(async () => stored), saveData: jest.fn() } as unknown as Plugin;
+    const settings = new Settings(plugin);
+    await settings.loadSettings();
+    expect(settings.settings.llmProviders.defaultModel).toEqual({ provider, model: replacement });
+    expect(settings.settings.llmProviders.agentModel).toEqual({ provider, model: replacement });
+    expect(normalizeRetiredChatDefaults(settings.settings.llmProviders)).toBe(false);
+    expect(stored.llmProviders.defaultModel.model).toBe(model);
+    expect(stored.llmProviders.agentModel.model).toBe(model);
+    expect(plugin.saveData).not.toHaveBeenCalled();
+  });
+
+  it('reopens saved chat and agent models on Carbon with their thinking preferences', async () => {
+    const metadata = { chatSettings: {
+      providerId: provider, modelId: model, agentProvider: provider, agentModel: model,
+      thinking: { enabled: true, effort: 'high' }, agentThinking: { enabled: true, effort: 'low' }
+    } };
+    const conversationService = {
+      getConversation: jest.fn(async () => ({ metadata })),
+      updateConversationMetadata: jest.fn()
+    };
+    const manager = new ModelAgentManager({}, {
+      onModelChanged: jest.fn(), onPromptChanged: jest.fn(), onSystemPromptChanged: jest.fn()
+    }, conversationService);
+    jest.spyOn(manager, 'getAvailableModels').mockResolvedValue([]);
+    jest.spyOn(manager, 'getAvailablePrompts').mockResolvedValue([]);
+    await manager.initializeFromConversation('old-argon-chat');
+    expect(manager.getSelectedModel()).toMatchObject({ providerId: provider, modelId: replacement, supportsThinking: true });
+    expect(manager.getThinkingSettings()).toEqual({ enabled: true, effort: 'high' });
+    expect(manager.getAgentSettings()).toMatchObject({ provider, model: replacement, thinking: { enabled: true, effort: 'low' } });
+    expect(metadata.chatSettings.modelId).toBe(model);
+    expect(metadata.chatSettings.agentModel).toBe(model);
+    expect(conversationService.updateConversationMetadata).not.toHaveBeenCalled();
+  });
+
+  it.each(['explicit', 'conversation', 'defaultAgent', 'chat'] as const)('resolves an agent request from %s on Carbon', layer => {
+    expect(resolveAgentModel({ [layer]: { provider, model } })).toMatchObject({ provider, model: replacement });
+  });
+});
+
+it('keeps current and custom chat models, and provider boundaries unchanged', () => {
+  for (const [provider, model] of [
+    ['google', 'gemini-4-carbon'], ['google', 'gemini-4-neon'], ['google', 'gemini-4-hydrogen'],
+    ['custom', 'gemini-4-argon'], ['google', 'google/gemini-4-argon'], ['openrouter', 'gemini-4-argon'],
+    ['constructor', 'gemini-4-argon'], ['google', 'constructor']
+  ]) {
+    expect(getRetiredChatModel(provider, model)).toBeUndefined();
+    expect(resolveAgentModel({ explicit: { provider, model } })).toMatchObject({ provider, model });
+  }
 });
 
 describe('ElevenLabs speech catalog', () => {

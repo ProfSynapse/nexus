@@ -2,6 +2,12 @@
 
 ## December 2026
 
+**Unreleased** — Gemini 4 Argon retirement
+
+- Removed Gemini 4 Argon from Google AI and OpenRouter model pickers ahead of its December 15, 2026 retirement, when Google redirects it to Gemini 4 Carbon. Saved chat and agent defaults and conversation selections use Carbon on the same provider. Settings normalize in memory without rewriting synced settings or conversation history on load.
+
+---
+
 **v5.22.4** — Smaller plugin bundle and enforced release limits
 
 - PDF ingestion reuses Obsidian's installed PDF engine and local worker, reducing the plugin bundle below the 5 MB file limit without removing text extraction or page rendering ([#455](https://github.com/ProfSynapse/nexus/pull/455)).

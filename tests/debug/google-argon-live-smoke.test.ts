@@ -17,7 +17,7 @@ import { GoogleAdapter } from '../../src/services/llm/adapters/google/GoogleAdap
 
 jest.setTimeout(180_000);
 const describeLive = process.env.RUN_GOOGLE_ARGON_SMOKE === '1' ? describe : describe.skip;
-const model = process.env.GOOGLE_STANDARD_SMOKE_MODEL || 'gemini-4-argon';
+const model = process.env.GOOGLE_STANDARD_SMOKE_MODEL || 'gemini-4-carbon';
 
 function apiKey(): string {
   if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;

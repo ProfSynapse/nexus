@@ -24,6 +24,7 @@ import type { ThinkingSettings } from '../../../types/llm/ProviderTypes';
 import { getContextWindowOverrideKey, resolveContextWindowLimit } from '../../../ui/chat/utils/ContextWindowSettings';
 import { getRegistryContextWindow, modelAcceptsSamplingParams } from './modelCapabilityLookup';
 import { resolveThinkingForModel, type ThinkingPreference } from './resolveThinkingForModel';
+import { getRetiredChatModel } from '../types/RetiredChatModels';
 
 /** Providers that run on this device. Agent runs prefer cloud models. */
 export const LOCAL_PROVIDERS: readonly string[] = ['webllm', 'ollama', 'lmstudio'];
@@ -78,6 +79,12 @@ function isComplete(ref: ModelRef | null | undefined): ref is { provider: string
 }
 
 export function resolveAgentModel(input: ResolveAgentModelInput): ResolvedAgentModel {
+  const resolved = resolveConfiguredAgentModel(input);
+  const retired = getRetiredChatModel(resolved.provider, resolved.model);
+  return retired ? { ...resolved, model: retired.replacement } : resolved;
+}
+
+function resolveConfiguredAgentModel(input: ResolveAgentModelInput): ResolvedAgentModel {
   const available = input.availableProviders;
   const isAvailable = (provider: string): boolean => !available || available.includes(provider);
 
