@@ -2,6 +2,13 @@
 
 ## December 2026
 
+**v5.22.3** — Mobile dialogs stay clear of the status bar
+
+- On iPhone, close buttons in Settings and other dialogs no longer overlap the clock, Wi-Fi, or battery indicators when Nexus is enabled. Nexus now preserves Obsidian's mobile dialog size limits and applies its layout adjustments only to its own dialogs.
+- If you installed the temporary `nexus-mobile-safe-area` CSS snippet, you can turn it off after updating.
+
+---
+
 **v5.22.2** — Antigravity chat tools, cache recovery, and safer PDF processing
 
 - Antigravity CLI chat streams through ACP on macOS and Linux with `agy` 1.5.14 or newer, using your existing Google sign-in. Its session can use the current vault's Nexus tools and built-in resource/task helpers; filesystem, terminal, delegation and other MCP servers are disabled. Existing Google CLI settings carry over. Windows keeps text completions ([#452](https://github.com/ProfSynapse/nexus/pull/452)).
