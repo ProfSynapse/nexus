@@ -126,8 +126,8 @@ the previous connector. See `../references/release-machinery.md` for why
 `src/utils/cliAssets.ts` behaves differently.
 
 ### 8. Run the tests that gate the release
-The release workflow runs **no tests at all**. Nothing but you stands between a
-broken suite and a published tag.
+The release workflow runs the size-budget regression tests. It does not run
+Jest, so run the application tests before publishing a tag.
 
 ```bash
 npx jest tests/unit/shippedGuidanceCommands.test.ts   # always

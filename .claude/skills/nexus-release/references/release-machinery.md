@@ -54,7 +54,7 @@ Read it: `cat .github/workflows/release.yml`.
 - **Build.** `npm ci` then `npm run build`, from the tagged commit, on a pinned
   Node version.
 - **Size.** The build and a separate pre-publication workflow step run
-  `scripts/check-release-size.mjs`. It reads `scripts/release-size-budget.json`
+  `<repo>/scripts/check-release-size.mjs`. It reads `<repo>/scripts/release-size-budget.json`
   and rejects missing, empty, or greater-than-5,000,000-byte plugin files.
   `check_release_ready.py` reads the same policy before tagging. Only raw byte
   counts matter; compressed downloads do not change the Sync file-size limit.

@@ -1,11 +1,13 @@
 # Nexus Changelog
 
-## Unreleased
+## December 2026
 
-- PDF ingestion reuses Obsidian's installed PDF engine and local worker, reducing the plugin bundle below the 5 MB file limit without removing text extraction or page rendering.
+**v5.22.4** — Smaller plugin bundle and enforced release limits
+
+- PDF ingestion reuses Obsidian's installed PDF engine and local worker, reducing the plugin bundle below the 5 MB file limit without removing text extraction or page rendering ([#455](https://github.com/ProfSynapse/nexus/pull/455)).
 - Production builds and releases now fail if a plugin file exceeds 5,000,000 raw bytes. The pre-release readiness check enforces the same limit.
 
-## December 2026
+---
 
 **v5.22.3** — Mobile dialogs stay clear of the status bar
 
