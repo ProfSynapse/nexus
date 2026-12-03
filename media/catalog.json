@@ -92,11 +92,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/21596c3f360fcbee812a7b027c692b59518131af0fbf3955568bfebeb94923df.png",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "9e4d8bd3816f6fb0523b3a0ac157a3509055726eeea6e7f5449191c21a034bc2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "7298583c9762c359061e3623c41e1dc27ba652f7f29e75c74048ebf7bc9b1cc3",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with the historical capture: inspected Providers, Get started, external-agent setup, Apps, workspace detail and saved-state rows. Existing labels and demonstrated controls remain accurate; device-specific setup status is an example. Retain original capture versions; no authenticated result or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -126,11 +126,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/fa2aa25a026ca618bd96e99c3a992b80f257c11b7e67c7165adb5ade0185e713.png",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "9e4d8bd3816f6fb0523b3a0ac157a3509055726eeea6e7f5449191c21a034bc2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "7298583c9762c359061e3623c41e1dc27ba652f7f29e75c74048ebf7bc9b1cc3",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with the historical capture: inspected Providers, Get started, external-agent setup, Apps, workspace detail and saved-state rows. Existing labels and demonstrated controls remain accurate; device-specific setup status is an example. Retain original capture versions; no authenticated result or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -183,11 +183,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/c317de56f7c70c8215644f9f2cae787007798f5a4b54ac01eb816b15ba839558.png",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "d8d8771a84e1666fcba713e1e5e87dff0b8a4a73fadf387fd397537a313a8ffc",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "3f5a5e137f42d0c639eeef4e1e48f1764d7ccb25846d145c2c7903dde764c3e2",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with the historical capture: inspected Providers, Get started, external-agent setup, Apps, workspace detail and saved-state rows. Existing labels and demonstrated controls remain accurate; device-specific setup status is an example. Retain original capture versions; no authenticated result or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -287,11 +287,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/b81d01a932c320eb6f9c7ed0510f0ffdb01c7b54dbe538c59f15c1995af5d09c.png",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "3f5eddca8fe1463bfce4122ab80585b3f244f769db61e53c0fd6002171aec8d3",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "7203a792cf00b104b27cda88de1f8a9c4130b1f2c9362a1043d782469908c945",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with the historical capture: inspected Providers, Get started, external-agent setup, Apps, workspace detail and saved-state rows. Existing labels and demonstrated controls remain accurate; device-specific setup status is an example. Retain original capture versions; no authenticated result or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -321,11 +321,11 @@
       "width": 900,
       "height": 700,
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "e15584d10b6f074132299bfa404d89126299cfe7bbdfd1cb992742dde80844a7",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "2b0e08ba41a4479c2026e40da1578c4b44dda9c20515ced606868d8425b14021",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with the historical capture: inspected Providers, Get started, external-agent setup, Apps, workspace detail and saved-state rows. Existing labels and demonstrated controls remain accurate; device-specific setup status is an example. Retain original capture versions; no authenticated result or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -388,11 +388,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "f9b91dbfd44a5c9e7a5c350e750985441a6ae36906e842143cfb3221306791c5",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "d6d4a440806d4807d06a7be41919da51fd35956cfb76f661fb91cc3f0c7d0ed4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -432,11 +432,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "f9b91dbfd44a5c9e7a5c350e750985441a6ae36906e842143cfb3221306791c5",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "d6d4a440806d4807d06a7be41919da51fd35956cfb76f661fb91cc3f0c7d0ed4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -489,11 +489,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/32a5424f7da6b52b8647ce9981ee5569561b21690f29ff36194362526622e622.png",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "9e4d8bd3816f6fb0523b3a0ac157a3509055726eeea6e7f5449191c21a034bc2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "7298583c9762c359061e3623c41e1dc27ba652f7f29e75c74048ebf7bc9b1cc3",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with the historical capture: inspected Providers, Get started, external-agent setup, Apps, workspace detail and saved-state rows. Existing labels and demonstrated controls remain accurate; device-specific setup status is an example. Retain original capture versions; no authenticated result or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -547,11 +547,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/4cd1805250d3fb1be822a195934924b18e934172c43478b7c566e6295f036ef0.png",
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "3f5eddca8fe1463bfce4122ab80585b3f244f769db61e53c0fd6002171aec8d3",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "7203a792cf00b104b27cda88de1f8a9c4130b1f2c9362a1043d782469908c945",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with the historical capture: inspected Providers, Get started, external-agent setup, Apps, workspace detail and saved-state rows. Existing labels and demonstrated controls remain accurate; device-specific setup status is an example. Retain original capture versions; no authenticated result or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -1061,11 +1061,11 @@
       "width": 1439,
       "height": 959,
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "f9b91dbfd44a5c9e7a5c350e750985441a6ae36906e842143cfb3221306791c5",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "d6d4a440806d4807d06a7be41919da51fd35956cfb76f661fb91cc3f0c7d0ed4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -1810,11 +1810,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "8a3607eabf2871e97eefbd1e6601b882b1a2cd417685d268dbd7bece6ee79cd2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -1859,11 +1859,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "8a3607eabf2871e97eefbd1e6601b882b1a2cd417685d268dbd7bece6ee79cd2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -1908,11 +1908,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "8a3607eabf2871e97eefbd1e6601b882b1a2cd417685d268dbd7bece6ee79cd2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -1955,11 +1955,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "8a3607eabf2871e97eefbd1e6601b882b1a2cd417685d268dbd7bece6ee79cd2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
@@ -2002,11 +2002,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "d77c0d78de8561e52e4debea4a8506d5be5fe0bd",
-        "fingerprint": "8a3607eabf2871e97eefbd1e6601b882b1a2cd417685d268dbd7bece6ee79cd2",
+        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
+        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
         "decision": "keep",
-        "note": "Compared the built development candidate at d77c0d78 in the isolated Nexus Redesign Test vault with published stills and adjacent GIF frames. Inspected the real task board, fictional fixture task editor, and chat layout. The release CSS change targets external-agent code previews; these demonstrated layouts and actions remain represented accurately. Keep the original 5.21.1 capture labels and authenticated recordings; no new model run or recapture claimed.",
-        "date": "2026-12-01"
+        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
+        "date": "2026-12-02"
       }
     },
     {
