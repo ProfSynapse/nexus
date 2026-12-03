@@ -29,7 +29,8 @@ Path convention: `<repo>/…` means relative to the Nexus repo root. Bare paths
    affected by the release, review or replace them at stable paths, and verify
    the Your AI Second Brain course callout. Follow `<repo>/media/WORKFLOW.md`.
 3. **Before pushing any tag** you MUST get a clean exit from the readiness
-   check. It reproduces the workflow's own version guard locally, so a failure
+   check. It checks the workflow's version metadata and the built plugin's raw
+   5,000,000-byte per-file budget locally, so a failure
    here is a failure you would otherwise discover *after* the tag exists:
 
    ```bash

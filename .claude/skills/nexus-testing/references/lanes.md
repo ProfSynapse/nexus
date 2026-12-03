@@ -6,6 +6,16 @@ the commands that produce current truth.
 
 ## Find what exists
 
+Use a current Node LTS for the full Jest suite. Some tests use the host's global
+`WebSocket` and `node:sqlite` `DatabaseSync`; the older Node pinned by the release
+build can lack both. Check the test runtime before attributing those failures to
+the change. Continue using the workflow's pinned Node for the production build.
+
+```bash
+node -p "typeof WebSocket"
+node -p "typeof require('node:sqlite').DatabaseSync"
+```
+
 ```bash
 ls tests/                                     # every lane directory
 ls tests/debug/ tests/eval/ tests/manual/     # the gated + human lanes

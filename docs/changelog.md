@@ -1,5 +1,10 @@
 # Nexus Changelog
 
+## Unreleased
+
+- PDF ingestion reuses Obsidian's installed PDF engine and local worker, reducing the plugin bundle below the 5 MB file limit without removing text extraction or page rendering.
+- Production builds and releases now fail if a plugin file exceeds 5,000,000 raw bytes. The pre-release readiness check enforces the same limit.
+
 ## December 2026
 
 **v5.22.3** — Mobile dialogs stay clear of the status bar

@@ -1,10 +1,10 @@
 /**
  * Location: src/agents/ingestManager/tools/services/PdfPageRenderer.ts
  * Purpose: Render PDF pages to PNG base64 images for vision-based OCR.
- * Uses pdfjs-dist page rendering via OffscreenCanvas (Electron desktop only).
+ * Uses Obsidian's PDF.js page rendering via OffscreenCanvas (desktop only).
  *
  * Used by: OcrService (vision mode)
- * Dependencies: pdfjs-dist legacy build
+ * Dependencies: Obsidian's public loadPdfJs API
  */
 
 import { PdfPageImage } from '../../types';

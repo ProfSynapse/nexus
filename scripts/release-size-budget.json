@@ -1,0 +1,4 @@
+{
+  "maxBytes": 5000000,
+  "assets": ["main.js", "manifest.json", "styles.css"]
+}

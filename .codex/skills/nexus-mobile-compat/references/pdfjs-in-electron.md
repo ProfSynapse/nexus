@@ -14,25 +14,27 @@ configured `workerSrc`. The obvious fixes are both closed:
 - **Ship the worker as a release asset** — Obsidian community releases may carry
   only `main.js`, `manifest.json` and `styles.css`.
 
-So the loader points `workerSrc` at a CDN copy pinned to the version PDF.js
-itself reports, and memoizes the module promise so the configuration happens
-exactly once.
+Use Obsidian's public `loadPdfJs()` API. It returns the engine paired with the
+worker already installed by Obsidian, without bundling a second engine or adding
+a worker download. The Nexus wrapper memoizes successful loads and clears a
+failed promise so a later request can retry.
 
 ## The rule
 
 Always load PDF.js through `loadPdfJs()` in
-`src/agents/ingestManager/tools/services/PdfJsLoader.ts`, and always through the
-`legacy/build/pdf.mjs` entry.
+`src/agents/ingestManager/tools/services/PdfJsLoader.ts`. That wrapper delegates
+to Obsidian's loader. A type-only `pdfjs-dist` import is acceptable; a runtime
+import puts the entire engine back into the single plugin bundle.
 
-Never `import 'pdfjs-dist'` directly. The main entry fails in Electron without a
-worker URL, and a second import path would mean a second, unconfigured module
-instance. The loader's `await import()` also keeps the library off the init path
-— see `init-order.md`.
+Do not import a second engine or overwrite the host's `workerSrc`: its engine
+and worker versions must stay paired. Calling the wrapper only when PDF work is
+requested keeps the engine off the startup path. Verify text extraction and
+page rendering against the real host API; mocks cannot prove that compatibility.
 
 ## The generalization
 
 When a library wants a sibling file at runtime — a worker, a wasm binary, an
-asset — the three-file release limit decides the design before mobile does. The
-options that remain are: a pinned remote URL, an inlined data URL, or dropping
-the feature. Pick deliberately and write down which, because the next person will
+asset — the three-file release limit decides the design before mobile does. First check whether Obsidian already supplies a suitable engine and assets.
+Otherwise consider a pinned remote URL or an inlined data URL, within the plugin
+store's rules. Pick deliberately and write down which, because the next person will
 otherwise "fix" it by adding a release asset that the store rejects.
