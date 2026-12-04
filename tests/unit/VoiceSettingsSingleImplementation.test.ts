@@ -139,8 +139,13 @@ it('saving an unrelated default keeps the automatic read-aloud pick automatic', 
 it('a manual read-aloud pick on Defaults is saved through the queue with source user', async () => {
   const { tab, llm, saveSettings, items } = await renderDefaultsVoice();
   try {
-    const [provider, , voice] = section(items, VOICE_COPY.readAloud);
-    expect(control(provider, 'select').value).toBe('openai');
+    const [provider] = section(items, VOICE_COPY.readAloud);
+    // OpenAI's speech models retire on 2027-01-06, so the automatic pick is
+    // the other configured provider; picking OpenAI by hand still works.
+    expect(control(provider, 'select').value).toBe('mistral');
+    choose(control(provider, 'select'), 'openai');
+    await settle();
+    const [, , voice] = section(items, VOICE_COPY.readAloud);
     choose(control(voice, 'select'), 'alloy');
     await settle();
     expect(saveSettings).toHaveBeenCalled();

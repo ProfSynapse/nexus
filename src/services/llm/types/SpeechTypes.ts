@@ -146,7 +146,6 @@ const OPENROUTER_SPEECH_ROWS: ReadonlyArray<readonly [id: string, name: string, 
   ['elevenlabs/eleven-v4', 'Eleven v4 via OpenRouter', 'sarah'],
   ['elevenlabs/eleven-v4-turbo', 'Eleven v4 Turbo via OpenRouter', 'sarah'],
   ['fish-audio/drama-3', 'Drama 3 via OpenRouter', undefined],
-  ['fish-audio/s1', 'S1 via OpenRouter', undefined],
   ['fish-audio/s2-pro', 'S2 Pro via OpenRouter', undefined],
   ['fish-audio/s2.1-pro', 'S2.1 Pro via OpenRouter', undefined],
   ['fish-audio/s2.1-pro-free:free', 'S2.1 Pro Free (free) via OpenRouter', undefined],
@@ -281,10 +280,16 @@ const SPEECH_MODELS: SpeechModelDeclaration[] = [
     responseFormats: ['mp3'],
     deprecated: true
   },
+  // OpenAI shuts down all three Speech API models on 2027-01-06
+  // (https://developers.openai.com/api/docs/deprecations). The named successor,
+  // gpt-realtime-2.1-mini, is a Realtime API model that /v1/audio/speech does
+  // not accept, so there is no same-API id to move saved selections to. Until
+  // the shutdown they keep working for saved settings, but agents are not
+  // offered them and automatic defaults prefer any other configured provider.
   {
     provider: 'openai',
     id: 'gpt-4o-mini-tts',
-    name: 'GPT-4o mini TTS',
+    name: 'GPT-4o mini TTS (retires Jan 6, 2027)',
     execution: 'speech-api',
     defaultVoice: 'marin',
     voices: OPENAI_VOICES,
@@ -292,31 +297,34 @@ const SPEECH_MODELS: SpeechModelDeclaration[] = [
     supportsInstructions: true,
     supportsSpeed: true,
     responseFormats: ['mp3', 'wav', 'pcm'],
-    maxInputTokens: 2000
+    maxInputTokens: 2000,
+    deprecated: true
   },
   {
     provider: 'openai',
     id: 'tts-1',
-    name: 'TTS 1',
+    name: 'TTS 1 (retires Jan 6, 2027)',
     execution: 'speech-api',
     defaultVoice: 'alloy',
     voices: OPENAI_TTS1_VOICES,
     supportsStreaming: false,
     supportsInstructions: false,
     supportsSpeed: true,
-    responseFormats: ['mp3', 'wav', 'pcm']
+    responseFormats: ['mp3', 'wav', 'pcm'],
+    deprecated: true
   },
   {
     provider: 'openai',
     id: 'tts-1-hd',
-    name: 'TTS 1 HD',
+    name: 'TTS 1 HD (retires Jan 6, 2027)',
     execution: 'speech-api',
     defaultVoice: 'alloy',
     voices: OPENAI_TTS1_VOICES,
     supportsStreaming: false,
     supportsInstructions: false,
     supportsSpeed: true,
-    responseFormats: ['mp3', 'wav', 'pcm']
+    responseFormats: ['mp3', 'wav', 'pcm'],
+    deprecated: true
   },
   // Google's named successors for the TTS previews that shut down 2026-11-17.
   {
@@ -512,20 +520,24 @@ function resolveUserSpeechSelection(
 function resolveAutoSpeechSelection(
   availability: SpeechProviderAvailability[]
 ): ResolvedSpeechSelection {
-  for (const provider of SPEECH_PROVIDER_PRIORITY) {
-    const providerAvailability = availability.find(item => item.provider === provider);
-    const firstModel = providerAvailability?.models?.[0];
-    if (!providerAvailability?.enabled || !providerAvailability.configured || !firstModel) {
-      continue;
-    }
+  // A deprecated model is picked only when no configured provider has a current
+  // one, so read aloud keeps working until the shutdown without defaulting to it.
+  for (const allowDeprecated of [false, true]) {
+    for (const provider of SPEECH_PROVIDER_PRIORITY) {
+      const providerAvailability = availability.find(item => item.provider === provider);
+      const firstModel = providerAvailability?.models?.find(model => allowDeprecated || !model.deprecated);
+      if (!providerAvailability?.enabled || !providerAvailability.configured || !firstModel) {
+        continue;
+      }
 
-    return {
-      provider,
-      model: firstModel.id,
-      voice: firstModel.defaultVoice,
-      source: 'auto',
-      status: 'resolved'
-    };
+      return {
+        provider,
+        model: firstModel.id,
+        voice: firstModel.defaultVoice,
+        source: 'auto',
+        status: 'resolved'
+      };
+    }
   }
 
   return {

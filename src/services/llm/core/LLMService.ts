@@ -17,6 +17,7 @@ import { CacheManager, VaultAdapter } from '../utils/CacheManager';
 import { Logger } from '../utils/Logger';
 import { LLMSettingsNotifier } from '../LLMSettingsNotifier';
 import { resolveAgentModel, type AgentDefaults } from '../utils/SubagentModelResolver';
+import { getRetiredChatModel } from '../types/RetiredChatModels';
 
 export interface LLMExecutionOptions extends GenerateOptions {
   provider?: string;
@@ -160,7 +161,9 @@ export class LLMService {
 
       // Determine provider and model
       const provider = options.provider || this.settings.defaultModel.provider;
-      const model = options.model || this.settings.defaultModel.model;
+      // A saved prompt, workflow or tool call can still name a retired id.
+      const requestedModel = options.model || this.settings.defaultModel.model;
+      const model = getRetiredChatModel(provider, requestedModel)?.replacement ?? requestedModel;
 
       // Validate provider and model are specified
       if (!provider) {

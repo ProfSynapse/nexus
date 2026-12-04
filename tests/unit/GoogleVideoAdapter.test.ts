@@ -76,7 +76,7 @@ function completed(id: string, video: Record<string, unknown>, extraSteps: unkno
     json: {
       id,
       status: 'completed',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       object: 'interaction',
       steps: [
         { type: 'user_input', content: [{ type: 'text', text: 'prompt' }] },
@@ -92,7 +92,7 @@ function request(overrides: Partial<ResolvedVideoGenerationRequest> = {}): Resol
   return {
     prompt: 'A marble rolling fast on a chain reaction style track.',
     provider: 'google',
-    model: 'gemini-omni-1.1-flash',
+    model: 'gemini-omni-1.2-flash',
     aspectRatio: '16:9',
     resolution: '720p',
     pollIntervalMs: 1_000,
@@ -145,7 +145,7 @@ describe('GoogleVideoAdapter (Gemini Omni Flash, Interactions API)', () => {
       expect(calls[0].headers).toEqual({ 'Content-Type': 'application/json', 'x-goog-api-key': 'test-key' });
       expect(calls[0].url).not.toContain('key=');
       expect(body(calls[0])).toEqual({
-        model: 'gemini-omni-1.1-flash',
+        model: 'gemini-omni-1.2-flash',
         input: 'A marble rolling fast on a chain reaction style track.',
         response_format: { type: 'video', aspect_ratio: '9:16', resolution: '1080p', duration: '8s' },
         background: true,
@@ -372,7 +372,7 @@ describe('GoogleVideoAdapter (Gemini Omni Flash, Interactions API)', () => {
         },
       });
 
-      await expect(adapter().generate(request())).rejects.toThrow(/returned no video for "gemini-omni-1.1-flash".*The model said: "I cannot make that video\."/);
+      await expect(adapter().generate(request())).rejects.toThrow(/returned no video for "gemini-omni-1.2-flash".*The model said: "I cannot make that video\."/);
     });
   });
 
@@ -391,7 +391,7 @@ describe('GoogleVideoAdapter (Gemini Omni Flash, Interactions API)', () => {
       expect(error).toBeInstanceOf(VideoGenerationTimeoutError);
       expect((error as VideoGenerationTimeoutError).details).toMatchObject({
         provider: 'google',
-        model: 'gemini-omni-1.1-flash',
+        model: 'gemini-omni-1.2-flash',
         providerJobId: 'v1_slow',
         pollingUrl: `${BASE}/interactions/v1_slow`,
         timeoutMs: 3_000,
@@ -433,7 +433,7 @@ describe('GoogleVideoAdapter (Gemini Omni Flash, Interactions API)', () => {
     function job(providerJobId: string): PendingVideoGenerationJob {
       return {
         provider: 'google',
-        model: 'gemini-omni-1.1-flash',
+        model: 'gemini-omni-1.2-flash',
         outputPath: 'video/out.mp4',
         providerJobId,
         request: { seconds: 8, aspectRatio: '16:9', resolution: '720p' },
@@ -487,7 +487,7 @@ describe('GoogleVideoAdapter (Gemini Omni Flash, Interactions API)', () => {
       const check = await adapter().checkJob(job('models/veo-3.1-generate-preview/operations/abc'));
 
       expect(calls).toHaveLength(0);
-      expect(check).toMatchObject({ status: 'failed', error: expect.stringMatching(/Veo 3\.1 preview.*gemini-omni-1\.1-flash/) });
+      expect(check).toMatchObject({ status: 'failed', error: expect.stringMatching(/Veo 3\.1 preview.*gemini-omni-1\.2-flash/) });
     });
   });
 });

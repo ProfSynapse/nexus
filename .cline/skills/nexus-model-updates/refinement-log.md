@@ -159,3 +159,5 @@ Append-only record of changes made by `protocols/self-refine.md`. Newest on top.
 - 2026-11-19: Added a provider-listed model using the existing generation declaration and request-contract tests; no skill procedure change needed.
 
 - 2026-11-20: Verified the published Gemini audio shutdown dates and exercised the saved-selection migration. The existing billing guidance covered the rejected provider probes. No procedure change.
+
+- 2026-12-04 | Retirement sweep through January 2027. Every OpenAI chat id retiring was already gone from the catalogs, so a catalog-only search found nothing while saved settings would still fail; `git log -S` on the adapters found the shipped ids. Requesty's listing carries a `retires` field and OpenAI's `/v1/models` a `shutdown_date`, neither of which this skill named. OpenAI's TTS successor is a Realtime model, so the speech entries were marked `deprecated` rather than mapped. | Added both listing fields, the history check and the different-API rule to `references/provider-listings.md`. | Files: `references/provider-listings.md`, this log.

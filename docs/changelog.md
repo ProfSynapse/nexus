@@ -2,9 +2,15 @@
 
 ## December 2026
 
-**Unreleased** — Gemini 4 Argon retirement
+**Unreleased** — Model retirements through January 2027
 
 - Removed Gemini 4 Argon from Google AI and OpenRouter model pickers ahead of its December 15, 2026 retirement, when Google redirects it to Gemini 4 Carbon. Saved chat and agent defaults and conversation selections use Carbon on the same provider. Settings normalize in memory without rewriting synced settings or conversation history on load.
+- OpenAI shuts down GPT-5, GPT-5 mini, GPT-5 nano, GPT-5 pro, o3 and o3-pro on December 11, 2026, and GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini on January 14, 2027. A saved chat or agent default, a conversation, a subagent run, a prompt or a tool call that still names one of them now runs on OpenAI's named replacement: GPT-6.2 Sol (GPT-5, GPT-5 pro, o3, o3-pro), GPT-6.1 Terra (GPT-5 mini) or GPT-6 Luna (GPT-5 nano, GPT-4o, GPT-4o mini, GPT-4.1, GPT-4.1 mini). This covers OpenAI directly, OpenRouter (for the ids it marks as expiring) and Requesty, which now also lists GPT-6.1 Terra and GPT-6 Luna. The pro replacements run without OpenAI's pro reasoning mode, which Nexus does not send.
+- Saved Claude Opus 4.5 selections move to Claude Opus 5.5 before Anthropic retires Opus 4.5 on January 22, 2027.
+- Removed Magistral Medium from the Mistral picker; Mistral retired it on July 31, 2026. Saved selections run on Mistral Medium, Mistral's named alternative.
+- Google video now uses Gemini Omni 1.2 Flash. Google has routed Gemini Omni 1.1 Flash requests to 1.2 since December 3, 2026, at 1.2's lower price. A saved Google video default or a `generateVideo` call that names 1.1 runs on 1.2 and keeps its aspect ratio and resolution.
+- OpenAI shuts down its Speech API models (GPT-4o mini TTS, TTS 1 and TTS 1 HD) on January 6, 2027. Their replacement is a Realtime API model that the Speech API does not accept, so there is no drop-in switch. They are now labelled with the date, agents are no longer offered them, and the automatic read-aloud default prefers any other configured speech provider. A saved OpenAI read-aloud choice keeps working until the shutdown.
+- Removed Fish Audio S1 from the OpenRouter speech list; OpenRouter stops serving it on December 31, 2026.
 
 ---
 
