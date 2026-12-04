@@ -36,7 +36,7 @@ function makeSettings(provider: 'google' | 'openrouter'): LLMProviderSettings {
     defaultVideoModel: provider === 'google'
       ? {
         provider: 'google',
-        model: 'gemini-omni-1.1-flash',
+        model: 'gemini-omni-1.2-flash',
         aspectRatio: '16:9',
         resolution: '720p',
       }
@@ -114,7 +114,7 @@ describe('VideoGenerationService', () => {
       status: 'completed',
       path: 'video/sunrise.mp4',
       provider: 'google',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       mimeType: 'video/mp4',
       videoSize: 4,
       providerJobId: 'v1_video-1',
@@ -150,7 +150,7 @@ describe('VideoGenerationService', () => {
         'Google video generation timed out after 1 seconds. Interaction id: v1_video-1.',
         {
           provider: 'google',
-          model: 'gemini-omni-1.1-flash',
+          model: 'gemini-omni-1.2-flash',
           providerJobId: 'v1_video-1',
           pollingUrl: 'https://generativelanguage.googleapis.com/v1beta/interactions/v1_video-1',
           timeoutMs: 1000,
@@ -178,7 +178,7 @@ describe('VideoGenerationService', () => {
       jobId: expect.stringMatching(/^artifact_/),
       path: 'video/sunrise.mp4',
       provider: 'google',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       providerJobId: 'v1_video-1',
       pollingUrl: 'https://generativelanguage.googleapis.com/v1beta/interactions/v1_video-1',
       note: expect.stringContaining('video/sunrise.mp4'),
@@ -196,7 +196,7 @@ describe('VideoGenerationService', () => {
         'Google video generation timed out after 1 seconds. Interaction id: v1_video-2.',
         {
           provider: 'google',
-          model: 'gemini-omni-1.1-flash',
+          model: 'gemini-omni-1.2-flash',
           providerJobId: 'v1_video-2',
           pollingUrl: 'https://generativelanguage.googleapis.com/v1beta/interactions/v1_video-2',
           timeoutMs: 1000,
@@ -267,7 +267,7 @@ describe('VideoGenerationService retired model ids', () => {
     ['google', 'veo-3.1-fast-generate-preview'],
     ['google', 'veo-3.1-lite-generate-preview'],
     [undefined, 'veo-3.1-generate-preview'],
-  ])('runs a %s/%s tool call on gemini-omni-1.1-flash and says so', async (provider, model) => {
+  ])('runs a %s/%s tool call on gemini-omni-1.2-flash and says so', async (provider, model) => {
     const generate = jest.spyOn(GoogleVideoAdapter.prototype, 'generate').mockResolvedValue({
       videoData: new Uint8Array([1, 2]).buffer,
       mimeType: 'video/mp4',
@@ -284,17 +284,17 @@ describe('VideoGenerationService retired model ids', () => {
       outputPath: 'video/boat.mp4',
     });
 
-    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ provider: 'google', model: 'gemini-omni-1.1-flash' }));
-    expect(result).toMatchObject({ provider: 'google', model: 'gemini-omni-1.1-flash', requestedModel: model });
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ provider: 'google', model: 'gemini-omni-1.2-flash' }));
+    expect(result).toMatchObject({ provider: 'google', model: 'gemini-omni-1.2-flash', requestedModel: model });
     expect(result.note).toContain(`"${model}" was retired`);
-    expect(result.note).toContain('"gemini-omni-1.1-flash"');
+    expect(result.note).toContain('"gemini-omni-1.2-flash"');
   });
 
-  it('does not offer a Veo 3.1 preview id in the Google catalog', () => {
-    for (const model of ['veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview', 'veo-3.1-lite-generate-preview']) {
+  it('does not offer a Veo 3.1 preview id or Gemini Omni 1.1 Flash in the Google catalog', () => {
+    for (const model of ['veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview', 'veo-3.1-lite-generate-preview', 'gemini-omni-1.1-flash']) {
       expect(getVideoModel('google', model)).toBeUndefined();
     }
-    expect(getVideoModel('google', 'gemini-omni-1.1-flash')).toMatchObject({
+    expect(getVideoModel('google', 'gemini-omni-1.2-flash')).toMatchObject({
       aspectRatios: ['16:9', '9:16'],
       resolutions: ['360p', '720p', '1080p', '4k'],
       durations: [3, 4, 5, 6, 7, 8, 9, 10],
@@ -351,7 +351,7 @@ describe('VideoGenerationService retired model ids', () => {
     });
 
     expect(result.success).toBe(true);
-    expect(result.data).toMatchObject({ status: 'completed', provider: 'google', model: 'gemini-omni-1.1-flash', videoSize: mp4.byteLength });
+    expect(result.data).toMatchObject({ status: 'completed', provider: 'google', model: 'gemini-omni-1.2-flash', videoSize: mp4.byteLength });
     const [path, bytes] = vault.createBinary.mock.calls[0];
     expect(path).toBe('video/boat.mp4');
     expect(Array.from(new Uint8Array(bytes))).toEqual(Array.from(mp4));

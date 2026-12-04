@@ -405,7 +405,8 @@ describe('MistralAdapter', () => {
 
       expect(models.length).toBeGreaterThan(0);
       expect(models.find(model => model.id === 'mistral-large-4')?.supportsThinking).toBe(true);
-      expect(models.find(model => model.id === 'magistral-medium-latest')?.supportsThinking).toBe(true);
+      // Magistral Medium retired on 2026-07-31; Mistral names Mistral Medium as the alternative.
+      expect(models.find(model => model.id === 'magistral-medium-latest')).toBeUndefined();
       expect(models.find(model => model.id === 'mistral-large-latest')?.supportsThinking).toBe(false);
       expect(adapter.getCapabilities().supportsThinking).toBe(true);
     });

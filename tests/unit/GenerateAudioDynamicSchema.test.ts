@@ -49,9 +49,14 @@ describe('generateAudio schema follows the configured providers', () => {
     expect(text).not.toMatch(/openai|elevenlabs|mistral|openrouter|marin/i);
   });
 
-  it('OpenAI alone gets a closed model list and its settings default', () => {
+  it('OpenAI alone is not offered its retiring models but keeps its settings default', () => {
+    // OpenAI shuts down gpt-4o-mini-tts, tts-1 and tts-1-hd on 2027-01-06 and
+    // names a Realtime API model as the successor, so agents are not offered
+    // them; an omitted model still runs on the saved default until then.
     const { properties, text } = toolFor(settingsWith(['openai']));
-    expect(properties.model.enum).toEqual(['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd']);
+    expect(properties.provider.enum).toEqual(['openai']);
+    expect(properties.model).not.toHaveProperty('enum');
+    expect(properties.model.description).not.toMatch(/tts-1|gpt-4o-mini-tts/);
     expect(properties.outputPath.description).toContain('ending in .mp3');
     expect(properties.voice.description).toContain('currently marin on gpt-4o-mini-tts');
     expect(properties.voice.description).toContain('call listVoices');
@@ -81,9 +86,11 @@ describe('generateAudio schema follows the configured providers', () => {
     disabled.providers.openai.enabled = false;
     expect(toolFor(disabled).properties.provider.enum).toEqual(['google']);
 
-    const modelOff = settingsWith(['openai']);
-    modelOff.providers.openai.models = { 'tts-1': { enabled: false } } as never;
-    expect(toolFor(modelOff).properties.model.enum).toEqual(['gpt-4o-mini-tts', 'tts-1-hd']);
+    const modelOff = settingsWith(['google']);
+    modelOff.providers.google.models = { 'gemini-3.8-flash-lite-tts': { enabled: false } } as never;
+    const enumIds = toolFor(modelOff).properties.model.enum;
+    expect(enumIds).toContain('gemini-3.8-flash-tts');
+    expect(enumIds).not.toContain('gemini-3.8-flash-lite-tts');
   });
 
   it('writes the description from what is configured', () => {

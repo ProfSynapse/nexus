@@ -112,9 +112,9 @@ describe('resolveAgentRunSettings', () => {
 
   it('clamps a stored budget to the model window and keeps a budget for unknown models', () => {
     expect(resolveAgentRunSettings({
-      provider: 'mistral', model: 'magistral-medium-latest',
+      provider: 'mistral', model: 'mistral-medium-latest',
       conversation: { contextWindow: 5_000_000 }
-    }).contextWindow).toBe(ModelRegistry.findModel('mistral', 'magistral-medium-latest')?.contextWindow);
+    }).contextWindow).toBe(ModelRegistry.findModel('mistral', 'mistral-medium-latest')?.contextWindow);
     expect(resolveAgentRunSettings({ provider: 'ollama', model: 'llama3', conversation: { contextWindow: 16_000 } }).contextWindow).toBe(16_000);
     expect(resolveAgentRunSettings({ provider: 'ollama', model: 'llama3' }).contextWindow).toBeUndefined();
   });

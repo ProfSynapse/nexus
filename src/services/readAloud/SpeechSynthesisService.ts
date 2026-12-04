@@ -108,7 +108,8 @@ export class SpeechSynthesisService {
     const savedModel = settingsDefault?.provider === provider ? settingsDefault.model : undefined;
     const defaultModel = getRetiredSpeechModel(provider, savedModel)?.replacement ?? savedModel;
     const requestedModel = getRetiredSpeechModel(provider, request.model)?.replacement ?? request.model;
-    const model = requestedModel || defaultModel || providerAvailability.models?.[0]?.id;
+    const model = requestedModel || defaultModel
+      || (providerAvailability.models?.find(candidate => !candidate.deprecated) ?? providerAvailability.models?.[0])?.id;
     if (!model) {
       return {
         provider,

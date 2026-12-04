@@ -103,7 +103,7 @@ describe('Settings', () => {
 
     expect(settings.settings.llmProviders.defaultVideoModel).toEqual({
       provider: 'google',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       aspectRatio: '9:16',
       resolution: '1080p'
     });
@@ -125,7 +125,7 @@ describe('Settings', () => {
 
     expect(settings.settings.llmProviders.defaultVideoModel).toEqual({
       provider: 'google',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       aspectRatio: '16:9',
       resolution: '4k'
     });
@@ -156,7 +156,7 @@ describe('Settings', () => {
     disk = { llmProviders: { defaultVideoModel: { provider: 'google', model: 'veo-3.1-generate-preview', aspectRatio: '16:9', resolution: '720p' } } };
     await settings.reconcileExternalSettings();
 
-    expect(settings.settings.llmProviders.defaultVideoModel).toMatchObject({ provider: 'google', model: 'gemini-omni-1.1-flash' });
+    expect(settings.settings.llmProviders.defaultVideoModel).toMatchObject({ provider: 'google', model: 'gemini-omni-1.2-flash' });
     expect(plugin.saveData).not.toHaveBeenCalled();
   });
 

@@ -181,7 +181,8 @@ describe('ModelAgentManager', () => {
   });
 
   it('restores model, prompt, workspace, notes, thinking, and agent settings from conversation metadata', async () => {
-    const restoredModel = createModel('openai', 'gpt-5');
+    // Not a catalog id and not retired, so the restore keeps exactly what was saved.
+    const restoredModel = createModel('openai', 'gpt-test-model');
     const restoredPrompt = createPrompt('prompt_1', 'Review Prompt');
     const workspaceData = {
       id: 'workspace_1',

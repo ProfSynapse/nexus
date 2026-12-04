@@ -52,8 +52,14 @@ and the subscription twins, whose ids can outlive the API's or vanish before it:
 
 - OpenRouter: `expiration_date` on `/api/v1/models`, plus any registered id the
   listing no longer returns.
+- OpenAI: `shutdown_date` on keyed `GET /v1/models`, alongside the deprecations page.
+- Requesty: `retires` (Unix seconds) on keyless `router.requesty.ai/v1/models`.
 - OpenAI, Google, Anthropic, Groq, Mistral: their deprecation pages. Anthropic's
   "not sooner than" is a floor, not a shutdown date.
+- Ids the catalogs dropped earlier still live in saved settings and conversations.
+  Before deciding a shutdown needs no change, run
+  `git log -S"'<id>'" -- src/services/llm/adapters` for each retiring id; any hit
+  wants a `RetiredChatModels.ts` entry on that provider.
 - Parse table rows rather than scanning text near an id: a neighbouring row's date
   otherwise reads as that model's.
 
@@ -62,7 +68,9 @@ through a constant, which once reported a shipped flagship as missing.
 
 Read a replacement before removing its predecessor. It may be a different API, so
 removal can take a feature with it rather than swap a model. Retired ids go in
-`RetiredMediaModels.ts` so saved selections keep working.
+`RetiredMediaModels.ts` so saved selections keep working. When the successor is on
+another API, mark the speech entry `deprecated` instead: agents stop being offered
+it and the automatic default skips it, while saved selections run until shutdown.
 
 When bulk-refreshing prices from a listing, match on id and name together. Some ids
 are registered twice on purpose, as 200K and 1M context variants of one model, and
