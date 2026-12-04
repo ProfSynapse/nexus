@@ -10,7 +10,7 @@ import { ProviderHttpClient, ProviderHttpError, providerErrorDetail } from '../.
 import { ListVoicesTool } from '../../src/agents/promptManager/tools/listVoices';
 import { AudioGenerationService } from '../../src/services/audio/AudioGenerationService';
 import { ElevenLabsSpeechAdapter } from '../../src/services/readAloud/ElevenLabsSpeechAdapter';
-import { OpenAISpeechAdapter } from '../../src/services/readAloud/OpenAISpeechAdapter';
+import { OpenAIRealtimeSpeechAdapter } from '../../src/services/readAloud/OpenAIRealtimeSpeechAdapter';
 import { GoogleSpeechAdapter } from '../../src/services/readAloud/GoogleSpeechAdapter';
 import { OpenRouterSpeechAdapter } from '../../src/services/readAloud/OpenRouterSpeechAdapter';
 import { getSpeechModel, getSpeechModelsForProvider, getSpeechOutputExtension } from '../../src/services/llm/types/SpeechTypes';
@@ -123,7 +123,7 @@ describe('tools report it back', () => {
 
   it.each([
     ['elevenlabs', 'eleven_multilingual_v2', () => new ElevenLabsSpeechAdapter({ apiKey: 'k' })],
-    ['openai', 'tts-1', () => new OpenAISpeechAdapter({ apiKey: 'k' })],
+    ['openai', 'gpt-realtime-2.1-mini', () => new OpenAIRealtimeSpeechAdapter({ apiKey: 'k' })],
     ['google', 'gemini-3.8-flash-tts', () => new GoogleSpeechAdapter({ apiKey: 'k' })],
     ['openrouter', 'deepgram/aura-2', () => new OpenRouterSpeechAdapter({ apiKey: 'k' })],
   ])('%s speech', async (provider, model, make) => {
@@ -239,7 +239,7 @@ describe('provider calls cannot lose the error body', () => {
     'src/services/readAloud/ElevenLabsSpeechAdapter.ts',
     'src/services/readAloud/GoogleSpeechAdapter.ts',
     'src/services/readAloud/MistralSpeechAdapter.ts',
-    'src/services/readAloud/OpenAISpeechAdapter.ts',
+    'src/services/readAloud/OpenAIRealtimeSpeechAdapter.ts',
     'src/services/readAloud/OpenRouterSpeechAdapter.ts',
     'src/services/video/adapters/OpenRouterVideoAdapter.ts',
     'src/services/llm/adapters/assemblyai/AssemblyAITranscriptionAdapter.ts',

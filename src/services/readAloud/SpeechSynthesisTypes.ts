@@ -6,6 +6,8 @@ export interface SpeechSynthesisRequest {
   provider?: string;
   model?: string;
   voice?: string;
+  /** Cancels an in-flight synthesis. Adapters that hold a connection open close it. */
+  signal?: AbortSignal;
 }
 
 export interface SpeechSynthesisServiceOptions {
@@ -17,6 +19,7 @@ export interface ResolvedSpeechSynthesisRequest {
   provider: SpeechProvider;
   model: string;
   voice: string;
+  signal?: AbortSignal;
 }
 
 export interface SpeechSynthesisResult {

@@ -4,7 +4,7 @@
  * shutdown date. ElevenLabs must never fall back to a deprecated API default.
  */
 import { __setRequestUrlMock } from '../mocks/obsidian';
-import { normalizeRetiredMediaDefaults, getRetiredRealtimeModel, getRetiredSpeechModel } from '../../src/services/llm/types/RetiredMediaModels';
+import { normalizeRetiredMediaDefaults, getRetiredRealtimeModel, getRetiredSpeechModel, getRetiredSpeechVoice } from '../../src/services/llm/types/RetiredMediaModels';
 import { getSpeechModel, getSpeechModelsForProvider, resolveDefaultSpeechSelection } from '../../src/services/llm/types/SpeechTypes';
 import { getRealtimeVoiceModel, resolveDefaultRealtimeVoiceSelection } from '../../src/services/llm/types/RealtimeVoiceTypes';
 import { SpeechSynthesisService } from '../../src/services/readAloud/SpeechSynthesisService';
@@ -268,8 +268,70 @@ describe('Gemini Omni 1.1 Flash', () => {
 });
 
 describe('speech models that shut down by the end of January 2027', () => {
-  it.each(['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'])('OpenAI %s is marked deprecated with its shutdown date', id => {
-    expect(getSpeechModel('openai', id)).toMatchObject({ deprecated: true, name: expect.stringContaining('Jan 6, 2027') });
+  const OPENAI_SPEECH_IDS = ['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd', 'gpt-4o-mini-tts-2025-03-20', 'gpt-4o-mini-tts-2025-12-15'];
+
+  it.each(OPENAI_SPEECH_IDS)('OpenAI %s is gone and maps to gpt-realtime-2.1-mini, shutdown 2027-01-06', id => {
+    expect(getSpeechModel('openai', id)).toBeUndefined();
+    expect(getRetiredSpeechModel('openai', id)).toEqual({ id, replacement: 'gpt-realtime-2.1-mini', shutdown: '2027-01-06' });
+  });
+
+  it('the successor is the only OpenAI speech model and is current', () => {
+    expect(getSpeechModelsForProvider('openai').map(model => model.id)).toEqual(['gpt-realtime-2.1-mini']);
+    expect(getSpeechModel('openai', 'gpt-realtime-2.1-mini')).toMatchObject({ execution: 'realtime-websocket', defaultVoice: 'marin' });
+    expect(getSpeechModel('openai', 'gpt-realtime-2.1-mini')?.deprecated).toBeFalsy();
+    expect(getSpeechModel('openai', 'gpt-realtime-2.1-mini')?.name).not.toMatch(/retires/i);
+  });
+
+  it.each([
+    ['fable', 'ballad'],
+    ['nova', 'marin'],
+    ['onyx', 'cedar'],
+  ])('the Speech API voice %s, which Realtime lacks, moves to %s', (voice, successor) => {
+    expect(getRetiredSpeechVoice('openai', voice)).toBe(successor);
+    expect(getSpeechModel('openai', 'gpt-realtime-2.1-mini')?.voices?.map(item => item.id)).toContain(successor);
+  });
+
+  it.each(['alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'marin', 'cedar'])(
+    'the voice %s keeps its name, since Realtime has it too',
+    voice => {
+      expect(getRetiredSpeechVoice('openai', voice)).toBeUndefined();
+      expect(getSpeechModel('openai', 'gpt-realtime-2.1-mini')?.voices?.map(item => item.id)).toContain(voice);
+    }
+  );
+
+  it('does not move a voice on another provider or a prototype key', () => {
+    expect(getRetiredSpeechVoice('google', 'nova')).toBeUndefined();
+    expect(getRetiredSpeechVoice('openai', 'constructor')).toBeUndefined();
+  });
+
+  it('a saved tts-1 default with nova resolves to the successor and marin, and is normalized on load', () => {
+    const settings = settingsWith(['openai'], {
+      defaultSpeechModel: { provider: 'openai', model: 'tts-1', voice: 'nova', source: 'user' }
+    });
+    expect(resolveDefaultSpeechSelection(settings)).toMatchObject({ provider: 'openai', model: 'gpt-realtime-2.1-mini', voice: 'marin', status: 'resolved' });
+    expect(new SpeechSynthesisService(settings).resolveRequest({ text: 'hi' }))
+      .toMatchObject({ provider: 'openai', model: 'gpt-realtime-2.1-mini', voice: 'marin' });
+    expect(normalizeRetiredMediaDefaults(settings)).toBe(true);
+    expect(settings.defaultSpeechModel).toEqual({ provider: 'openai', model: 'gpt-realtime-2.1-mini', voice: 'marin', source: 'user' });
+  });
+
+  it('a saved gpt-4o-mini-tts default keeps a voice Realtime shares', () => {
+    const settings = settingsWith(['openai'], {
+      defaultSpeechModel: { provider: 'openai', model: 'gpt-4o-mini-tts', voice: 'coral', source: 'user' }
+    });
+    expect(normalizeRetiredMediaDefaults(settings)).toBe(true);
+    expect(settings.defaultSpeechModel).toMatchObject({ model: 'gpt-realtime-2.1-mini', voice: 'coral' });
+  });
+
+  it('an agent request naming tts-1-hd and onyx resolves to the successor and cedar', () => {
+    const service = new SpeechSynthesisService(settingsWith(['openai']));
+    expect(service.resolveRequest({ text: 'hi', provider: 'openai', model: 'tts-1-hd', voice: 'onyx' }))
+      .toMatchObject({ model: 'gpt-realtime-2.1-mini', voice: 'cedar' });
+  });
+
+  it('OpenAI is back in automatic read-aloud selection, ahead of Google', () => {
+    expect(resolveDefaultSpeechSelection(settingsWith(['google', 'openai'])))
+      .toMatchObject({ provider: 'openai', model: 'gpt-realtime-2.1-mini', voice: 'marin', source: 'auto', status: 'resolved' });
   });
 
   it('no longer offers fish-audio/s1, which OpenRouter expires on 2026-12-31', () => {

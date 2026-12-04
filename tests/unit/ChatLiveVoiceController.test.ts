@@ -280,7 +280,7 @@ describe('ChatLiveVoiceController', () => {
     expect(onComposedUserTurn).toHaveBeenCalledWith('Ask Nexus');
     expect(onTranscriptMessage).not.toHaveBeenCalled();
     expect(updateAgentContext).toHaveBeenCalledWith('This is the assistant reply.');
-    expect(synthesize).toHaveBeenCalledWith({ text: 'This is the assistant reply.' });
+    expect(synthesize).toHaveBeenCalledWith(expect.objectContaining({ text: 'This is the assistant reply.' }));
     expect(playback.play).toHaveBeenCalledWith(expect.any(ArrayBuffer), 'audio/mpeg');
     expect(controller.getState()).toBe('listening');
   });
@@ -304,5 +304,33 @@ describe('ChatLiveVoiceController', () => {
 
     expect(playback.stop).toHaveBeenCalled();
     expect(onAbortComposedTurn).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the spoken reply being synthesized when the user speaks or live voice stops', async () => {
+    mockCreateSession.mockReturnValue({
+      mode: 'composed',
+      start: mockSessionStart,
+      stop: mockSessionStop,
+    });
+    const { controller, synthesize } = createHarness(true);
+    const signals: AbortSignal[] = [];
+    synthesize.mockImplementation(({ signal }: { signal: AbortSignal }) => {
+      signals.push(signal);
+      return new Promise(() => undefined);
+    });
+    await controller.start();
+    const createSessionRequest = mockCreateSession.mock.calls[0]?.[0];
+
+    createSessionRequest.callbacks.onUserTranscript('First turn');
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+    expect(signals).toHaveLength(1);
+    createSessionRequest.callbacks.onSpeechStarted();
+    expect(signals[0].aborted).toBe(true);
+
+    createSessionRequest.callbacks.onUserTranscript('Second turn');
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+    expect(signals).toHaveLength(2);
+    controller.stop();
+    expect(signals[1].aborted).toBe(true);
   });
 });

@@ -1,9 +1,10 @@
 /**
- * Shared PCM helpers for realtime transcription sessions.
+ * Shared PCM helpers for realtime sessions.
  *
  * Both the AssemblyAI and OpenAI live-transcribe sessions capture microphone
  * audio through a ScriptProcessor and ship little-endian 16-bit PCM upstream,
- * just at different sample rates.
+ * just at different sample rates. OpenAI Realtime read-aloud decodes the
+ * base64 PCM it gets back.
  */
 
 /** Downmix a Float32 buffer to little-endian PCM16 at the target sample rate. */
@@ -71,4 +72,14 @@ export function encodeBase64(bytes: ArrayBuffer): string {
     binary += String.fromCharCode(view[index]);
   }
   return btoa(binary);
+}
+
+/** Decode base64 into bytes without relying on Node's Buffer. */
+export function decodeBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
 }

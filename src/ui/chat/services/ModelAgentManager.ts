@@ -54,7 +54,11 @@ import {
   DEFAULT_AGENT_TEMPERATURE,
   type ConversationAgentSettings
 } from '../../../services/llm/utils/SubagentModelResolver';
-import { getRetiredImageModel } from '../../../services/llm/types/RetiredMediaModels';
+import {
+  getRetiredImageModel,
+  getRetiredSpeechModel,
+  getRetiredSpeechVoice
+} from '../../../services/llm/types/RetiredMediaModels';
 import { getRetiredChatModel } from '../../../services/llm/types/RetiredChatModels';
 import { DEFAULT_IMAGE_MODEL } from '../../../services/llm/types/ImageTypes';
 
@@ -392,9 +396,15 @@ export class ModelAgentManager {
 
     // Restore speech model
     if ('speechProvider' in settings || 'speechModel' in settings || 'speechVoice' in settings) {
+      // Same as the image model above: a retired speech model, and a voice its
+      // successor lacks, resolve to the successor's; the metadata stays as is.
       this.speechProvider = settings.speechProvider || null;
-      this.speechModel = settings.speechModel || null;
-      this.speechVoice = settings.speechVoice || null;
+      const speechModel = settings.speechModel || null;
+      this.speechModel = (speechModel && getRetiredSpeechModel(this.speechProvider ?? undefined, speechModel)?.replacement)
+        || speechModel;
+      const speechVoice = settings.speechVoice || null;
+      this.speechVoice = (speechVoice && getRetiredSpeechVoice(this.speechProvider ?? undefined, speechVoice))
+        || speechVoice;
     }
 
     // Restore realtime voice model
