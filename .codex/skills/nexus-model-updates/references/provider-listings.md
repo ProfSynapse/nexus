@@ -69,8 +69,13 @@ through a constant, which once reported a shipped flagship as missing.
 Read a replacement before removing its predecessor. It may be a different API, so
 removal can take a feature with it rather than swap a model. Retired ids go in
 `RetiredMediaModels.ts` so saved selections keep working. When the successor is on
-another API, mark the speech entry `deprecated` instead: agents stop being offered
-it and the automatic default skips it, while saved selections run until shutdown.
+another API, first check whether Nexus already speaks that API somewhere: OpenAI's
+TTS successor is a Realtime model, and live voice already had the client-secret
+and WebSocket code, so read aloud got `OpenAIRealtimeSpeechAdapter` and the old ids
+were mapped like any other. Only when no such path exists, mark the entry
+`deprecated` as a stopgap: agents stop being offered it and the automatic default
+skips it, while saved selections run until shutdown. A successor with a different
+voice list also needs its missing voices mapped (`RETIRED_SPEECH_VOICES`).
 
 When bulk-refreshing prices from a listing, match on id and name together. Some ids
 are registered twice on purpose, as 200K and 1M context variants of one model, and

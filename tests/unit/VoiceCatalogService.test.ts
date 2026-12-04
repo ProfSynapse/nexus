@@ -15,10 +15,10 @@ describe('VoiceCatalogService', () => {
   it('returns static OpenAI voices from the model catalog', async () => {
     const service = new VoiceCatalogService();
 
-    const voices = await service.getVoices('openai', 'gpt-4o-mini-tts');
+    const voices = await service.getVoices('openai', 'gpt-realtime-2.1-mini');
 
     expect(voices.map(voice => voice.id)).toEqual(
-      expect.arrayContaining(['marin', 'cedar', 'nova', 'onyx'])
+      expect.arrayContaining(['marin', 'cedar', 'alloy', 'coral'])
     );
     expect(requestUrlMock).not.toHaveBeenCalled();
   });
