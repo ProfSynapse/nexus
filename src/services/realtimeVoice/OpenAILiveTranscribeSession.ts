@@ -4,6 +4,12 @@ import type {
   ResolvedOpenAIRealtimeVoiceSessionRequest,
 } from './RealtimeVoiceSessionTypes';
 import { computeRms, encodeBase64, encodeFloatPcm16 } from './pcmAudio';
+import {
+  OPENAI_REALTIME_CLIENT_SECRET_ENDPOINT,
+  OPENAI_REALTIME_WEBSOCKET_ENDPOINT,
+  coerceRealtimeMessageText,
+  openAIRealtimeSubprotocols,
+} from './openAIRealtimeConnection';
 
 interface RealtimeTranscriptionEvent {
   type?: unknown;
@@ -33,8 +39,7 @@ type LegacyCreateScriptProcessor = (
 ) => LegacyScriptProcessorNode;
 
 const SAMPLE_RATE = 24000;
-const CLIENT_SECRET_ENDPOINT = 'https://api.openai.com/v1/realtime/client_secrets';
-const REALTIME_ENDPOINT = 'wss://api.openai.com/v1/realtime?intent=transcription';
+const REALTIME_ENDPOINT = `${OPENAI_REALTIME_WEBSOCKET_ENDPOINT}?intent=transcription`;
 
 /**
  * gpt-live-transcribe rejects server-side turn detection, so the client decides
@@ -82,10 +87,7 @@ export class OpenAILiveTranscribeSession implements RealtimeVoiceSession {
       return;
     }
 
-    const websocket = new WebSocket(REALTIME_ENDPOINT, [
-      'realtime',
-      `openai-insecure-api-key.${clientSecret}`,
-    ]);
+    const websocket = new WebSocket(REALTIME_ENDPOINT, openAIRealtimeSubprotocols(clientSecret));
     this.websocket = websocket;
 
     return new Promise<void>((resolve, reject) => {
@@ -202,7 +204,7 @@ export class OpenAILiveTranscribeSession implements RealtimeVoiceSession {
 
   private async createClientSecret(): Promise<string> {
     const response = await requestUrl({
-      url: CLIENT_SECRET_ENDPOINT,
+      url: OPENAI_REALTIME_CLIENT_SECRET_ENDPOINT,
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.request.apiKey}`,
@@ -240,7 +242,7 @@ export class OpenAILiveTranscribeSession implements RealtimeVoiceSession {
       return;
     }
 
-    const messageText = await coerceMessageText(rawData);
+    const messageText = await coerceRealtimeMessageText(rawData);
     if (!messageText) {
       return;
     }
@@ -423,20 +425,4 @@ export class OpenAILiveTranscribeSession implements RealtimeVoiceSession {
 
 function normalizeText(value: unknown): string {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
-}
-
-async function coerceMessageText(data: unknown): Promise<string | null> {
-  if (typeof data === 'string') {
-    return data;
-  }
-  if (typeof Blob !== 'undefined' && data instanceof Blob) {
-    return data.text();
-  }
-  if (data instanceof ArrayBuffer) {
-    return new TextDecoder().decode(new Uint8Array(data));
-  }
-  if (ArrayBuffer.isView(data)) {
-    return new TextDecoder().decode(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
-  }
-  return null;
 }

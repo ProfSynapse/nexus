@@ -58,6 +58,8 @@ export class ChatLiveVoiceController {
   private starting = false;
   private assistantTranscriptBuffer = '';
   private speechService: LiveVoiceSpeechService | null = null;
+  /** Cancels the spoken reply being synthesized, so an interrupted turn stops generating audio. */
+  private composedSynthesis: AbortController | null = null;
   private playback: AudioPlaybackHandle | null = null;
   private composedTurnGeneration = 0;
   private composedTurnActive = false;
@@ -125,6 +127,7 @@ export class ChatLiveVoiceController {
     this.assistantTranscriptBuffer = '';
     this.composedTurnGeneration += 1;
     this.composedTurnActive = false;
+    this.abortComposedSynthesis();
     this.playback?.stop();
     this.playback = null;
     this.speechService = null;
@@ -143,6 +146,7 @@ export class ChatLiveVoiceController {
     this.assistantTranscriptBuffer = '';
     this.composedTurnGeneration += 1;
     this.composedTurnActive = false;
+    this.abortComposedSynthesis();
     this.playback?.stop();
     this.playback = null;
     this.speechService = null;
@@ -235,6 +239,7 @@ export class ChatLiveVoiceController {
 
     this.composedTurnGeneration += 1;
     this.composedTurnActive = false;
+    this.abortComposedSynthesis();
     this.playback?.stop();
     void Promise.resolve(this.options.onAbortComposedTurn?.()).catch((error) => {
       console.error('[ChatLiveVoiceController] Failed to interrupt the active voice turn:', error);
@@ -262,7 +267,13 @@ export class ChatLiveVoiceController {
       }
 
       this.session?.updateAgentContext?.(assistantText);
-      const speech = await this.speechService.synthesize({ text: assistantText });
+      this.abortComposedSynthesis();
+      const synthesis = new AbortController();
+      this.composedSynthesis = synthesis;
+      const speech = await this.speechService.synthesize({ text: assistantText, signal: synthesis.signal });
+      if (this.composedSynthesis === synthesis) {
+        this.composedSynthesis = null;
+      }
       if (generation !== this.composedTurnGeneration) {
         return;
       }
@@ -285,6 +296,11 @@ export class ChatLiveVoiceController {
         this.composedTurnActive = false;
       }
     }
+  }
+
+  private abortComposedSynthesis(): void {
+    this.composedSynthesis?.abort();
+    this.composedSynthesis = null;
   }
 
   private normalizeTranscript(text: string): string {

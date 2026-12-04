@@ -250,7 +250,8 @@ describe('ModelAgentManager', () => {
     expect(manager.getAgentModel()).toBe('claude-sonnet');
     expect(manager.getAgentThinkingSettings()).toEqual({ enabled: true, effort: 'low' });
     expect(manager.getSpeechProvider()).toBe('openai');
-    expect(manager.getSpeechModel()).toBe('gpt-4o-mini-tts');
+    // Saved before OpenAI retired gpt-4o-mini-tts; read aloud uses its successor.
+    expect(manager.getSpeechModel()).toBe('gpt-realtime-2.1-mini');
     expect(manager.getSpeechVoice()).toBe('alloy');
     expect(manager.getRealtimeVoiceProvider()).toBe('openai');
     expect(manager.getRealtimeVoiceModel()).toBe('gpt-realtime-2');

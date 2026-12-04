@@ -44,7 +44,7 @@ describe('SpeechSynthesisService', () => {
       },
       defaultSpeechModel: {
         provider: 'openai',
-        model: 'gpt-4o-mini-tts',
+        model: 'gpt-realtime-2.1-mini',
         voice: 'cedar',
         source: 'user'
       }
@@ -53,7 +53,7 @@ describe('SpeechSynthesisService', () => {
     expect(service.resolveRequest({ text: 'Read this.' })).toEqual({
       text: 'Read this.',
       provider: 'openai',
-      model: 'gpt-4o-mini-tts',
+      model: 'gpt-realtime-2.1-mini',
       voice: 'cedar'
     });
   });
@@ -74,6 +74,18 @@ describe('SpeechSynthesisService', () => {
     expect(service.resolveRequest({ text: 'Read this.' }).voice).toBe('marin');
   });
 
+  it('passes a cancel signal through to the adapter request', () => {
+    const service = new SpeechSynthesisService(makeSettings({
+      providers: {
+        ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
+        openai: providerConfig()
+      }
+    }));
+    const controller = new AbortController();
+
+    expect(service.resolveRequest({ text: 'Read this.', signal: controller.signal }).signal).toBe(controller.signal);
+  });
+
   it('resolves a provider-only request to the first available model for that provider', () => {
     const service = new SpeechSynthesisService(makeSettings({
       providers: {
@@ -88,7 +100,7 @@ describe('SpeechSynthesisService', () => {
     })).toEqual({
       text: 'Read this.',
       provider: 'openai',
-      model: 'gpt-4o-mini-tts',
+      model: 'gpt-realtime-2.1-mini',
       voice: 'marin'
     });
   });

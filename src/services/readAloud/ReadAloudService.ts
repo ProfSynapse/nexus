@@ -134,6 +134,7 @@ export class BrowserAudioPlaybackFactory implements AudioPlaybackFactory {
 export class ReadAloudService {
   private speechService: SpeechSynthesisService;
   private activePlayback: AudioPlaybackHandle | null = null;
+  private activeSynthesis: AbortController | null = null;
   private runId = 0;
 
   constructor(
@@ -158,6 +159,10 @@ export class ReadAloudService {
     this.runId += 1;
     this.activePlayback?.stop();
     this.activePlayback = null;
+    // Closes a connection a speech adapter holds open (OpenAI Realtime), so a
+    // stopped read does not keep generating, and paying for, audio.
+    this.activeSynthesis?.abort();
+    this.activeSynthesis = null;
   }
 
   async read(request: ReadAloudRequest): Promise<ReadAloudResult> {
@@ -169,6 +174,7 @@ export class ReadAloudService {
     this.stop();
     const currentRun = this.runId;
     this.activePlayback = this.playbackFactory.create();
+    this.activeSynthesis = new AbortController();
 
     try {
       for (const chunk of chunks) {
@@ -184,6 +190,7 @@ export class ReadAloudService {
       if (this.runId === currentRun) {
         this.activePlayback?.stop();
         this.activePlayback = null;
+        this.activeSynthesis = null;
       }
     }
   }
@@ -253,11 +260,17 @@ export class ReadAloudService {
     let playbackStopped = false;
     let activePlayback: AudioPlaybackHandle | null = null;
     let progressCb: ((done: number, total: number) => void) | null = null;
+    // Without a save, nothing needs the remaining audio once playback stops,
+    // so the in-flight synthesis is cancelled and the loop ends.
+    const synthesis = new AbortController();
 
     const stopPlayback = (): void => {
       playbackStopped = true;
       activePlayback?.stop();
       activePlayback = null;
+      if (!options.save) {
+        synthesis.abort();
+      }
     };
 
     const completed = this.runSession(options, {
@@ -269,6 +282,7 @@ export class ReadAloudService {
         activePlayback = null;
       },
       emitProgress: (done, total) => progressCb?.(done, total),
+      signal: options.save ? undefined : synthesis.signal,
     });
 
     return {
@@ -292,6 +306,8 @@ export class ReadAloudService {
       setActivePlayback: (handle: AudioPlaybackHandle | null) => void;
       clearActivePlayback: () => void;
       emitProgress: (done: number, total: number) => void;
+      /** Set only when not saving: aborts once playback is stopped. */
+      signal?: AbortSignal;
     }
   ): Promise<{ savedPath?: string }> {
     const chunks = MarkdownSpeechPreprocessor.preprocess(options.markdown);
@@ -308,8 +324,20 @@ export class ReadAloudService {
     const captured: SpeechSynthesisResult[] = [];
 
     for (let index = 0; index < chunks.length; index += 1) {
+      if (hooks.signal?.aborted) {
+        break;
+      }
+
       // ONE synthesis per chunk — the buffer is reused for both play and save.
-      const result = await this.speechService.synthesize({ text: chunks[index].text });
+      let result: SpeechSynthesisResult;
+      try {
+        result = await this.speechService.synthesize({ text: chunks[index].text, signal: hooks.signal });
+      } catch (error) {
+        if (hooks.signal?.aborted) {
+          break; // playback was stopped and nothing is being saved
+        }
+        throw error;
+      }
       if (options.save) {
         captured.push(result);
       }
@@ -389,7 +417,13 @@ export class ReadAloudService {
       throw new Error('Read aloud playback was stopped.');
     }
 
-    const result = await this.speechService.synthesize({ text: chunk.text });
+    let result: SpeechSynthesisResult;
+    try {
+      result = await this.speechService.synthesize({ text: chunk.text, signal: this.activeSynthesis?.signal });
+    } catch (error) {
+      this.assertCurrentRun(runId);
+      throw error;
+    }
     this.assertCurrentRun(runId);
     await playback.play(result.audioData, result.mimeType);
   }
