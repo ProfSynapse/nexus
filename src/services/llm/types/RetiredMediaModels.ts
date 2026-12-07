@@ -73,6 +73,9 @@ const RETIRED_VIDEO_MODELS: Readonly<Partial<Record<VideoProvider, Readonly<Reco
 // Speech and realtime ids, by provider. Every replacement shares its
 // predecessor's voices, so a saved voice keeps working.
 const RETIRED_SPEECH_MODELS: Readonly<Record<string, Readonly<Record<string, Omit<RetiredModel, 'id'>>>>> = {
+  openrouter: {
+    'fish-audio/s1': { replacement: 'fish-audio/s2-pro', shutdown: '2026-12-31' },
+  },
   google: {
     'gemini-3.1-flash-tts-preview': { replacement: 'gemini-3.8-flash-tts', shutdown: '2026-12-18' },
     'gemini-2.5-flash-preview-tts': { replacement: 'gemini-3.8-flash-tts', shutdown: '2026-12-18' },

@@ -174,6 +174,10 @@ it('keeps current and custom chat models, and provider boundaries unchanged', ()
 describe('chat models that shut down by the end of January 2027', () => {
   it.each([
     ['openai', 'gpt-5', 'gpt-6.2-sol', '2026-12-11'],
+    ['openai', 'gpt-5-mini-2025-08-07', 'gpt-6.1-terra', '2026-12-11'],
+    ['openai', 'o3-pro-2025-06-10', 'gpt-6.2-sol', '2026-12-11'],
+    ['openai', 'gpt-4o-2024-11-20', 'gpt-6-luna', '2027-01-14'],
+    ['requesty', 'openai/gpt-4.1-mini-2025-04-14', 'openai/gpt-6-luna', '2027-01-14'],
     ['openai', 'gpt-5-mini', 'gpt-6.1-terra', '2026-12-11'],
     ['openai', 'gpt-5-nano', 'gpt-6-luna', '2026-12-11'],
     ['openai', 'gpt-5-pro', 'gpt-6.2-sol', '2026-12-11'],
@@ -275,6 +279,7 @@ describe('speech models that shut down by the end of January 2027', () => {
   it('no longer offers fish-audio/s1, which OpenRouter expires on 2026-12-31', () => {
     expect(getSpeechModel('openrouter', 'fish-audio/s1')).toBeUndefined();
     expect(getSpeechModel('openrouter', 'fish-audio/s2-pro')).toBeDefined();
+    expect(getRetiredSpeechModel('openrouter', 'fish-audio/s1')?.replacement).toBe('fish-audio/s2-pro');
   });
 });
 

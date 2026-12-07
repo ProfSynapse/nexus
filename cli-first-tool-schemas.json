@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T16:43:52.652Z",
+  "generatedAt": "2026-12-07T14:49:49.067Z",
   "selector": "--help",
   "toolCount": 78,
   "agentCount": 13,
@@ -854,7 +854,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Model for vision-based OCR (e.g., \"gpt-4o\", \"claude-sonnet-4-6\"). Required when mode=\"vision\". (string)"
+          "description": "[OPTIONAL] Model for vision-based OCR (e.g., \"gpt-6.2-sol\", \"claude-sonnet-4-6\"). Required when mode=\"vision\". (string)"
         }
       ],
       "examples": [
