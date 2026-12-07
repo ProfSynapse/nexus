@@ -2,7 +2,7 @@
 
 ## December 2026
 
-**Unreleased** — Model retirements through January 2027
+**v5.22.5** — Model retirements and Realtime read aloud
 
 - Removed Gemini 4 Argon from Google AI and OpenRouter model pickers ahead of its December 15, 2026 retirement, when Google redirects it to Gemini 4 Carbon. Saved chat and agent defaults and conversation selections use Carbon on the same provider. Settings normalize in memory without rewriting synced settings or conversation history on load.
 - OpenAI shuts down GPT-5, GPT-5 mini, GPT-5 nano, GPT-5 pro, o3 and o3-pro on December 11, 2026, and GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini on January 14, 2027. A saved chat or agent default, a conversation, a subagent run, a prompt or a tool call that still names one of them now runs on OpenAI's named replacement: GPT-6.2 Sol (GPT-5, GPT-5 pro, o3, o3-pro), GPT-6.1 Terra (GPT-5 mini) or GPT-6 Luna (GPT-5 nano, GPT-4o, GPT-4o mini, GPT-4.1, GPT-4.1 mini). Dated snapshots migrate as well as bare aliases. This covers OpenAI directly, OpenRouter (for the ids it marks as expiring) and Requesty, which now also lists GPT-6.1 Terra and GPT-6 Luna. The pro replacements run without OpenAI's pro reasoning mode, which Nexus does not send.
@@ -11,6 +11,8 @@
 - Google video now uses Gemini Omni 1.2 Flash. Google has routed Gemini Omni 1.1 Flash requests to 1.2 since December 3, 2026, at 1.2's lower price. A saved Google video default or a `generateVideo` call that names 1.1 runs on 1.2 and keeps its aspect ratio and resolution.
 - OpenAI read aloud now runs on GPT-Realtime-2.1 mini over the Realtime API. OpenAI shuts down its Speech API models (GPT-4o mini TTS, TTS 1 and TTS 1 HD) on January 6, 2027 and names that model as their replacement. A saved read-aloud choice, a conversation's voice setting or a `generateAudio` call that names one of the old models uses GPT-Realtime-2.1 mini instead, with the same voice where the Realtime API has it; Fable, Nova and Onyx, which it does not, become Ballad, Marin and Cedar. OpenAI is again part of the automatic read-aloud choice. OpenAI read-aloud audio is now WAV, so saved read-aloud files and `generateAudio` paths for OpenAI end in `.wav`. Stopping read aloud now also stops generating the rest of the note when it is not being saved, and interrupting or ending live voice stops generating the spoken reply.
 - Removed Fish Audio S1 from the OpenRouter speech list; OpenRouter stops serving it on December 31, 2026. Saved S1 selections use S2 Pro.
+
+Validation: production build/lint, 584 Jest suites (7,401 tests), and the isolated Obsidian load check pass. OpenAI Realtime speech passed live short/long samples and an Electron-native synthesis/decode check. Google Omni 1.2 passed live generation and saving after an initial billing-related HTTP 402. Requesty GPT-6.1 Terra and GPT-6 Luna generation remains unverified because no Requesty key is configured.
 
 ---
 

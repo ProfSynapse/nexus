@@ -14,11 +14,11 @@
       ],
       "recipe": "Open the public course page, confirm its title and availability, and review the README and visual-guide callouts for accurate optional course promotion.",
       "review": {
-        "head": "ed53f15a62870fff16b5494828a4f04e5eb28b56",
-        "fingerprint": "5a4bc500550771f8842326fcce0d9a294ae94c5c56116debd05137efdd9c9682",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "8c08c988bbfe185904d9a23d7c4c3f51818294f50557818b57f44bf6d03ecb64",
         "decision": "keep",
-        "note": "Verified the public Your AI Second Brain landing page title, enrollment availability, Seed Vault and course scope on 2026-12-02. README and visual-tour callouts remain accurate and optional beside complete setup docs. This release changes the PDF network-use row only; no course or UI media changes are needed.",
-        "date": "2026-12-02"
+        "note": "Public Your AI Second Brain landing page returned HTTP 200 on 2026-12-07 with the expected course title. README and visual-tour links match that URL, keep promotion optional, and preserve complete product setup docs.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -388,11 +388,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "d6d4a440806d4807d06a7be41919da51fd35956cfb76f661fb91cc3f0c7d0ed4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "396f28e3e366b8d75804ca8320d32a2515a2ae29950531b0bf4e28c3c7d7c9f1",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -432,11 +432,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "d6d4a440806d4807d06a7be41919da51fd35956cfb76f661fb91cc3f0c7d0ed4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "396f28e3e366b8d75804ca8320d32a2515a2ae29950531b0bf4e28c3c7d7c9f1",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -1061,11 +1061,11 @@
       "width": 1439,
       "height": 959,
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "d6d4a440806d4807d06a7be41919da51fd35956cfb76f661fb91cc3f0c7d0ed4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "396f28e3e366b8d75804ca8320d32a2515a2ae29950531b0bf4e28c3c7d7c9f1",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -1810,11 +1810,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -1859,11 +1859,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -1908,11 +1908,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -1955,11 +1955,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {
@@ -2002,11 +2002,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "dfcb05f5595aca1c0d9e4d29f740950350c2801f161b5ed46fadda458510d7a4",
+        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
+        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
+        "date": "2026-12-07"
       }
     },
     {

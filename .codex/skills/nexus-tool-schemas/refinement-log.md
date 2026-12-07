@@ -55,3 +55,5 @@ Exported the search memory subset through the live normalizer and validated the 
 - 2026-11-19: Release lifecycle regenerated versioned catalogs and compatibility aliases; no procedure change.
 
 - 2026-12-01: Regenerated the patch release catalogs through the version lifecycle and validated the repo-root alias. No protocol change.
+
+- 2026-12-07 — Retirement/read-aloud release validation used the existing locked pnpm, schema, structural, full-test and Electron verification guidance. No procedural change needed.
