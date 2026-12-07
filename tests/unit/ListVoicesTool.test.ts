@@ -39,10 +39,17 @@ describe('listVoices', () => {
 
   it('uses the model’s own default when settings chose a different model', async () => {
     noRequests();
-    const tool = new ListVoicesTool({ llmSettings: settingsWith(['openai'], { defaultSpeechModel: { provider: 'openai', model: 'gpt-4o-mini-tts', voice: 'marin', source: 'user' } }) });
+    const tool = new ListVoicesTool({ llmSettings: settingsWith(['google'], { defaultSpeechModel: { provider: 'google', model: 'gemini-3.8-flash-lite-tts', voice: 'Puck', source: 'user' } }) });
+    const result = await list(tool, { provider: 'google', model: 'gemini-3.8-flash-tts' });
+    expect(result.data?.defaultVoice).toBe('Kore');
+  });
+
+  it('answers for a retired OpenAI speech id with its Realtime successor and moved voice', async () => {
+    noRequests();
+    const tool = new ListVoicesTool({ llmSettings: settingsWith(['openai'], { defaultSpeechModel: { provider: 'openai', model: 'tts-1', voice: 'onyx', source: 'user' } }) });
     const result = await list(tool, { provider: 'openai', model: 'tts-1' });
-    expect(result.data?.defaultVoice).toBe('alloy');
-    expect(result.data?.voices.map(voice => voice.id)).not.toContain('marin');
+    expect(result.data).toMatchObject({ provider: 'openai', model: 'gpt-realtime-2.1-mini', defaultVoice: 'cedar' });
+    expect(result.data?.voices.map(voice => voice.id)).not.toContain('onyx');
   });
 
   it('reports the same default generateAudio then uses', async () => {

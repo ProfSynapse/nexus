@@ -6,7 +6,7 @@
  */
 
 import type { AppsSettings } from '../../../types/apps/AppTypes';
-import { getRetiredSpeechModel } from './RetiredMediaModels';
+import { getRetiredSpeechModel, getRetiredSpeechVoice } from './RetiredMediaModels';
 import type {
   DefaultSpeechModelSettings,
   LLMProviderSettings,
@@ -17,7 +17,7 @@ export type SpeechProvider = 'elevenlabs' | 'openai' | 'google' | 'mistral' | 'o
 
 export type SpeechResponseFormat = 'mp3' | 'wav' | 'pcm';
 
-export type SpeechExecution = 'speech-api' | 'speech-websocket';
+export type SpeechExecution = 'speech-api' | 'speech-websocket' | 'realtime-websocket';
 
 export interface SpeechVoiceDeclaration {
   id: string;
@@ -70,26 +70,23 @@ export interface AppVoiceCapabilityState {
 
 export type SpeechAppCapabilityStates = Partial<Record<SpeechProvider, AppVoiceCapabilityState>>;
 
-const OPENAI_VOICES: SpeechVoiceDeclaration[] = [
+// The Realtime API's built-in voices, per the client_secrets reference
+// (https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create,
+// read 2026-12-04). It recommends marin and cedar for best quality. Saved
+// Speech API voices it lacks (fable, nova, onyx) are moved by
+// getRetiredSpeechVoice in RetiredMediaModels.
+const OPENAI_REALTIME_SPEECH_VOICES: SpeechVoiceDeclaration[] = [
+  { id: 'marin', name: 'Marin' },
+  { id: 'cedar', name: 'Cedar' },
   { id: 'alloy', name: 'Alloy' },
   { id: 'ash', name: 'Ash' },
   { id: 'ballad', name: 'Ballad' },
   { id: 'coral', name: 'Coral' },
   { id: 'echo', name: 'Echo' },
-  { id: 'fable', name: 'Fable' },
-  { id: 'nova', name: 'Nova' },
-  { id: 'onyx', name: 'Onyx' },
   { id: 'sage', name: 'Sage' },
   { id: 'shimmer', name: 'Shimmer' },
-  { id: 'verse', name: 'Verse' },
-  { id: 'marin', name: 'Marin' },
-  { id: 'cedar', name: 'Cedar' }
+  { id: 'verse', name: 'Verse' }
 ];
-
-// tts-1 and tts-1-hd reject ballad, verse, marin and cedar with a 400 (live, 2026-11-05).
-const OPENAI_TTS1_VOICES: SpeechVoiceDeclaration[] = OPENAI_VOICES.filter(
-  voice => !['ballad', 'verse', 'marin', 'cedar'].includes(voice.id)
-);
 
 const GOOGLE_TTS_VOICES: SpeechVoiceDeclaration[] = [
   { id: 'Zephyr', name: 'Zephyr', description: 'Bright' },
@@ -280,51 +277,24 @@ const SPEECH_MODELS: SpeechModelDeclaration[] = [
     responseFormats: ['mp3'],
     deprecated: true
   },
-  // OpenAI shuts down all three Speech API models on 2027-01-06
-  // (https://developers.openai.com/api/docs/deprecations). The named successor,
-  // gpt-realtime-2.1-mini, is a Realtime API model that /v1/audio/speech does
-  // not accept, so there is no same-API id to move saved selections to. Until
-  // the shutdown they keep working for saved settings, but agents are not
-  // offered them and automatic defaults prefer any other configured provider.
+  // OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on 2027-01-06 and
+  // names gpt-realtime-2.1-mini as their successor
+  // (https://developers.openai.com/api/docs/deprecations). That model is not
+  // served by /v1/audio/speech, so Nexus reads text aloud with it over a
+  // Realtime WebSocket session (OpenAIRealtimeSpeechAdapter). Saved selections
+  // of the old ids resolve here through RetiredMediaModels.
   {
     provider: 'openai',
-    id: 'gpt-4o-mini-tts',
-    name: 'GPT-4o mini TTS (retires Jan 6, 2027)',
-    execution: 'speech-api',
+    id: 'gpt-realtime-2.1-mini',
+    name: 'GPT-Realtime-2.1 mini',
+    execution: 'realtime-websocket',
     defaultVoice: 'marin',
-    voices: OPENAI_VOICES,
-    supportsStreaming: false,
-    supportsInstructions: true,
-    supportsSpeed: true,
-    responseFormats: ['mp3', 'wav', 'pcm'],
-    maxInputTokens: 2000,
-    deprecated: true
-  },
-  {
-    provider: 'openai',
-    id: 'tts-1',
-    name: 'TTS 1 (retires Jan 6, 2027)',
-    execution: 'speech-api',
-    defaultVoice: 'alloy',
-    voices: OPENAI_TTS1_VOICES,
+    voices: OPENAI_REALTIME_SPEECH_VOICES,
     supportsStreaming: false,
     supportsInstructions: false,
-    supportsSpeed: true,
-    responseFormats: ['mp3', 'wav', 'pcm'],
-    deprecated: true
-  },
-  {
-    provider: 'openai',
-    id: 'tts-1-hd',
-    name: 'TTS 1 HD (retires Jan 6, 2027)',
-    execution: 'speech-api',
-    defaultVoice: 'alloy',
-    voices: OPENAI_TTS1_VOICES,
-    supportsStreaming: false,
-    supportsInstructions: false,
-    supportsSpeed: true,
-    responseFormats: ['mp3', 'wav', 'pcm'],
-    deprecated: true
+    supportsSpeed: false,
+    // 24 kHz 16-bit PCM from the socket, wrapped as WAV.
+    responseFormats: ['wav', 'pcm']
   },
   // Google's named successors for the TTS previews that shut down 2026-11-17.
   {
@@ -381,7 +351,7 @@ export const SPEECH_PROVIDER_PRIORITY: SpeechProvider[] = [
  */
 export const SPEECH_OUTPUT_EXTENSION: Readonly<Record<SpeechProvider, 'mp3' | 'wav'>> = {
   elevenlabs: 'mp3',
-  openai: 'mp3',
+  openai: 'wav',
   google: 'wav',
   mistral: 'mp3',
   openrouter: 'mp3'
@@ -475,7 +445,7 @@ function resolveUserSpeechSelection(
 ): ResolvedSpeechSelection {
   const provider = configuredDefault?.provider as SpeechProvider | undefined;
   const model = getRetiredSpeechModel(provider, configuredDefault?.model)?.replacement ?? configuredDefault?.model;
-  const voice = configuredDefault?.voice;
+  const voice = getRetiredSpeechVoice(provider, configuredDefault?.voice) ?? configuredDefault?.voice;
 
   if (!provider || !model) {
     return {

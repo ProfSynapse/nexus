@@ -75,7 +75,7 @@ Mobile support is new and may have bugs. Please [report issues on GitHub](https:
 | | |
 |---|---|
 | Chat and models | `openrouter.ai`, `api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `api.mistral.ai`, `api.groq.com`, `api.deepseek.com`, `api.perplexity.ai`, `router.requesty.ai`, `api.githubcopilot.com` |
-| Voice and transcription | `api.elevenlabs.io`, `api.deepgram.com`, `api.assemblyai.com`, `streaming.assemblyai.com` |
+| Voice and transcription | `api.openai.com` (HTTPS session setup and Realtime WebSocket for OpenAI read aloud/live voice), `api.elevenlabs.io`, `api.deepgram.com`, `api.assemblyai.com`, `streaming.assemblyai.com` |
 | Sign-in flows | `auth.openai.com` and `chatgpt.com` (OpenAI Codex), `github.com` and `api.github.com` (GitHub Copilot) |
 
 Sign-in requests begin when you choose Connect. ChatGPT on mobile and GitHub Copilot poll for approval while the provider window remains open; closing it cancels polling.

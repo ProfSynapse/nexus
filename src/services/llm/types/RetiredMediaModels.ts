@@ -70,17 +70,41 @@ const RETIRED_VIDEO_MODELS: Readonly<Partial<Record<VideoProvider, Readonly<Reco
   },
 };
 
-// Speech and realtime ids, by provider. Every replacement shares its
-// predecessor's voices, so a saved voice keeps working.
+const OPENAI_SPEECH_SUCCESSOR = 'gpt-realtime-2.1-mini';
+
+// Speech and realtime ids, by provider. Google's replacements share their
+// predecessors' voices. OpenAI's Speech API models all name
+// gpt-realtime-2.1-mini as their replacement on the deprecations page (read
+// 2026-12-04); it runs on the Realtime API, which has most of their voices
+// under the same names. RETIRED_SPEECH_VOICES moves the rest.
 const RETIRED_SPEECH_MODELS: Readonly<Record<string, Readonly<Record<string, Omit<RetiredModel, 'id'>>>>> = {
   openrouter: {
     'fish-audio/s1': { replacement: 'fish-audio/s2-pro', shutdown: '2026-12-31' },
+  },
+  openai: {
+    'tts-1': { replacement: OPENAI_SPEECH_SUCCESSOR, shutdown: '2027-01-06' },
+    'tts-1-hd': { replacement: OPENAI_SPEECH_SUCCESSOR, shutdown: '2027-01-06' },
+    'gpt-4o-mini-tts': { replacement: OPENAI_SPEECH_SUCCESSOR, shutdown: '2027-01-06' },
+    'gpt-4o-mini-tts-2025-03-20': { replacement: OPENAI_SPEECH_SUCCESSOR, shutdown: '2027-01-06' },
+    'gpt-4o-mini-tts-2025-12-15': { replacement: OPENAI_SPEECH_SUCCESSOR, shutdown: '2027-01-06' },
   },
   google: {
     'gemini-3.1-flash-tts-preview': { replacement: 'gemini-3.8-flash-tts', shutdown: '2026-12-18' },
     'gemini-2.5-flash-preview-tts': { replacement: 'gemini-3.8-flash-tts', shutdown: '2026-12-18' },
     'gemini-2.5-pro-preview-tts': { replacement: 'gemini-3.8-flash-tts', shutdown: '2026-12-18' },
   },
+};
+
+// Speech voices a provider no longer offers on any of its speech models, with
+// the nearest current voice. The Speech API had fable, nova and onyx; the
+// Realtime API voice list (alloy, ash, ballad, coral, echo, sage, shimmer,
+// verse, marin, cedar) does not. OpenAI's docs describe none of these voices,
+// so the pairs are a judgment call by commonly heard character: fable, the
+// storyteller, to ballad; nova, the brighter female voice, to marin; onyx,
+// the deep male voice, to cedar. Marin and cedar are the two voices OpenAI
+// recommends for quality.
+const RETIRED_SPEECH_VOICES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  openai: { fable: 'ballad', nova: 'marin', onyx: 'cedar' },
 };
 
 const RETIRED_REALTIME_MODELS: Readonly<Record<string, Readonly<Record<string, Omit<RetiredModel, 'id'>>>>> = {
@@ -106,6 +130,13 @@ function lookUpRetired(
 /** The retirement record for a speech id on a provider, or undefined when the id is current. */
 export function getRetiredSpeechModel(provider: string | undefined, model: string | undefined): RetiredModel | undefined {
   return lookUpRetired(RETIRED_SPEECH_MODELS, provider, model);
+}
+
+/** The voice that replaces a saved speech voice the provider no longer offers, or undefined when the voice is current. */
+export function getRetiredSpeechVoice(provider: string | undefined, voice: string | undefined): string | undefined {
+  if (!provider || !voice || !Object.prototype.hasOwnProperty.call(RETIRED_SPEECH_VOICES, provider)) return undefined;
+  const voices = RETIRED_SPEECH_VOICES[provider];
+  return Object.prototype.hasOwnProperty.call(voices, voice) ? voices[voice] : undefined;
 }
 
 /** The retirement record for a realtime voice id on a provider, or undefined when the id is current. */
@@ -157,7 +188,8 @@ export function listRetiredVideoModels(): Array<RetiredModel & { provider: Video
 
 /**
  * Point saved image, video, speech and realtime defaults that name a retired id at the
- * documented successor, in place. Returns whether anything changed.
+ * documented successor, in place, along with a saved speech voice the
+ * successor does not have. Returns whether anything changed.
  *
  * Runs on every settings load, in memory only. It never writes data.json on
  * its own: the stored value is left for the user's next edit of that setting,
@@ -178,8 +210,13 @@ export function normalizeRetiredMediaDefaults(llmProviders: LLMProviderSettings 
 
   const speech = llmProviders.defaultSpeechModel;
   const retiredSpeech = getRetiredSpeechModel(speech?.provider, speech?.model);
-  if (speech && retiredSpeech) {
-    llmProviders.defaultSpeechModel = { ...speech, model: retiredSpeech.replacement };
+  const retiredSpeechVoice = getRetiredSpeechVoice(speech?.provider, speech?.voice);
+  if (speech && (retiredSpeech || retiredSpeechVoice)) {
+    llmProviders.defaultSpeechModel = {
+      ...speech,
+      model: retiredSpeech?.replacement ?? speech.model,
+      voice: retiredSpeechVoice ?? speech.voice,
+    };
     changed = true;
   }
 
