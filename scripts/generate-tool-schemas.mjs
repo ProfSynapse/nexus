@@ -382,9 +382,9 @@ function instantiateAgents() {
     model: 'gemini-3.1-flash-image'
   };
   llmSettings.defaultSpeechModel = {
-    provider: 'openai',
-    model: 'gpt-4o-mini-tts',
-    voice: 'marin',
+    provider: 'google',
+    model: 'gemini-3.8-flash-tts',
+    voice: 'Kore',
     source: 'user'
   };
 

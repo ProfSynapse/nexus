@@ -51,13 +51,15 @@ const RETIRED_IMAGE_MODELS: Readonly<Record<string, RetiredImageModelEntry>> = {
   'gpt-5-image-mini': { replacement: 'gpt-image-2.5-flare', shutdown: '2026-12-01', providers: ['openrouter'] },
 };
 
-const GEMINI_OMNI = 'gemini-omni-1.1-flash';
+const GEMINI_OMNI = 'gemini-omni-1.2-flash';
 
 // Video ids are provider-scoped. Every Google-direct id below names
-// gemini-omni-1.1-flash as its replacement on the deprecations page (the Veo
-// 3.0/2.0 GA ids name the Veo 3.1 previews, which in turn name Omni).
+// gemini-omni-1.2-flash as its replacement on the deprecations page (read
+// 2026-12-04). Google routes gemini-omni-1.1-flash requests to 1.2 from
+// 2026-12-03.
 const RETIRED_VIDEO_MODELS: Readonly<Partial<Record<VideoProvider, Readonly<Record<string, Omit<RetiredModel, 'id'>>>>>> = {
   google: {
+    'gemini-omni-1.1-flash': { replacement: GEMINI_OMNI, shutdown: '2026-12-03' },
     'veo-3.1-generate-preview': { replacement: GEMINI_OMNI, shutdown: '2026-10-22' },
     'veo-3.1-fast-generate-preview': { replacement: GEMINI_OMNI, shutdown: '2026-10-22' },
     'veo-3.1-lite-generate-preview': { replacement: GEMINI_OMNI, shutdown: '2026-10-22' },
@@ -71,6 +73,9 @@ const RETIRED_VIDEO_MODELS: Readonly<Partial<Record<VideoProvider, Readonly<Reco
 // Speech and realtime ids, by provider. Every replacement shares its
 // predecessor's voices, so a saved voice keeps working.
 const RETIRED_SPEECH_MODELS: Readonly<Record<string, Readonly<Record<string, Omit<RetiredModel, 'id'>>>>> = {
+  openrouter: {
+    'fish-audio/s1': { replacement: 'fish-audio/s2-pro', shutdown: '2026-12-31' },
+  },
   google: {
     'gemini-3.1-flash-tts-preview': { replacement: 'gemini-3.8-flash-tts', shutdown: '2026-12-18' },
     'gemini-2.5-flash-preview-tts': { replacement: 'gemini-3.8-flash-tts', shutdown: '2026-12-18' },

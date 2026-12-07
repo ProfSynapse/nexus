@@ -272,11 +272,11 @@ export const DEFAULT_LLM_PROVIDER_SETTINGS: LLMProviderSettings = {
     provider: 'google',
     model: DEFAULT_IMAGE_MODEL
   },
-  // Veo 3.1 Fast via OpenRouter: GA, on a route that is not being retired, and
-  // priced like Google-direct Gemini Omni Flash (about $0.10/s at 720p with
-  // audio). Omni is in the catalog and is what a Google-only setup falls back
-  // to; it has one live generation behind it so far, which is not enough to
-  // move the default for setups that have both keys.
+  // Veo 3.1 Fast via OpenRouter: GA and on a route that is not being retired.
+  // Google-direct Gemini Omni 1.2 Flash (about $0.07/s at 720p with audio,
+  // per ai.google.dev/gemini-api/docs/pricing on 2026-12-04) is in the catalog
+  // and is what a Google-only setup falls back to; it has not had enough live
+  // generations to move the default for setups that have both keys.
   defaultVideoModel: {
     provider: 'openrouter',
     model: 'google/veo-3.1-fast',

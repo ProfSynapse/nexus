@@ -67,13 +67,46 @@ describe('SpeechTypes', () => {
       providers: {
         ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
         mistral: providerConfig(),
-        openai: providerConfig()
+        google: providerConfig()
       }
     });
 
     const selection = resolveDefaultSpeechSelection(settings);
 
     expect(selection).toEqual(expect.objectContaining({
+      provider: 'google',
+      model: 'gemini-3.8-flash-tts',
+      source: 'auto',
+      status: 'resolved'
+    }));
+  });
+
+  it('does not auto-select OpenAI speech models that shut down on 2027-01-06 when another provider is configured', () => {
+    const settings = makeSettings({
+      providers: {
+        ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
+        mistral: providerConfig(),
+        openai: providerConfig()
+      }
+    });
+
+    expect(resolveDefaultSpeechSelection(settings)).toEqual(expect.objectContaining({
+      provider: 'mistral',
+      model: 'voxtral-mini-tts-2603',
+      source: 'auto',
+      status: 'resolved'
+    }));
+  });
+
+  it('still auto-selects OpenAI speech until shutdown when it is the only configured provider', () => {
+    const settings = makeSettings({
+      providers: {
+        ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
+        openai: providerConfig()
+      }
+    });
+
+    expect(resolveDefaultSpeechSelection(settings)).toEqual(expect.objectContaining({
       provider: 'openai',
       model: 'gpt-4o-mini-tts',
       source: 'auto',

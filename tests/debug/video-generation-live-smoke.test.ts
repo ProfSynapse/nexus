@@ -73,7 +73,7 @@ function makeGoogleSettings(apiKey: string): LLMProviderSettings {
     },
     defaultVideoModel: {
       provider: 'google',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       aspectRatio: '16:9',
       resolution: '360p',
     },
@@ -353,7 +353,7 @@ describeLive('generateVideo live smoke', () => {
     const result = await tool.execute({
       prompt: 'A three second static shot of a small glass prism on a wooden desk splitting morning sunlight into a rainbow. Realistic, no text, quiet room tone.',
       provider: 'google',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       outputPath: 'video/google-omni-smoke.mp4',
       aspectRatio: '16:9',
       resolution: '360p',
@@ -371,7 +371,7 @@ describeLive('generateVideo live smoke', () => {
     expect(result.data).toMatchObject({
       path: 'video/google-omni-smoke.mp4',
       provider: 'google',
-      model: 'gemini-omni-1.1-flash',
+      model: 'gemini-omni-1.2-flash',
       mimeType: 'video/mp4',
     });
 

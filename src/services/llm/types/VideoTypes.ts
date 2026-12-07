@@ -49,20 +49,23 @@ export interface ResolvedVideoSelection {
  * https://openrouter.ai/api/v1/videos/models, which the OpenRouter adapter
  * also re-reads at request time to validate a request.
  *
- * Retired ids (the Google Veo 3.1 previews) are not listed here; saved
+ * Retired ids (the Google Veo 3.1 previews and Gemini Omni 1.1 Flash) are not listed here; saved
  * settings and tool calls that still name one are mapped to the successor by
  * RetiredMediaModels.
  */
 // `negativePrompt: 'native'` follows allowed_passthrough_parameters in that listing.
 const VIDEO_MODELS: VideoModelDeclaration[] = [
   {
-    // GA 2026-08-27; Google's documented replacement for every Veo 3.1 preview
-    // id. Served only by the Interactions API (POST /v1beta/interactions).
+    // GA 2026-11-05; Google's documented replacement for gemini-omni-1.1-flash
+    // (routed to this id since 2026-12-03) and every Veo 3.1 preview id.
+    // Served only by the Interactions API (POST /v1beta/interactions).
     // Always generates audio; no negative-prompt or audio-off parameter. Up to
     // two input images (first frame, optional last frame) or reference images.
-    // 1080p and 4k are upscaled from the native render.
+    // 1080p and 4k are upscaled from the native render. Google accepts 3-15 s,
+    // but first/last-frame interpolation stops at 10 s, so the list stays at
+    // the range every input shape accepts.
     provider: 'google',
-    id: 'gemini-omni-1.1-flash',
+    id: 'gemini-omni-1.2-flash',
     name: 'Gemini Omni Flash',
     execution: 'long-running-operation',
     supportsReferenceImage: true,
