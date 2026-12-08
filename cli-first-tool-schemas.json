@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T15:06:10.427Z",
+  "generatedAt": "2026-12-08T18:59:41.403Z",
   "selector": "--help",
   "toolCount": 78,
   "agentCount": 13,
@@ -1668,9 +1668,9 @@
     {
       "agent": "promptManager",
       "tool": "generateImage",
-      "description": "Generate images with Google Nano Banana, OpenAI GPT Image, or any OpenRouter image model. Supports reference images for style/composition guidance. Can also make SVG and animated GIF files (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare). Can edit from an annotated overlay (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare).",
+      "description": "Generate images with Google Nano Banana, OpenAI GPT Image, or any OpenRouter image model. Supports reference images for style/composition guidance. Can also make SVG and animated GIF files (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare). Can also make editable SVG files (google: gemini-nano-banana-3). Supports transparent PNGs, masked edits, raster layer decomposition, and upscaling (google: gemini-nano-banana-3). Can edit from an annotated overlay (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare).",
       "command": "prompt generate-image",
-      "usage": "prompt generate-image <prompt> [--provider <provider>] [--model <model>] [--aspect-ratio <aspectRatio>] [--image-size <imageSize>] [--reference-images <referenceImages>] [--complexity <complexity>] [--output-format <outputFormat>] [--frame-count <frameCount>] [--frame-duration-ms <frameDurationMs>] [--markup-image <markupImage>] <savePath>",
+      "usage": "prompt generate-image <prompt> [--provider <provider>] [--model <model>] [--aspect-ratio <aspectRatio>] [--image-size <imageSize>] [--reference-images <referenceImages>] [--complexity <complexity>] [--output-format <outputFormat>] [--frame-count <frameCount>] [--frame-duration-ms <frameDurationMs>] [--markup-image <markupImage>] [--background <background>] [--image-task <imageTask>] [--layer-count <layerCount>] [--mask-image <maskImage>] <savePath>",
       "arguments": [
         {
           "name": "prompt",
@@ -1694,7 +1694,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Image generation model (default: gemini-3.1-flash-image). Available: google: gemini-nano-banana-2.1, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; openrouter: gemini-nano-banana-2.1, gemini-3.1-flash-image, gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gemini-3.1-flash-lite-image, gemini-3-pro-image, gpt-image-2, seedream-4.5, seedream-5-lite, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare, flux-3-image, seedream-5-pro, seedream-5-flash, mai-image-2.6, grok-imagine-image-2.0, qwen-image-3 (One of: [\"gemini-nano-banana-2.1\", \"gemini-3.1-flash-lite-image\", \"gemini-3.1-flash-image\", \"gemini-3-pro-image\", \"gpt-5.4-image-2\", \"flux-2-pro\", \"flux-2-flex\", \"flux-2-klein-4b\", \"gpt-image-2\", \"seedream-4.5\", \"seedream-5-lite\", \"gpt-image-2.5-sunburst\", \"gpt-image-2.5-flare\", \"gpt-image-2.6-sunburst\", \"gpt-image-2.6-flare\", \"flux-3-image\", \"seedream-5-pro\", \"seedream-5-flash\", \"mai-image-2.6\", \"grok-imagine-image-2.0\", \"qwen-image-3\"])"
+          "description": "[OPTIONAL] Image generation model (default: gemini-3.1-flash-image). Available: google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gemini-3.1-flash-lite-image, gemini-3-pro-image, gpt-image-2, seedream-4.5, seedream-5-lite, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare, flux-3-image, seedream-5-pro, seedream-5-flash, mai-image-2.6, grok-imagine-image-2.0, qwen-image-3 (One of: [\"gemini-nano-banana-2.1\", \"gemini-nano-banana-3\", \"gemini-3.1-flash-lite-image\", \"gemini-3.1-flash-image\", \"gemini-3-pro-image\", \"gpt-5.4-image-2\", \"flux-2-pro\", \"flux-2-flex\", \"flux-2-klein-4b\", \"gpt-image-2\", \"seedream-4.5\", \"seedream-5-lite\", \"gpt-image-2.5-sunburst\", \"gpt-image-2.5-flare\", \"gpt-image-2.6-sunburst\", \"gpt-image-2.6-flare\", \"flux-3-image\", \"seedream-5-pro\", \"seedream-5-flash\", \"mai-image-2.6\", \"grok-imagine-image-2.0\", \"qwen-image-3\"])"
         },
         {
           "name": "aspectRatio",
@@ -1702,7 +1702,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Aspect ratio for the generated image. Supported per model: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on google: gemini-nano-banana-2.1, gemini-3.1-flash-lite-image, gemini-3.1-flash-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on google: gemini-3-pro-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on openrouter: gemini-nano-banana-2.1, gemini-3.1-flash-image, gemini-3.1-flash-lite-image; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9, 21:9 on openrouter: gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openrouter: gemini-3-pro-image, seedream-4.5, seedream-5-lite, flux-3-image, seedream-5-pro, seedream-5-flash; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9 on openrouter: mai-image-2.6, grok-imagine-image-2.0; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 1:4, 4:1 on openrouter: qwen-image-3 (One of: [\"1:1\", \"2:3\", \"3:2\", \"3:4\", \"4:3\", \"4:5\", \"5:4\", \"9:16\", \"16:9\", \"21:9\", \"1:4\", \"4:1\", \"1:8\", \"8:1\"])"
+          "description": "[OPTIONAL] Aspect ratio for the generated image. Supported per model: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on google: gemini-3-pro-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gemini-3.1-flash-lite-image; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9, 21:9 on openrouter: gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openrouter: gemini-3-pro-image, seedream-4.5, seedream-5-lite, flux-3-image, seedream-5-pro, seedream-5-flash; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9 on openrouter: mai-image-2.6, grok-imagine-image-2.0; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 1:4, 4:1 on openrouter: qwen-image-3 (One of: [\"1:1\", \"2:3\", \"3:2\", \"3:4\", \"4:3\", \"4:5\", \"5:4\", \"9:16\", \"16:9\", \"21:9\", \"1:4\", \"4:1\", \"1:8\", \"8:1\"])"
         },
         {
           "name": "imageSize",
@@ -1710,7 +1710,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Image resolution. Models not listed do not take one. 1K, 2K, 4K on google: gemini-nano-banana-2.1, gemini-3-pro-image; 1K on google: gemini-3.1-flash-lite-image; 512px, 1K, 2K, 4K on google: gemini-3.1-flash-image; 1K, 2K, 4K on openrouter: gemini-nano-banana-2.1, gemini-3-pro-image, flux-3-image; 512px, 1K, 2K, 4K on openrouter: gemini-3.1-flash-image; 1K on openrouter: gemini-3.1-flash-lite-image; 2K, 4K on openrouter: seedream-4.5, seedream-5-lite; 1K, 2K on openrouter: seedream-5-pro, seedream-5-flash, grok-imagine-image-2.0, qwen-image-3 (One of: [\"512px\", \"1K\", \"2K\", \"4K\"])"
+          "description": "[OPTIONAL] Image resolution. Models not listed do not take one. 1K, 2K, 4K on google: gemini-nano-banana-2.1, gemini-3-pro-image; 1K, 2K, 4K, 8K on google: gemini-nano-banana-3; 1K on google: gemini-3.1-flash-lite-image; 512px, 1K, 2K, 4K on google: gemini-3.1-flash-image; 1K, 2K, 4K on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3-pro-image, flux-3-image; 512px, 1K, 2K, 4K on openrouter: gemini-3.1-flash-image; 1K on openrouter: gemini-3.1-flash-lite-image; 2K, 4K on openrouter: seedream-4.5, seedream-5-lite; 1K, 2K on openrouter: seedream-5-pro, seedream-5-flash, grok-imagine-image-2.0, qwen-image-3 (One of: [\"512px\", \"1K\", \"2K\", \"4K\", \"8K\"])"
         },
         {
           "name": "referenceImages",
@@ -1718,7 +1718,7 @@
           "type": "array<string>",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Reference images for style/composition. Most per model: 14 on google: gemini-nano-banana-2.1, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; 16 on openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 14 on openrouter: gemini-nano-banana-2.1, gemini-3.1-flash-image, gemini-3.1-flash-lite-image, gemini-3-pro-image, seedream-4.5, seedream-5-lite, seedream-5-pro, seedream-5-flash; 16 on openrouter: gpt-5.4-image-2, gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 8 on openrouter: flux-2-pro, flux-2-flex; 4 on openrouter: flux-2-klein-4b; 10 on openrouter: flux-3-image; 5 on openrouter: mai-image-2.6; 3 on openrouter: grok-imagine-image-2.0, qwen-image-3 (Array of a string) [max items: 16]"
+          "description": "[OPTIONAL] Reference images for style/composition. Most per model: 14 on google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; 16 on openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 14 on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gemini-3.1-flash-lite-image, gemini-3-pro-image, seedream-4.5, seedream-5-lite, seedream-5-pro, seedream-5-flash; 16 on openrouter: gpt-5.4-image-2, gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 8 on openrouter: flux-2-pro, flux-2-flex; 4 on openrouter: flux-2-klein-4b; 10 on openrouter: flux-3-image; 5 on openrouter: mai-image-2.6; 3 on openrouter: grok-imagine-image-2.0, qwen-image-3 (Array of a string) [max items: 16]"
         },
         {
           "name": "complexity",
@@ -1726,7 +1726,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] How much the model plans before rendering. Omitted means high. Lower is faster and suits focused edits; higher helps dense text and complex layouts but can introduce unwanted changes. Same price at every level. Only on openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare; openrouter: gpt-image-2.6-sunburst, gpt-image-2.6-flare (One of: [\"low\", \"medium\", \"high\"])"
+          "description": "[OPTIONAL] How much the model plans before rendering. Omitted uses the provider default (Google medium, OpenAI high). Low maps to minimal on Google. Lower is faster; higher helps dense text and complex layouts. Thinking tokens may be billed. Only on google: gemini-nano-banana-3; openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare; openrouter: gpt-image-2.6-sunburst, gpt-image-2.6-flare (One of: [\"low\", \"medium\", \"high\"])"
         },
         {
           "name": "outputFormat",
@@ -1734,7 +1734,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Make an editable SVG or an animated GIF instead of a raster image. Cannot use referenceImages. SVG is slow (up to a few minutes). For GIF, describe the motion and loop in the prompt. Omit for a raster image. Set provider and model to one of openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare (One of: [\"svg\", \"gif\"])"
+          "description": "[OPTIONAL] Make an editable SVG instead of a raster image (google: gemini-nano-banana-3; openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare). Reference images are supported only by models with SVG editing. SVG is slow (up to a few minutes). Omit for a raster image. Animated GIF is also available on openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare; describe motion and loop in the prompt. (One of: [\"svg\", \"gif\"])"
         },
         {
           "name": "frameCount",
@@ -1761,6 +1761,38 @@
           "description": "[OPTIONAL] Vault path of a transparent PNG with circles or sketches showing where to edit the first reference image. Must match that image's width and height. Requires referenceImages. Say in the prompt to remove the marks from the result. Set provider and model to one of openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare (string)"
         },
         {
+          "name": "background",
+          "flag": "--background",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Raster background mode; transparent returns an RGBA PNG. Only on google: gemini-nano-banana-3 (One of: [\"auto\", \"opaque\", \"transparent\"])"
+        },
+        {
+          "name": "imageTask",
+          "flag": "--image-task",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Requires exactly one reference image. upscale preserves composition and requires imageSize 2K, 4K, or 8K; omit aspectRatio. decompose returns 3-6 registered PNG layers, background first; all saved paths are returned as imagePaths. Only on google: gemini-nano-banana-3 (One of: [\"upscale\", \"decompose\"])"
+        },
+        {
+          "name": "layerCount",
+          "flag": "--layer-count",
+          "type": "integer",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Requested number of raster layers (default 3). Requires imageTask decompose. Name the background and foreground elements in the prompt. Output filenames use savePath as a numbered stem. Only on google: gemini-nano-banana-3 (integer) [min: 3, max: 6]"
+        },
+        {
+          "name": "maskImage",
+          "flag": "--mask-image",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Vault path of an opaque grayscale PNG mask matching exactly one opaque PNG reference. White pixels (>127) are editable; black pixels are copied from the original. Keep the input canvas size; omit imageTask, aspectRatio, background, and outputFormat. Transparent base images are rejected. Only on google: gemini-nano-banana-3 (string)"
+        },
+        {
           "name": "savePath",
           "flag": "--save-path",
           "type": "string",
@@ -1770,7 +1802,7 @@
         }
       ],
       "examples": [
-        "prompt generate-image \"prompt-value\" --provider \"provider-value\" --model \"model-value\" --aspect-ratio \"aspectRatio-value\" --image-size \"imageSize-value\" --reference-images \"value-1,value-2\" --complexity \"complexity-value\" --output-format \"outputFormat-value\" --frame-count 1 --frame-duration-ms 1 --markup-image \"markupImage-value\" \"savePath-value\""
+        "prompt generate-image \"prompt-value\" --provider \"provider-value\" --model \"model-value\" --aspect-ratio \"aspectRatio-value\" --image-size \"imageSize-value\" --reference-images \"value-1,value-2\" --complexity \"complexity-value\" --output-format \"outputFormat-value\" --frame-count 1 --frame-duration-ms 1 --markup-image \"markupImage-value\" --background \"background-value\" --image-task \"imageTask-value\" --layer-count 1 --mask-image \"maskImage-value\" \"savePath-value\""
       ]
     },
     {
