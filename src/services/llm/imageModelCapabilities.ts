@@ -37,7 +37,7 @@ function capabilitiesFor(provider: ImageProvider): ImageModelCapability[] {
       return Object.entries(GEMINI_IMAGE_MODEL_SPECS).map(([id, spec]) => ({
         provider,
         id,
-        features: {},
+        features: spec.features ?? {},
         imageSizes: spec.imageSizes.map(toImageSize),
         maxReferenceImages: spec.maxReferenceImages,
         aspectRatios: spec.aspectRatios

@@ -65,3 +65,16 @@ export function sniffImageFormat(buffer: Buffer): 'png' | 'jpeg' | 'webp' | null
   if (buffer.length >= 12 && buffer.toString('ascii', 8, 12) === 'WEBP') return 'webp';
   return null;
 }
+
+/** SVG dimensions from its root element, without executing or rendering it. */
+export function readSvgDimensions(buffer: Buffer): { width: number; height: number } | null {
+  const root = buffer.toString('utf8', 0, Math.min(buffer.length, 8192)).match(/<svg\b[^>]*>/i)?.[0];
+  if (!root) return null;
+  const width = root.match(/\bwidth\s*=\s*["']([\d.]+)(?:px)?["']/i)?.[1];
+  const height = root.match(/\bheight\s*=\s*["']([\d.]+)(?:px)?["']/i)?.[1];
+  const box = root.match(/\bviewBox\s*=\s*["']([^"']+)["']/i)?.[1].trim().split(/[\s,]+/).map(Number);
+  const w = width ? Number(width) : box?.[2];
+  const h = height ? Number(height) : box?.[3];
+  return w && h && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0
+    ? { width: Math.round(w), height: Math.round(h) } : null;
+}

@@ -108,3 +108,7 @@ Runtime store and disclosure introduce no packages or Node imports. Production b
 The new modules (trace compactor, tool-result trimming, turn checkpoints) add no packages or Node imports. Hashing uses Web Crypto with an FNV-1a fallback. The reachability check passed. One observation, not acted on: `src/utils/platform.ts:7` says iOS lacks regex lookbehind, yet `src/utils/pathUtils.ts:246` uses `(?<!\.)` and the bundle contains three lookbehinds. The new code avoids them. Whether current minimum iOS versions accept them was not verified. No protocol change.
 
 - 2026-11-30 — Plugin-warning review: dependency entry points were vetted, the standalone CLI was confirmed unreachable from mobile init, and production build/mobile checks passed with the same startup surface. No protocol change.
+
+- 2026-12-08: Image model update exercised the existing procedure. No procedure change; image-specific live findings recorded in nexus-model-updates.
+
+- 2026-12-08 follow-up: Mask PNG processing uses bounded Web Compression Streams, with no new dependencies, canvas color conversion, or Node imports. Existing graph and store checks apply; no procedure change.

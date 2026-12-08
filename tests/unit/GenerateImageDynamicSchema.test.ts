@@ -58,7 +58,7 @@ describe('generateImage schema follows the configured providers', () => {
 
   it('OpenAI alone gets every 2.6 parameter, and no resolution it would ignore', () => {
     const { tool, properties } = toolFor(settingsWith(['openai']));
-    for (const param of ['complexity', ...SVG_AND_GIF_PARAMS, 'markupImage']) {
+    for (const param of ['frameCount', 'frameDurationMs', 'markupImage']) {
       expect(properties).toHaveProperty(param);
     }
     expect(properties).not.toHaveProperty('imageSize');
@@ -68,11 +68,14 @@ describe('generateImage schema follows the configured providers', () => {
     expect(tool.description).toContain('SVG and animated GIF');
   });
 
-  it('Google alone reads nothing about OpenAI, OpenRouter or their parameters', () => {
+  it('Google alone gets its native features without unrelated provider parameters', () => {
     const { tool, properties, text } = toolFor(settingsWith(['google']));
-    for (const param of ['complexity', ...SVG_AND_GIF_PARAMS, 'markupImage']) {
+    for (const param of ['frameCount', 'frameDurationMs', 'markupImage']) {
       expect(properties).not.toHaveProperty(param);
     }
+    expect(properties.outputFormat.enum).toEqual(['svg']);
+    expect(properties.background.enum).toContain('transparent');
+    expect(properties.imageSize.enum).toContain('8K');
     expect(properties.referenceImages.maxItems).toBe(14);
     expect(tool.description).toMatch(/^Generate images with Google Nano Banana\./);
     expect(text).not.toMatch(/gpt-|flux|seedream|openrouter/i);

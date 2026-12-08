@@ -38,7 +38,7 @@ import { ALL_ASPECT_RATIOS, CORE_ASPECT_RATIOS, DEFAULT_IMAGE_MODEL, STANDARD_AS
 type OutputFormat = 'png' | 'jpeg' | 'webp';
 
 /** OpenRouter's `resolution` enum. Our `imageSize` uses '512px' for the first. */
-type OpenRouterResolution = '512' | '1K' | '2K' | '4K';
+type OpenRouterResolution = '512' | '1K' | '2K' | '4K' | '8K';
 
 /**
  * Everything the adapter needs to know about one model, sourced from
@@ -98,7 +98,8 @@ const IMAGE_SIZE_TO_RESOLUTION: Record<NanoBananaImageSize, OpenRouterResolution
   '512px': '512',
   '1K': '1K',
   '2K': '2K',
-  '4K': '4K'
+  '4K': '4K',
+  '8K': '8K'
 };
 
 const MEDIA_TYPE_TO_FORMAT: Record<string, OutputFormat> = {
@@ -150,6 +151,18 @@ export const OPENROUTER_IMAGE_MODEL_SPECS: Readonly<Record<string, OpenRouterIma
     aspectRatios: ALL_ASPECT_RATIOS,
     contextWindow: 65536,
     lastUpdated: '2026-10-14'
+  },
+  // Live /images/models/.../endpoints on 2026-12-08: no 8K or advanced options yet.
+  'gemini-nano-banana-3': {
+    openRouterId: 'google/gemini-nano-banana-3',
+    displayName: 'Nano Banana 3 (via OpenRouter)',
+    costPerImage: 0.0336,
+    pricingNote: '1120 output image tokens at $30/M for 1K; 2K and 4K use more tokens',
+    maxReferenceImages: 14,
+    resolutions: ['1K', '2K', '4K'],
+    aspectRatios: ALL_ASPECT_RATIOS,
+    contextWindow: 131072,
+    lastUpdated: '2026-12-08'
   },
   'gemini-3.1-flash-image': {
     openRouterId: 'google/gemini-3.1-flash-image',

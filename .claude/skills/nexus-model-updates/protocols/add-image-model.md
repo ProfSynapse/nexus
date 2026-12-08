@@ -88,6 +88,22 @@ endpoint actually accepts, proven by one live generation through the adapter.
   id, check that `supportedGenerationMethods` in the keyed Google listing
   (`references/provider-listings.md`) includes `generateContent`. Without a
   key, record the entry as unverified.
+- Pattern: prove masked editing with an opaque base image and a lossless grayscale
+  PNG mask. Transparent bases can fail with a generic INVALID_ARGUMENT even when
+  the same request works with opaque pixels. A successful response can still
+  shift unmasked pixel values; copy those pixels from the original when promising
+  exact preservation, and verify with an independent decoder.
+- Pattern: raster decomposition returns an ordered set of model_output image
+  blocks. A convenience output_image field retains only the last one. Save every
+  layer from the same paid response, return every path through batch results,
+  and report surviving paths if saving only part of the set succeeds.
+- Pattern: direct upsampling is an image-only request. Send only the reference
+  image with IMAGE response modality; prompt text and thinking configuration can
+  produce an otherwise unexplained INVALID_ARGUMENT. Require exactly one input
+  while the Nexus result contract returns one file.
+- Pattern: skip response parts marked as thoughts when selecting the final image.
+  SVG responses can omit the flattened preview and image-token breakdown; read
+  dimensions from the SVG canvas and account for text/thinking tokens.
 - Pattern: take the output format from the response's `media_type`, not from
   what was requested — Gemini returns JPEG regardless.
 - Pattern: read the wire enum, not the UI enum. Google's `imageConfig.imageSize`

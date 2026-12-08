@@ -178,6 +178,10 @@ export class PromptParser {
           outputFormat: imageRequest.outputFormat,
           frameCount: imageRequest.frameCount,
           frameDurationMs: imageRequest.frameDurationMs,
+          background: imageRequest.background,
+          imageTask: imageRequest.imageTask,
+          maskImage: imageRequest.maskImage,
+          layerCount: imageRequest.layerCount,
           markupImage: imageRequest.markupImage
         };
         return imageConfig;

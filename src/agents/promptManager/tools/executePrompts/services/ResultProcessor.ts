@@ -47,6 +47,7 @@ export class ResultProcessor {
 
     if (result.type === 'image') {
       if (result.imagePath) lean.imagePath = result.imagePath;
+      if (result.imagePaths) lean.imagePaths = result.imagePaths;
       if (result.note) lean.note = result.note;
     } else {
       // Only include response if no action saved it to a file
@@ -86,7 +87,7 @@ export class ResultProcessor {
         if (result.type === 'text' && result.response) {
           content = result.response;
         } else if (result.type === 'image' && result.imagePath) {
-          content = `[Image: ${result.imagePath}]`;
+          content = (result.imagePaths ?? [result.imagePath]).map(path => `[Image: ${path}]`).join('\n');
         }
         if (content) {
           responses.push(content);

@@ -37,7 +37,7 @@ const PROVIDER_PHRASES: Record<ImageProvider, string> = {
   openrouter: 'any OpenRouter image model'
 };
 
-const IMAGE_SIZE_ORDER: NanoBananaImageSize[] = ['512px', '1K', '2K', '4K'];
+const IMAGE_SIZE_ORDER: NanoBananaImageSize[] = ['512px', '1K', '2K', '4K', '8K'];
 
 /**
  * Parameters that only some models take. Each appears only when a provider with
@@ -79,28 +79,30 @@ export function buildImageCapabilityProperties(models: ImageModelCapability[]): 
     properties.complexity = {
       type: 'string',
       enum: ['low', 'medium', 'high'],
-      description: `How much the model plans before rendering. Omitted means high. Lower is faster and suits focused edits; higher helps dense text and complex layouts but can introduce unwanted changes. Same price at every level. Only on ${describeModelsByProvider(withComplexity)}`
+      description: `How much the model plans before rendering. Omitted uses the provider default (Google medium, OpenAI high). Low maps to minimal on Google. Lower is faster; higher helps dense text and complex layouts. Thinking tokens may be billed. Only on ${describeModelsByProvider(withComplexity)}`
     };
   }
 
-  const withSvgAndGif = models.filter(model => model.features.svgAndGif);
+  const withSvgAndGif = models.filter(model => model.features.svgAndGif || model.features.svg);
   if (withSvgAndGif.length > 0) {
     properties.outputFormat = {
       type: 'string',
-      enum: ['svg', 'gif'],
-      description: `Make an editable SVG or an animated GIF instead of a raster image. Cannot use referenceImages. SVG is slow (up to a few minutes). For GIF, describe the motion and loop in the prompt. Omit for a raster image. Set provider and model to one of ${describeModelsByProvider(withSvgAndGif)}`
+      enum: ['svg', ...(models.some(model => model.features.svgAndGif) ? ['gif'] : [])],
+      description: `Make an editable SVG instead of a raster image (${describeModelsByProvider(withSvgAndGif)}). Reference images are supported only by models with SVG editing. SVG is slow (up to a few minutes). Omit for a raster image.${models.some(model => model.features.svgAndGif) ? ' Animated GIF is also available on ' + describeModelsByProvider(models.filter(model => model.features.svgAndGif)) + '; describe motion and loop in the prompt.' : ''}`
     };
-    properties.frameCount = {
-      type: 'number',
-      minimum: 2,
-      maximum: 16,
-      description: 'Frames in the animation (default 9). Only with outputFormat gif.'
-    };
-    properties.frameDurationMs = {
-      type: 'number',
-      minimum: 20,
-      description: 'Milliseconds per frame, rounded to 10 (default 200). Only with outputFormat gif.'
-    };
+    if (models.some(model => model.features.svgAndGif)) {
+      properties.frameCount = {
+        type: 'number',
+        minimum: 2,
+        maximum: 16,
+        description: 'Frames in the animation (default 9). Only with outputFormat gif.'
+      };
+      properties.frameDurationMs = {
+        type: 'number',
+        minimum: 20,
+        description: 'Milliseconds per frame, rounded to 10 (default 200). Only with outputFormat gif.'
+      };
+    }
   }
 
   const withMarkup = models.filter(model => model.features.markup);
@@ -111,12 +113,27 @@ export function buildImageCapabilityProperties(models: ImageModelCapability[]): 
     };
   }
 
+  for (const [name, feature, schema, description] of [
+    ['background', 'background', { type: 'string', enum: ['auto', 'opaque', 'transparent'] }, 'Raster background mode; transparent returns an RGBA PNG.'],
+  ] as const) {
+    const supported = models.filter(model => model.features[feature]);
+    if (supported.length) properties[name] = { ...schema, description: description + ' Only on ' + describeModelsByProvider(supported) };
+  }
+  const tasks = models.filter(model => model.features.upscale || model.features.layers);
+  if (tasks.length) properties.imageTask = {
+    type: 'string', enum: [...(tasks.some(model => model.features.upscale) ? ['upscale'] : []), ...(tasks.some(model => model.features.layers) ? ['decompose'] : [])],
+    description: 'Requires exactly one reference image. upscale preserves composition and requires imageSize 2K, 4K, or 8K; omit aspectRatio. decompose returns 3-6 registered PNG layers, background first; all saved paths are returned as imagePaths. Only on ' + describeModelsByProvider(tasks)
+  };
+  const layers = models.filter(model => model.features.layers);
+  if (layers.length) properties.layerCount = { type: 'integer', minimum: 3, maximum: 6, description: 'Requested number of raster layers (default 3). Requires imageTask decompose. Name the background and foreground elements in the prompt. Output filenames use savePath as a numbered stem. Only on ' + describeModelsByProvider(layers) };
+  const masked = models.filter(model => model.features.mask);
+  if (masked.length) properties.maskImage = { type: 'string', description: 'Vault path of an opaque grayscale PNG mask matching exactly one opaque PNG reference. White pixels (>127) are editable; black pixels are copied from the original. Keep the input canvas size; omit imageTask, aspectRatio, background, and outputFormat. Transparent base images are rejected. Only on ' + describeModelsByProvider(masked) };
   return properties;
 }
 
 /** The savePath pattern for these models: SVG and GIF only when one can make them. */
 export function buildImageSavePathPattern(models: ImageModelCapability[]): string {
-  const extensions = ['png', 'jpg', 'jpeg', 'webp', ...(models.some(model => model.features.svgAndGif) ? ['svg', 'gif'] : [])];
+  const extensions = ['png', 'jpg', 'jpeg', 'webp', ...(models.some(model => model.features.svgAndGif || model.features.svg) ? ['svg'] : []), ...(models.some(model => model.features.svgAndGif) ? ['gif'] : [])];
   return `^[^/].*\\.(${extensions.join('|')})$`;
 }
 
@@ -135,6 +152,10 @@ export function buildGenerateImageDescription(providers: readonly ImageProvider[
   if (svgAndGif.length > 0) {
     sentences.push(`Can also make SVG and animated GIF files (${describeModelsByProvider(svgAndGif)}).`);
   }
+  const svgOnly = models.filter(model => model.features.svg && !model.features.svgAndGif);
+  if (svgOnly.length) sentences.push('Can also make editable SVG files (' + describeModelsByProvider(svgOnly) + ').');
+  const native = models.filter(model => model.features.background);
+  if (native.length) sentences.push('Supports transparent PNGs, masked edits, raster layer decomposition, and upscaling (' + describeModelsByProvider(native) + ').');
   const markup = models.filter(model => model.features.markup);
   if (markup.length > 0) {
     sentences.push(`Can edit from an annotated overlay (${describeModelsByProvider(markup)}).`);
@@ -148,19 +169,24 @@ export interface GenerateImageParams extends CommonParameters {
   model?: string; // Defaults to user settings or first available model for the provider
   aspectRatio?: AspectRatio;
   numberOfImages?: number;
-  imageSize?: '512px' | '1K' | '2K' | '4K';
+  imageSize?: NanoBananaImageSize;
   referenceImages?: string[]; // Vault-relative paths to reference images
   complexity?: ImageComplexity;
   outputFormat?: ImageVectorOrAnimationFormat;
   frameCount?: number;
   frameDurationMs?: number;
   markupImage?: string; // Vault-relative transparent PNG annotating the first reference image
+  background?: 'auto' | 'opaque' | 'transparent';
+  imageTask?: 'upscale' | 'decompose';
+  maskImage?: string;
+  layerCount?: number;
   savePath: string;
 }
 
 export interface GenerateImageModeResult extends CommonResult {
   data?: {
     imagePath: string;
+    imagePaths?: string[];
     /** Present when the requested model was retired and its successor was used. */
     note?: string;
   };
@@ -268,6 +294,10 @@ export class GenerateImageTool extends BaseTool<GenerateImageParams, GenerateIma
         frameCount: params.frameCount,
         frameDurationMs: params.frameDurationMs,
         markupImage: params.markupImage,
+        background: params.background,
+        imageTask: params.imageTask,
+        maskImage: params.maskImage,
+        layerCount: params.layerCount,
         savePath: params.savePath,
         sessionId: 'default',
         context: ''
@@ -297,6 +327,10 @@ export class GenerateImageTool extends BaseTool<GenerateImageParams, GenerateIma
         frameCount: params.frameCount,
         frameDurationMs: params.frameDurationMs,
         markupImage: params.markupImage,
+        background: params.background,
+        imageTask: params.imageTask,
+        maskImage: params.maskImage,
+        layerCount: params.layerCount,
         savePath: params.savePath,
         sessionId: 'default',
         context: ''
@@ -321,6 +355,7 @@ export class GenerateImageTool extends BaseTool<GenerateImageParams, GenerateIma
         result.data
           ? {
             imagePath: result.data.imagePath,
+            ...(result.data.imagePaths ? { imagePaths: result.data.imagePaths } : {}),
             ...(notes.length > 0 ? { note: notes.join(' ') } : {})
           }
           : undefined
@@ -351,8 +386,11 @@ export class GenerateImageTool extends BaseTool<GenerateImageParams, GenerateIma
       ? `${label} is available on ${describeModelsByProvider(supported)}`
       : `${label} is not available with the configured providers`;
     return [
-      ...(params.outputFormat ? [describe(`${params.outputFormat} output`, models.filter(model => model.features.svgAndGif))] : []),
-      ...(params.markupImage ? [describe('markupImage', models.filter(model => model.features.markup))] : [])
+      ...(params.outputFormat ? [describe(`${params.outputFormat} output`, models.filter(model => (model.features.svgAndGif || (params.outputFormat === 'svg' && model.features.svg))))] : []),
+      ...(params.markupImage ? [describe('markupImage', models.filter(model => model.features.markup))] : []),
+      ...(params.background ? [describe('background', models.filter(model => model.features.background))] : []),
+      ...(params.imageTask ? [describe('imageTask', models.filter(model => params.imageTask === 'decompose' ? model.features.layers : model.features.upscale))] : []),
+      ...(params.maskImage ? [describe('maskImage', models.filter(model => model.features.mask))] : []),
     ];
   }
 
@@ -507,7 +545,8 @@ export class GenerateImageTool extends BaseTool<GenerateImageParams, GenerateIma
         data: {
           type: 'object',
           properties: {
-            imagePath: { type: 'string', description: 'Path where image was saved' },
+            imagePath: { type: 'string', description: 'Path where image was saved; background layer when decomposing' },
+            imagePaths: { type: 'array', items: { type: 'string' }, description: 'All saved raster layers in order, background first' },
             note: { type: 'string', description: 'Set when the requested model was retired and its successor was used, or a parameter had no effect on this model' }
           }
         },

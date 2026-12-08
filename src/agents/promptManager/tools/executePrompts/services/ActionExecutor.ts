@@ -266,7 +266,7 @@ export class ActionExecutor {
     imageConfig: ImagePromptConfig,
     sessionId?: string,
     context?: string
-  ): Promise<{ success: boolean; error?: string; imagePath?: string; note?: string }> {
+  ): Promise<{ success: boolean; error?: string; imagePath?: string; imagePaths?: string[]; note?: string }> {
     if (!this.agentManager) {
       return { success: false, error: 'Agent manager not available' };
     }
@@ -285,6 +285,10 @@ export class ActionExecutor {
         outputFormat: imageConfig.outputFormat,
         frameCount: imageConfig.frameCount,
         frameDurationMs: imageConfig.frameDurationMs,
+        background: imageConfig.background,
+        imageTask: imageConfig.imageTask,
+        maskImage: imageConfig.maskImage,
+        layerCount: imageConfig.layerCount,
         markupImage: imageConfig.markupImage,
         sessionId: sessionId || '',
         context: context || ''
@@ -296,11 +300,12 @@ export class ActionExecutor {
         return { success: false, error: 'Invalid response from generateImage tool' };
       }
 
-      const data = imageResult.data as { imagePath?: string; note?: string } | undefined;
+      const data = imageResult.data as { imagePath?: string; imagePaths?: string[]; note?: string } | undefined;
       if (imageResult.success && data?.imagePath) {
         return {
           success: true,
           imagePath: data.imagePath,
+          ...(data.imagePaths ? { imagePaths: data.imagePaths } : {}),
           ...(data.note ? { note: data.note } : {})
         };
       } else {

@@ -165,3 +165,7 @@ Append-only record of changes made by `protocols/self-refine.md`. Newest on top.
 - 2026-12-04 | OpenAI TTS follow-up. The `deprecated` stopgap was unnecessary: live voice already minted Realtime client secrets and opened the WebSocket, so a read-aloud adapter on gpt-realtime-2.1-mini reused it and the old ids were mapped. The Realtime voice list lacks fable, nova and onyx. | Rewrote the different-API rule in `references/provider-listings.md` to look for an existing path first and to map missing voices. | Files: `references/provider-listings.md`, this log.
 
 - 2026-12-07 — Retirement/read-aloud release validation used the existing locked pnpm, schema, structural, full-test and Electron verification guidance. No procedural change needed.
+
+- 2026-12-08: Live image calls exposed image-only upsampling requirements and SVG responses without previews or image-token usage. Added request and parsing guidance to protocols/add-image-model.md; withheld masked editing after generic live rejections.
+
+- 2026-12-08 follow-up: Opaque PNG mask probes succeeded while genuinely transparent bases reproduced the generic rejection. Provider output also shifted unmasked pixels, requiring client compositing verified with an independent decoder. Raster decomposition returned three images in one interaction. Added opaque-input, exact-preservation and ordered-output guidance; supersedes the earlier deferred-mask checkpoint.

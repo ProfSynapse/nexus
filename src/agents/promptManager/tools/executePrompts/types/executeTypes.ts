@@ -76,6 +76,10 @@ export interface ImageGenerationRequest extends BaseBatchRequest {
   frameCount?: number;
   frameDurationMs?: number;
   markupImage?: string;
+  background?: 'auto' | 'opaque' | 'transparent';
+  imageTask?: 'upscale' | 'decompose';
+  maskImage?: string;
+  layerCount?: number;
 }
 
 /**
@@ -125,6 +129,10 @@ export interface ImagePromptConfig {
   frameCount?: number;
   frameDurationMs?: number;
   markupImage?: string;
+  background?: 'auto' | 'opaque' | 'transparent';
+  imageTask?: 'upscale' | 'decompose';
+  maskImage?: string;
+  layerCount?: number;
   id?: string;
   sequence?: number;
   parallelGroup?: string;
@@ -202,6 +210,7 @@ export interface PromptExecutionResult {
   savedTo?: string;
   /** Path where image was saved */
   imagePath?: string;
+  imagePaths?: string[];
   /** Set when a parameter had no effect or a retired image model was swapped */
   note?: string;
   /** Only included on failure */
@@ -218,6 +227,7 @@ export interface InternalExecutionResult {
   success: boolean;
   response?: string;
   imagePath?: string;
+  imagePaths?: string[];
   note?: string;
   provider?: string;
   model?: string;
