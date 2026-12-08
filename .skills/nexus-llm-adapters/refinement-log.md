@@ -160,3 +160,7 @@ to 0). Edit `.skills/` and run `npm run sync:skills`; never edit a mirror. |
 ## 2026-11-23 — Antigravity ACP tool isolation
 
 Probed the official Linux CLI 1.5.15 in a disposable profile with a local Gemini-compatible fixture. Session-supplied MCP yielded callable `getTools` and `useTools`, but the attempted `_meta.agy` tool filters left file, shell, web, and subagent tools in the model declarations. A custom agent with `excludeDefaultComponents: true`, `inheritCustomizations: false` and `inheritMcp: false`, launched with `--include-default-customizations=false` and the loopback IDE MCP bridge, completed both fixture calls and advertised no external tools beyond those two. `list_resources`, `read_resource`, and `manage_task` remained. Added the comparison and tool-declaration check to `references/cli-providers.md`.
+
+- 2026-12-08: Image model update exercised the existing procedure. No procedure change; image-specific live findings recorded in nexus-model-updates.
+
+- 2026-12-08 follow-up: Verified image Interactions transport and every ordered image output through the real public image tool. Image-specific findings recorded in nexus-model-updates; no text-stream procedure change.

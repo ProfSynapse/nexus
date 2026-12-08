@@ -85,7 +85,9 @@ describe('executePrompts carries every image option to generateImage', () => {
     outputFormat: 'gif',
     frameCount: 4,
     frameDurationMs: 120,
-    markupImage: 'refs/circle.png'
+    markupImage: 'refs/circle.png',
+    background: 'transparent',
+    imageTask: 'upscale'
   } as const;
 
   it('through the parser and the action executor', async () => {

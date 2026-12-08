@@ -112,6 +112,29 @@ export class ImageGenerationService {
         return result;
       }
 
+      if (imageResponse.additionalImages?.length) {
+        const images = [imageResponse, ...imageResponse.additionalImages];
+        const saved = await this.fileManager.saveImages(images, params);
+        const paths = saved.filter(item => item.success).map(item => item.filePath);
+        const failures = saved.filter(item => !item.success);
+        if (failures.length) {
+          return {
+            success: false,
+            error: 'Image generation succeeded, but some layers could not be saved: ' +
+              failures.map(item => item.error).join('; ') + '. Saved files: ' + paths.join(', ')
+          };
+        }
+        return {
+          success: true,
+          data: {
+            ...result.data,
+            imagePath: paths[0],
+            imagePaths: paths,
+            fileSize: saved.reduce((total, item) => total + item.fileSize, 0)
+          }
+        };
+      }
+
       // Save the image to vault
       const saveResult = await this.fileManager.saveImage(imageResponse, params);
       

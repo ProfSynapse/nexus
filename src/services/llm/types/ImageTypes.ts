@@ -31,13 +31,17 @@ export interface ImageGenerationParams {
   size?: string; // Legacy support for pixel dimensions (converted to aspectRatio)
   aspectRatio?: AspectRatio; // Nano Banana aspect ratios
   numberOfImages?: number; // Accepted from older callers and reported as ignored: every request makes one image
-  imageSize?: NanoBananaImageSize; // Image resolution: 512px, 1K, 2K, or 4K (per-model availability)
+  imageSize?: NanoBananaImageSize; // Image resolution: 512px through 8K (per-model availability)
   referenceImages?: string[]; // Vault-relative paths; per-model limit enforced by the adapter (14 for the Gemini 3.x family)
   complexity?: ImageComplexity; // How much the model plans before rendering; models without it warn and ignore it
   outputFormat?: ImageVectorOrAnimationFormat; // Omit for a raster image in the provider's usual format
   frameCount?: number; // GIF only
   frameDurationMs?: number; // GIF only
   markupImage?: string; // Vault-relative transparent PNG annotating the first reference image
+  background?: 'auto' | 'opaque' | 'transparent';
+  imageTask?: 'upscale' | 'decompose';
+  maskImage?: string; // Opaque grayscale PNG mask for the first opaque PNG reference
+  layerCount?: number; // decompose only, 3-6; output order is background first
   savePath: string; // vault relative path
   sessionId?: string;
   context?: string;
@@ -54,10 +58,15 @@ export interface ImageModelFeatures {
   complexity?: boolean;
   svgAndGif?: boolean;
   markup?: boolean;
+  svg?: boolean; // SVG without GIF; can use reference images
+  background?: boolean;
+  upscale?: boolean;
+  mask?: boolean;
+  layers?: boolean;
 }
 
 // Nano Banana image resolution sizes
-export type NanoBananaImageSize = '512px' | '1K' | '2K' | '4K';
+export type NanoBananaImageSize = '512px' | '1K' | '2K' | '4K' | '8K';
 
 // Image generation response from adapters
 export interface ImageGenerationResponse {
@@ -67,6 +76,7 @@ export interface ImageGenerationResponse {
   metadata: Record<string, unknown>;
   usage?: ImageUsage;
   revisedPrompt?: string; // Some providers may revise the prompt
+  additionalImages?: ImageGenerationResponse[]; // Ordered outputs after the primary image, billed in one call
 }
 
 // Image-specific usage tracking
@@ -120,6 +130,7 @@ export interface ImageGenerationResult {
   success: boolean;
   data?: {
     imagePath: string;
+    imagePaths?: string[]; // Layer stack, background first; includes imagePath
     prompt: string;
     revisedPrompt?: string;
     model: string;
@@ -206,7 +217,7 @@ export interface GoogleRequestContent {
 
 export interface GoogleImageConfig {
   aspectRatio?: string;
-  imageSize?: '512' | '1K' | '2K' | '4K'; // wire value; '512px' is mapped to '512'
+  imageSize?: '512' | '1K' | '2K' | '4K' | '8K'; // wire value; '512px' is mapped to '512'
 }
 
 export interface GoogleImageGenerationRequest {
@@ -265,6 +276,7 @@ export class ImageGenerationError extends LLMProviderError {
 export type ImageProvider = 'openai' | 'google' | 'openrouter';
 
 export type ImageModel =
+  | 'gemini-nano-banana-3'           // Google Nano Banana 3 (Google direct and OpenRouter)
   | 'gpt-image-2.5-sunburst'  // OpenAI GPT Image 2.5 Sunburst (OpenAI direct)
   | 'gpt-image-2.5-flare'     // OpenAI GPT Image 2.5 Flare (OpenAI direct)
   | 'gpt-image-2.6-sunburst'  // OpenAI GPT Image 2.6 Sunburst (OpenAI direct and OpenRouter)

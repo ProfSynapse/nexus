@@ -159,3 +159,7 @@ Append-only record of changes made by `protocols/self-refine.md`. Newest on top.
 - 2026-11-19: Added a provider-listed model using the existing generation declaration and request-contract tests; no skill procedure change needed.
 
 - 2026-11-20: Verified the published Gemini audio shutdown dates and exercised the saved-selection migration. The existing billing guidance covered the rejected provider probes. No procedure change.
+
+- 2026-12-08: Live image calls exposed image-only upsampling requirements and SVG responses without previews or image-token usage. Added request and parsing guidance to protocols/add-image-model.md; withheld masked editing after generic live rejections.
+
+- 2026-12-08 follow-up: Opaque PNG mask probes succeeded while genuinely transparent bases reproduced the generic rejection. Provider output also shifted unmasked pixels, requiring client compositing verified with an independent decoder. Raster decomposition returned three images in one interaction. Added opaque-input, exact-preservation and ordered-output guidance; supersedes the earlier deferred-mask checkpoint.

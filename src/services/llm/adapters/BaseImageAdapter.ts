@@ -317,14 +317,44 @@ export abstract class BaseImageAdapter extends BaseAdapter {
       warnings.push(`Each request makes one image; numberOfImages ${params.numberOfImages} ignored. Call once per image`);
     }
 
+    if (params.complexity && !['low', 'medium', 'high'].includes(params.complexity)) {
+      errors.push('complexity must be low, medium, or high');
+    }
+    if (params.background !== undefined) {
+      if (!features.background) errors.push(model + ' does not support background');
+      if (!['auto', 'opaque', 'transparent'].includes(params.background)) errors.push('background must be auto, opaque, or transparent');
+      if (outputFormat) errors.push('background requires raster output');
+    }
+    if (params.imageTask === 'upscale') {
+      if (!features.upscale) errors.push(model + ' does not support this imageTask');
+      if (referenceImages?.length !== 1) errors.push('upscale requires exactly one reference image');
+      if (!params.imageSize || !['2K', '4K', '8K'].includes(params.imageSize)) errors.push('upscale requires imageSize 2K, 4K, or 8K');
+      if (outputFormat || markupImage || params.aspectRatio || params.maskImage) errors.push('upscale cannot use outputFormat, markupImage, maskImage, or aspectRatio; it preserves the input composition');
+    }
+    if (params.imageTask && !['upscale', 'decompose'].includes(params.imageTask)) errors.push('Unknown imageTask');
+    if (params.maskImage !== undefined) {
+      if (!features.mask) errors.push(model + ' does not support maskImage');
+      if (referenceImages?.length !== 1 || !referenceImages[0].toLowerCase().endsWith('.png')) errors.push('maskImage requires exactly one opaque PNG reference image');
+      if (!params.maskImage.toLowerCase().endsWith('.png')) errors.push('maskImage must be an opaque grayscale PNG');
+      if (params.imageTask || outputFormat || markupImage || params.background || params.aspectRatio || params.size) errors.push('maskImage cannot use imageTask, outputFormat, markupImage, background, aspectRatio, or size; its canvas stays unchanged');
+      if (params.imageSize && !['1K', '2K'].includes(params.imageSize)) errors.push('Masked edits support imageSize 1K or 2K');
+    }
+    if (params.imageTask === 'decompose') {
+      if (!features.layers) errors.push(model + ' does not support layer decomposition');
+      if (referenceImages?.length !== 1) errors.push('decompose requires exactly one reference image');
+      if (outputFormat || markupImage || params.maskImage || (params.background && params.background !== 'auto')) errors.push('decompose requires raster output and an automatic background; cannot use masks or markup');
+    }
+    if (params.layerCount !== undefined && (params.imageTask !== 'decompose' || !Number.isInteger(params.layerCount) || params.layerCount < 3 || params.layerCount > 6)) errors.push('layerCount must be a whole number from 3 to 6 and requires imageTask decompose');
+    if (params.imageTask === 'upscale' && params.complexity) warnings.push('upscale ignores complexity');
+
     if (params.complexity && !features.complexity) {
       warnings.push(`${model} has no complexity setting; complexity ${params.complexity} ignored`);
     }
 
-    if (outputFormat && !features.svgAndGif) {
+    if (outputFormat && !(features.svgAndGif || (outputFormat === 'svg' && features.svg))) {
       errors.push(`${model} on ${this.name} cannot produce ${outputFormat} output`);
     }
-    if (outputFormat && hasReferences) {
+    if (outputFormat && hasReferences && !features.svg) {
       errors.push(`${outputFormat} output cannot use referenceImages: it is generation only`);
     }
 
