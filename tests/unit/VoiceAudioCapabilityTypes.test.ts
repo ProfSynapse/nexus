@@ -37,15 +37,20 @@ function makeSettings(overrides: Partial<LLMProviderSettings> = {}): LLMProvider
 
 describe('SpeechTypes', () => {
   it('declares speech models separately from realtime models', () => {
-    expect(getSpeechModel('openai', 'gpt-4o-mini-tts')).toEqual(expect.objectContaining({
+    // OpenAI read aloud runs on a Realtime model, but it is declared as a
+    // speech model; the live-voice realtime models are not speech models.
+    expect(getSpeechModel('openai', 'gpt-realtime-2.1-mini')).toEqual(expect.objectContaining({
       provider: 'openai',
-      supportsInstructions: true
+      execution: 'realtime-websocket',
+      defaultVoice: 'marin',
+      responseFormats: ['wav', 'pcm']
     }));
-    expect(getSpeechModel('openai', 'gpt-4o-mini-tts')?.voices?.map(voice => voice.id)).toEqual(
-      expect.arrayContaining(['fable', 'nova', 'onyx', 'marin', 'cedar'])
+    expect(getSpeechModel('openai', 'gpt-realtime-2.1-mini')?.voices?.map(voice => voice.id)).toEqual(
+      ['marin', 'cedar', 'alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse']
     );
 
     expect(getSpeechModel('openai', 'gpt-realtime-2')).toBeUndefined();
+    expect(getSpeechModel('openai', 'gpt-realtime-2.1')).toBeUndefined();
   });
 
   it('declares Google Gemini TTS voices separately from realtime voice', () => {
@@ -67,15 +72,33 @@ describe('SpeechTypes', () => {
       providers: {
         ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
         mistral: providerConfig(),
-        openai: providerConfig()
+        google: providerConfig()
       }
     });
 
     const selection = resolveDefaultSpeechSelection(settings);
 
     expect(selection).toEqual(expect.objectContaining({
+      provider: 'google',
+      model: 'gemini-3.8-flash-tts',
+      source: 'auto',
+      status: 'resolved'
+    }));
+  });
+
+  it('auto-selects OpenAI read aloud on its Realtime model ahead of Mistral', () => {
+    const settings = makeSettings({
+      providers: {
+        ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
+        mistral: providerConfig(),
+        openai: providerConfig()
+      }
+    });
+
+    expect(resolveDefaultSpeechSelection(settings)).toEqual(expect.objectContaining({
       provider: 'openai',
-      model: 'gpt-4o-mini-tts',
+      model: 'gpt-realtime-2.1-mini',
+      voice: 'marin',
       source: 'auto',
       status: 'resolved'
     }));
@@ -156,9 +179,9 @@ describe('SpeechTypes', () => {
     const settings = makeSettings({
       providers: {
         ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
-        openai: providerConfig({
+        google: providerConfig({
           models: {
-            'gpt-4o-mini-tts': { enabled: false }
+            'gemini-3.8-flash-tts': { enabled: false }
           }
         })
       }
@@ -167,8 +190,8 @@ describe('SpeechTypes', () => {
     const selection = resolveDefaultSpeechSelection(settings);
 
     expect(selection).toEqual(expect.objectContaining({
-      provider: 'openai',
-      model: 'tts-1',
+      provider: 'google',
+      model: 'gemini-3.8-flash-lite-tts',
       status: 'resolved'
     }));
   });

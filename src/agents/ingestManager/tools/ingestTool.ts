@@ -123,7 +123,7 @@ export class IngestTool extends BaseTool<IngestToolParameters, IngestToolResult>
         },
         ocrModel: {
           type: 'string',
-          description: 'Model for vision-based OCR (e.g., "gpt-4o", "claude-sonnet-4-6"). Required when mode="vision".',
+          description: 'Model for vision-based OCR (e.g., "gpt-6.2-sol", "claude-sonnet-4-6"). Required when mode="vision".',
         },
         transcriptionProvider: {
           type: 'string',

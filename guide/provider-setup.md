@@ -48,7 +48,7 @@ Key edits save automatically, including when you close the configuration window.
 
 If you want the simplest setup, an API key provider is usually the fastest path.
 
-Google AI includes **Gemini 4 Argon** in its model picker, with streaming responses, reasoning controls and Nexus tool calling. Select it after configuring your Google AI API key; model availability depends on your provider account.
+Google AI includes **Gemini 4 Carbon** in its model picker, with streaming responses, reasoning controls and Nexus tool calling. Select it after configuring your Google AI API key; model availability depends on your provider account. Gemini 4 Argon retires on **December 15, 2026**, when Google redirects it to Carbon. Nexus no longer offers Argon through Google AI or OpenRouter; saved chat defaults, agent defaults and conversation selections use Carbon on the same provider.
 
 ### Settings across devices
 

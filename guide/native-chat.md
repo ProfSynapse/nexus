@@ -133,6 +133,8 @@ You can start it from:
 
 When the prompt offers **Save & read**, Nexus plays the audio and also writes a single audio file under your configured storage root and audio subfolder, then inserts a `![[...]]` embed back into the note. Whole-note embeds go at the top of the note body; selection embeds are inserted immediately after the selected text.
 
+OpenAI read aloud uses `gpt-realtime-2.1-mini` over the Realtime API and saves WAV audio. Existing OpenAI TTS selections migrate automatically; Fable, Nova, and Onyx voices become Ballad, Marin, and Cedar. Stopping playback also cancels remaining speech generation unless you chose to save the audio.
+
 Use **Settings &rarr; Nexus &rarr; Defaults &rarr; Voice &rarr; Read aloud** to choose the speech provider/model/voice, and **Saved audio subfolder** to choose where the generated files land.
 
 ---

@@ -27,6 +27,7 @@ import type { BaseAdapter } from '../adapters/BaseAdapter';
 import type { ChatRuntimeEvent } from '../runtime/ChatRuntimeEvent';
 import { mapProviderStreamChunk } from '../runtime/ProviderStreamEventMapper';
 import { streamWithOverloadRetry } from '../adapters/shared/OverloadRetry';
+import { getRetiredChatModel } from '../types/RetiredChatModels';
 
 // Re-export types for backward compatibility
 export type { ConversationMessage, GoogleMessage, StreamingOptions, StreamYield };
@@ -142,7 +143,8 @@ export class StreamingOrchestrator {
 
     // Determine provider and model
     const provider = options?.provider || this.settings.defaultModel.provider;
-    const model = options?.model || this.settings.defaultModel.model;
+    const requestedModel = options?.model || this.settings.defaultModel.model;
+    const model = getRetiredChatModel(provider, requestedModel)?.replacement ?? requestedModel;
 
     // Get adapter
     const adapter = this.adapterRegistry.getAdapter(provider);

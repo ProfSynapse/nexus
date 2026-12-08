@@ -56,6 +56,8 @@ Exported the search memory subset through the live normalizer and validated the 
 
 - 2026-12-01: Regenerated the patch release catalogs through the version lifecycle and validated the repo-root alias. No protocol change.
 
+- 2026-12-07 — Retirement/read-aloud release validation used the existing locked pnpm, schema, structural, full-test and Electron verification guidance. No procedural change needed.
+
 - 2026-12-08: Image model update exercised the existing procedure. No procedure change; image-specific live findings recorded in nexus-model-updates.
 
 - 2026-12-08 follow-up: Raster-layer result paths now flow through generate-image and batch results; refreshed schemas cover both new request options and result fields. No procedure change.

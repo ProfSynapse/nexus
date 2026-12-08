@@ -160,6 +160,12 @@ Append-only record of changes made by `protocols/self-refine.md`. Newest on top.
 
 - 2026-11-20: Verified the published Gemini audio shutdown dates and exercised the saved-selection migration. The existing billing guidance covered the rejected provider probes. No procedure change.
 
+- 2026-12-04 | Retirement sweep through January 2027. Every OpenAI chat id retiring was already gone from the catalogs, so a catalog-only search found nothing while saved settings would still fail; `git log -S` on the adapters found the shipped ids. Requesty's listing carries a `retires` field and OpenAI's `/v1/models` a `shutdown_date`, neither of which this skill named. OpenAI's TTS successor is a Realtime model, so the speech entries were marked `deprecated` rather than mapped. | Added both listing fields, the history check and the different-API rule to `references/provider-listings.md`. | Files: `references/provider-listings.md`, this log.
+
+- 2026-12-04 | OpenAI TTS follow-up. The `deprecated` stopgap was unnecessary: live voice already minted Realtime client secrets and opened the WebSocket, so a read-aloud adapter on gpt-realtime-2.1-mini reused it and the old ids were mapped. The Realtime voice list lacks fable, nova and onyx. | Rewrote the different-API rule in `references/provider-listings.md` to look for an existing path first and to map missing voices. | Files: `references/provider-listings.md`, this log.
+
+- 2026-12-07 — Retirement/read-aloud release validation used the existing locked pnpm, schema, structural, full-test and Electron verification guidance. No procedural change needed.
+
 - 2026-12-08: Live image calls exposed image-only upsampling requirements and SVG responses without previews or image-token usage. Added request and parsing guidance to protocols/add-image-model.md; withheld masked editing after generic live rejections.
 
 - 2026-12-08 follow-up: Opaque PNG mask probes succeeded while genuinely transparent bases reproduced the generic rejection. Provider output also shifted unmasked pixels, requiring client compositing verified with an independent decoder. Raster decomposition returned three images in one interaction. Added opaque-input, exact-preservation and ordered-output guidance; supersedes the earlier deferred-mask checkpoint.

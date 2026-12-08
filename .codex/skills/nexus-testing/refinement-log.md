@@ -301,6 +301,8 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 
 - 2026-12-02: Verified the host PDF loader in the real Obsidian renderer using a disposable probe plugin and generated two-page PDF: exact text, page progress, PNG signatures and dimensions passed with the host worker unchanged. Vault-first eval targeted the asserted test vault. Asynchronous eval returned no CLI value; storing its result on the test window and reading it synchronously exposed completion and errors. The retry tests failed after injecting a cached-rejection regression, then passed after restoration. The release build's pinned Node 20 lacks the WebSocket and node:sqlite APIs required by existing voice/cache tests; added runtime preflight commands to references/lanes.md and kept the release build on its pinned version.
 
+- 2026-12-07 — Retirement/read-aloud release validation used the existing locked pnpm, schema, structural, full-test and Electron verification guidance. No procedural change needed.
+
 - 2026-12-08: Image model update exercised the existing procedure. No procedure change; image-specific live findings recorded in nexus-model-updates.
 
 - 2026-12-08 follow-up: Real PNG fixtures and an independent decoder verified mask polarity and exact preservation beyond HTTP mocks. The reversed-polarity mutation failed as intended. No procedure change.

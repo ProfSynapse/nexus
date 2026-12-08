@@ -17,6 +17,15 @@ export class MarkdownSpeechPreprocessor {
     return this.chunkText(speechText, maxChunkChars);
   }
 
+  /**
+   * Split plain text (already speech text, no Markdown) at sentence or clause
+   * boundaries into pieces of at most `maxChunkChars`, the same way
+   * {@link preprocess} splits a note.
+   */
+  static splitText(text: string, maxChunkChars: number): string[] {
+    return this.chunkText(text, Math.max(1, maxChunkChars)).map(chunk => chunk.text);
+  }
+
   static toSpeechText(markdown: string): string {
     const withoutFrontmatter = this.stripYamlFrontmatter(markdown);
     const withoutCodeBlocks = withoutFrontmatter.replace(

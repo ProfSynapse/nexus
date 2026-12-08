@@ -165,7 +165,7 @@ export class GoogleVideoAdapter implements VideoGenerationAdapter {
         status: 'failed',
         providerJobId: job.providerJobId,
         pollingUrl: job.pollingUrl,
-        error: 'This job was started on a Veo 3.1 preview model, which Google shuts down on 2026-10-22, and Nexus no longer polls those jobs. Generate the video again; Google video now uses gemini-omni-1.1-flash.',
+        error: 'This job was started on a Veo 3.1 preview model, which Google shuts down on 2026-10-22, and Nexus no longer polls those jobs. Generate the video again; Google video now uses gemini-omni-1.2-flash.',
       };
     }
 

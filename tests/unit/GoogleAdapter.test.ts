@@ -199,7 +199,7 @@ describe('GoogleAdapter', () => {
         body = request.body ?? '';
         return sseResponse(sse({ candidates: [{ content: { parts: [{ text: 'Done' }] }, finishReason: 'STOP' }] }));
       });
-      await collect(new GoogleAdapter('gk-test', 'gemini-4-argon').generateStreamAsync('hi', { tools, maxTokens: 128 }));
+      await collect(new GoogleAdapter('gk-test', 'gemini-4-carbon').generateStreamAsync('hi', { tools, maxTokens: 128 }));
       const declarations = JSON.parse(body).tools[0].functionDeclarations;
       expect(declarations).toEqual(tools.map(tool => ({
         name: tool.function?.name,
@@ -519,9 +519,9 @@ describe('GoogleAdapter', () => {
   });
 
   // These tests inspect real adapter requests; the HTTP fixture only supplies
-  // responses. They fail if Argon regresses to Gemini 2 budget/sampling rules,
+  // responses. They fail if Carbon regresses to Gemini 2 budget/sampling rules,
   // loses explicit small output caps, or reports long decode as a full answer.
-  describe.each(['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon'])('%s standard generation', model => {
+  describe.each(['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon'])('%s standard generation', model => {
     const completed = { candidates: [{ content: { parts: [{ text: 'Done' }] }, finishReason: 'STOP' }] };
 
     it.each([false, true])('uses thinking levels without sampling parameters (stream=%s)', async stream => {
@@ -624,9 +624,9 @@ describe('GoogleAdapter', () => {
       });
       const adapter = new GoogleAdapter('gk-test', model);
       await adapter.clearCache();
-      await adapter.generate('cached Argon prompt', { enableThinking: true, thinkingEffort: 'low' });
-      await adapter.generate('cached Argon prompt', { enableThinking: true, thinkingEffort: 'high' });
-      await adapter.generate('cached Argon prompt', { enableThinking: true, thinkingEffort: 'high' });
+      await adapter.generate('cached Carbon prompt', { enableThinking: true, thinkingEffort: 'low' });
+      await adapter.generate('cached Carbon prompt', { enableThinking: true, thinkingEffort: 'high' });
+      await adapter.generate('cached Carbon prompt', { enableThinking: true, thinkingEffort: 'high' });
       expect(efforts).toEqual(['low', 'high']);
       await adapter.clearCache();
     });
@@ -634,7 +634,7 @@ describe('GoogleAdapter', () => {
     it('lists the verified standard model without changing the provider default', async () => {
       const adapter = new GoogleAdapter('gk-test');
       expect(await adapter.listModels()).toContainEqual(expect.objectContaining({
-        id: model, name: model === 'gemini-4-neon' ? 'Gemini 4 Neon' : model === 'gemini-4-hydrogen' ? 'Gemini 4 Hydrogen' : model === 'gemini-4-carbon' ? 'Gemini 4 Carbon' : 'Gemini 4 Argon',
+        id: model, name: model === 'gemini-4-neon' ? 'Gemini 4 Neon' : model === 'gemini-4-hydrogen' ? 'Gemini 4 Hydrogen' : 'Gemini 4 Carbon',
         contextWindow: 1048576, maxOutputTokens: (model === 'gemini-4-hydrogen' || model === 'gemini-4-neon') ? 65536 : 32768,
         supportsThinking: true, supportsFunctions: true, supportsStreaming: true
       }));

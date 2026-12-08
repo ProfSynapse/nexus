@@ -200,21 +200,22 @@ describe('choosing a model', () => {
 });
 
 describe('speech keeps working', () => {
-  const tts = () => ({ status: 200, headers: {}, text: '', json: null, arrayBuffer: new ArrayBuffer(4) });
+  // Gemini TTS: one HTTP request, inline PCM back, saved as WAV.
+  const tts = () => ({ status: 200, headers: {}, text: '', arrayBuffer: new ArrayBuffer(0), json: { candidates: [{ content: { parts: [{ inlineData: { data: Buffer.from('pcm!').toString('base64'), mimeType: 'audio/pcm' } }] } }] } });
 
   it.each([[undefined], ['speech'], ['voice']])('type or old mode %s means speech', async which => {
     const requests = capture(tts);
-    const result = await service(['openai']).generate({
+    const result = await service(['google']).generate({
       ...(which === 'voice' ? { mode: 'voice' as const } : which === 'speech' ? { type: 'speech' as const } : {}),
-      prompt: 'hello', provider: 'openai', model: 'tts-1', outputPath: 'a.mp3'
+      prompt: 'hello', provider: 'google', model: 'gemini-3.8-flash-tts', outputPath: 'a.wav'
     });
-    expect(requests[0].url).toContain('/audio/speech');
-    expect(result).toMatchObject({ type: 'speech', voice: 'alloy' });
+    expect(requests[0].url).toContain(':generateContent');
+    expect(result).toMatchObject({ type: 'speech', voice: 'Kore' });
   });
 
   it('says when a music option had no effect', async () => {
     capture(tts);
-    const result = await service(['openai']).generate({ prompt: 'x', provider: 'openai', model: 'tts-1', durationSeconds: 5, outputPath: 'a.mp3' });
+    const result = await service(['google']).generate({ prompt: 'x', provider: 'google', model: 'gemini-3.8-flash-tts', durationSeconds: 5, outputPath: 'a.wav' });
     expect(result.note).toContain('durationSeconds ignored for speech');
   });
 });

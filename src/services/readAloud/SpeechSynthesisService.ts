@@ -8,11 +8,11 @@ import {
   type ResolvedSpeechSelection,
   type SpeechProvider,
 } from '../llm/types/SpeechTypes';
-import { getRetiredSpeechModel } from '../llm/types/RetiredMediaModels';
+import { getRetiredSpeechModel, getRetiredSpeechVoice } from '../llm/types/RetiredMediaModels';
 import { ElevenLabsSpeechAdapter } from './ElevenLabsSpeechAdapter';
 import { GoogleSpeechAdapter } from './GoogleSpeechAdapter';
 import { MistralSpeechAdapter } from './MistralSpeechAdapter';
-import { OpenAISpeechAdapter } from './OpenAISpeechAdapter';
+import { OpenAIRealtimeSpeechAdapter } from './OpenAIRealtimeSpeechAdapter';
 import { OpenRouterSpeechAdapter } from './OpenRouterSpeechAdapter';
 import type {
   ResolvedSpeechSynthesisRequest,
@@ -57,11 +57,13 @@ export class SpeechSynthesisService {
       throw new Error(`Unsupported speech model "${selection.model}" for provider "${selection.provider}".`);
     }
 
+    const voice = request.voice || selection.voice || model?.defaultVoice || '';
     return {
       text: request.text,
       provider: selection.provider,
       model: selection.model,
-      voice: request.voice || selection.voice || model?.defaultVoice || '',
+      voice: getRetiredSpeechVoice(selection.provider, voice) ?? voice,
+      ...(request.signal ? { signal: request.signal } : {}),
     };
   }
 
@@ -108,7 +110,8 @@ export class SpeechSynthesisService {
     const savedModel = settingsDefault?.provider === provider ? settingsDefault.model : undefined;
     const defaultModel = getRetiredSpeechModel(provider, savedModel)?.replacement ?? savedModel;
     const requestedModel = getRetiredSpeechModel(provider, request.model)?.replacement ?? request.model;
-    const model = requestedModel || defaultModel || providerAvailability.models?.[0]?.id;
+    const model = requestedModel || defaultModel
+      || (providerAvailability.models?.find(candidate => !candidate.deprecated) ?? providerAvailability.models?.[0])?.id;
     if (!model) {
       return {
         provider,
@@ -145,7 +148,7 @@ export class SpeechSynthesisService {
   private initializeAdapters(): void {
     const openAIConfig = this.llmSettings?.providers?.openai;
     if (openAIConfig?.enabled && openAIConfig.apiKey) {
-      this.adapters.set('openai', new OpenAISpeechAdapter({
+      this.adapters.set('openai', new OpenAIRealtimeSpeechAdapter({
         apiKey: openAIConfig.apiKey
       }));
     }

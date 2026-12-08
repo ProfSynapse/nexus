@@ -64,10 +64,10 @@ describe('ReadAloudService', () => {
     const synthesizeSpy = jest.spyOn(SpeechSynthesisService.prototype, 'synthesize')
       .mockResolvedValue({
         provider: 'openai',
-        model: 'gpt-4o-mini-tts',
+        model: 'gpt-realtime-2.1-mini',
         voice: 'marin',
         audioData: new Uint8Array([1, 2, 3]).buffer,
-        mimeType: 'audio/mpeg'
+        mimeType: 'audio/wav'
       });
 
     const playbackFactory = new FakePlaybackFactory();
@@ -78,7 +78,7 @@ describe('ReadAloudService', () => {
       },
       defaultSpeechModel: {
         provider: 'openai',
-        model: 'gpt-4o-mini-tts',
+        model: 'gpt-realtime-2.1-mini',
         source: 'user'
       }
     }), playbackFactory);
@@ -95,9 +95,9 @@ describe('ReadAloudService', () => {
     });
 
     expect(result).toEqual({ sourceName: 'Test note', chunkCount: 1 });
-    expect(synthesizeSpy).toHaveBeenCalledWith({
+    expect(synthesizeSpy).toHaveBeenCalledWith(expect.objectContaining({
       text: 'Visible heading Read this aloud.'
-    });
+    }));
     expect(playbackFactory.handles).toHaveLength(1);
     expect(playbackFactory.handles[0].played).toHaveLength(1);
     expect(playbackFactory.handles[0].stopped).toBe(true);
@@ -152,7 +152,7 @@ function makeSessionService(
     .spyOn(SpeechSynthesisService.prototype, 'synthesize')
     .mockImplementation(async ({ text }: { text: string }) => ({
       provider: 'openai',
-      model: 'gpt-4o-mini-tts',
+      model: 'gpt-realtime-2.1-mini',
       voice: 'marin',
       audioData: new Uint8Array([text.length & 0xff]).buffer,
       mimeType: audioMime
@@ -161,7 +161,7 @@ function makeSessionService(
   const service = new ReadAloudService(
     makeSettings({
       providers: { ...DEFAULT_LLM_PROVIDER_SETTINGS.providers, openai: providerConfig() },
-      defaultSpeechModel: { provider: 'openai', model: 'gpt-4o-mini-tts', source: 'user' }
+      defaultSpeechModel: { provider: 'openai', model: 'gpt-realtime-2.1-mini', source: 'user' }
     }),
     playbackFactory
   );
@@ -447,7 +447,7 @@ describe('ReadAloudService.startReadAloudSession — v2 edge hardening', () => {
         }
         return {
           provider: 'openai',
-          model: 'gpt-4o-mini-tts',
+          model: 'gpt-realtime-2.1-mini',
           voice: 'marin',
           audioData: new Uint8Array([text.length & 0xff]).buffer,
           mimeType: 'audio/mpeg'
@@ -456,7 +456,7 @@ describe('ReadAloudService.startReadAloudSession — v2 edge hardening', () => {
     const service = new ReadAloudService(
       makeSettings({
         providers: { ...DEFAULT_LLM_PROVIDER_SETTINGS.providers, openai: providerConfig() },
-        defaultSpeechModel: { provider: 'openai', model: 'gpt-4o-mini-tts', source: 'user' }
+        defaultSpeechModel: { provider: 'openai', model: 'gpt-realtime-2.1-mini', source: 'user' }
       }),
       playbackFactory
     );
@@ -633,5 +633,93 @@ describe('ReadAloudService.startReadAloudSession — v2 edge hardening', () => {
     await session.completed;
     expect(saveService.saveCapturedNote).not.toHaveBeenCalled();
     expect(saveService.saveCapturedSelection).not.toHaveBeenCalled();
+  });
+});
+
+// ── cancelling synthesis ─────────────────────────────────────────────────────
+// A speech adapter that holds a connection open (OpenAI Realtime) closes it
+// when the request's signal aborts, so stopping must abort that signal.
+
+/** A synthesize() that only settles when its signal aborts, recording each signal. */
+function blockingSynthesis(): { signals: AbortSignal[]; spy: jest.SpyInstance } {
+  const signals: AbortSignal[] = [];
+  const spy = jest
+    .spyOn(SpeechSynthesisService.prototype, 'synthesize')
+    .mockImplementation(({ signal }: { signal?: AbortSignal }) => new Promise((_resolve, reject) => {
+      if (signal) {
+        signals.push(signal);
+        signal.addEventListener('abort', () => reject(new Error('Speech synthesis was cancelled.')), { once: true });
+      }
+    }));
+  return { signals, spy };
+}
+
+function settingsForSession(): LLMProviderSettings {
+  return makeSettings({
+    providers: { ...DEFAULT_LLM_PROVIDER_SETTINGS.providers, openai: providerConfig() },
+    defaultSpeechModel: { provider: 'openai', model: 'gpt-realtime-2.1-mini', source: 'user' }
+  });
+}
+
+describe('ReadAloudService cancels synthesis it no longer needs', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('stop() aborts the in-flight synthesis of read() and read() rejects with the stop sentinel', async () => {
+    const { signals } = blockingSynthesis();
+    const service = new ReadAloudService(settingsForSession(), new FakePlaybackFactory());
+
+    const reading = service.read({ markdown: 'Read this aloud.' });
+    await Promise.resolve();
+    expect(signals).toHaveLength(1);
+    expect(signals[0].aborted).toBe(false);
+
+    service.stop();
+
+    expect(signals[0].aborted).toBe(true);
+    await expect(reading).rejects.toThrow('Read aloud playback was stopped.');
+  });
+
+  it('save=false: stopPlayback aborts the in-flight chunk and synthesizes nothing after it', async () => {
+    const { signals, spy } = blockingSynthesis();
+    const service = new ReadAloudService(settingsForSession(), new ControllablePlaybackFactory());
+
+    const session = service.startReadAloudSession({
+      mode: 'note',
+      file: fakeFile(),
+      markdown: multiChunkMarkdown(),
+      save: false
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    session.stopPlayback();
+
+    await expect(session.completed).resolves.toEqual({});
+    expect(signals[0].aborted).toBe(true);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('save=true: stopPlayback never aborts synthesis, so the saved file is complete', async () => {
+    const playbackFactory = new ControllablePlaybackFactory(new Set([0]));
+    const { service, synthSpy } = makeSessionService(playbackFactory);
+    const saveService: ReadAloudSaveTail = {
+      saveCapturedNote: jest.fn(async () => 'Audio/Note.wav'),
+      saveCapturedSelection: jest.fn(async () => 'unused')
+    };
+
+    const session = service.startReadAloudSession({
+      mode: 'note',
+      file: fakeFile(),
+      markdown: multiChunkMarkdown(),
+      save: true,
+      saveService
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    session.stopPlayback();
+
+    await expect(session.completed).resolves.toEqual({ savedPath: 'Audio/Note.wav' });
+    for (const [request] of synthSpy.mock.calls as Array<[{ signal?: AbortSignal }]>) {
+      expect(request.signal).toBeUndefined();
+    }
   });
 });

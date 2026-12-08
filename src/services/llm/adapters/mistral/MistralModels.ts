@@ -38,22 +38,9 @@ export const MISTRAL_MODELS: ModelSpec[] = [
       supportsThinking: false
     }
   },
-  {
-    provider: 'mistral',
-    name: 'Magistral Medium',
-    apiName: 'magistral-medium-latest',
-    contextWindow: 40000,
-    maxTokens: 40000,
-    inputCostPerMillion: 2.00,
-    outputCostPerMillion: 5.00,
-    capabilities: {
-      supportsJSON: true,
-      supportsImages: false,
-      supportsFunctions: false,
-      supportsStreaming: true,
-      supportsThinking: true
-    }
-  },
+  // Magistral Medium (magistral-medium-latest) retired on July 31, 2026
+  // (https://docs.mistral.ai/models); saved selections move to Mistral Medium
+  // through RetiredChatModels.
   // https://docs.mistral.ai/models/mistral-large (checked 2026-10-08).
   // Launch pricing is 50% off for two weeks; the provider does not publish
   // a separate output ceiling. Leave maxTokens unknown instead of imposing a cap.

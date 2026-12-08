@@ -3,6 +3,7 @@ import type {
   RealtimeVoiceSession,
   ResolvedRealtimeVoiceSessionRequest,
 } from './RealtimeVoiceSessionTypes';
+import { OPENAI_REALTIME_CALLS_ENDPOINT, OPENAI_REALTIME_CLIENT_SECRET_ENDPOINT } from './openAIRealtimeConnection';
 
 interface ClientSecretResponse {
   value?: unknown;
@@ -33,9 +34,6 @@ interface RealtimeResponseWithOutput {
     }>;
   }>;
 }
-
-const CLIENT_SECRET_ENDPOINT = 'https://api.openai.com/v1/realtime/client_secrets';
-const REALTIME_CALLS_ENDPOINT = 'https://api.openai.com/v1/realtime/calls';
 
 export class OpenAIRealtimeVoiceSession implements RealtimeVoiceSession {
   private peerConnection: RTCPeerConnection | null = null;
@@ -126,7 +124,7 @@ export class OpenAIRealtimeVoiceSession implements RealtimeVoiceSession {
 
   private async createClientSecret(): Promise<string> {
     const response = await requestUrl({
-      url: CLIENT_SECRET_ENDPOINT,
+      url: OPENAI_REALTIME_CLIENT_SECRET_ENDPOINT,
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.request.apiKey}`,
@@ -168,7 +166,7 @@ export class OpenAIRealtimeVoiceSession implements RealtimeVoiceSession {
 
   private async createRealtimeCall(clientSecret: string, offerSdp: string): Promise<string> {
     const response = await requestUrl({
-      url: REALTIME_CALLS_ENDPOINT,
+      url: OPENAI_REALTIME_CALLS_ENDPOINT,
       method: 'POST',
       headers: {
         Authorization: `Bearer ${clientSecret}`,

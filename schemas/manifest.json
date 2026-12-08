@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": "5.22.4",
+  "latest": "5.22.5",
   "versions": {
     "5.17.2": {
       "cli": "5.17.2/cli-tools.json",
@@ -101,6 +101,10 @@
     "5.22.4": {
       "cli": "5.22.4/cli-tools.json",
       "mcp": "5.22.4/mcp-tools.json"
+    },
+    "5.22.5": {
+      "cli": "5.22.5/cli-tools.json",
+      "mcp": "5.22.5/mcp-tools.json"
     }
   }
 }

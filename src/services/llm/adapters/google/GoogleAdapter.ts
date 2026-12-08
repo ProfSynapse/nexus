@@ -231,7 +231,7 @@ export class GoogleAdapter extends BaseAdapter {
 
       const model = options?.model || this.currentModel;
 
-      // Gemini 3 and Argon use thinking levels. Keep token budgets for older custom
+      // Gemini 3 and 4 use thinking levels. Keep token budgets for older custom
       // model IDs that users may still pass through the adapter explicitly.
       const effort = options?.thinkingEffort || 'medium';
       const thinkingConfig = this.getThinkingConfig(
@@ -624,7 +624,7 @@ export class GoogleAdapter extends BaseAdapter {
     // and topP are not part of the Gemini 3 surface either, so send none of them
     // and let the model self-tune. This includes the tool-calling path, where the
     // older generations relied on temperature 0 for deterministic function calls.
-    // Argon ignores these controls; omit them as its API guidance recommends.
+    // Gemini 4 ignores these controls; omit them as its API guidance recommends.
     if (this.usesThinkingLevels(model)) {
       return {};
     }

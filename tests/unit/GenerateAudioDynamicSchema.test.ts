@@ -49,13 +49,17 @@ describe('generateAudio schema follows the configured providers', () => {
     expect(text).not.toMatch(/openai|elevenlabs|mistral|openrouter|marin/i);
   });
 
-  it('OpenAI alone gets a closed model list and its settings default', () => {
+  it('OpenAI alone reads its Realtime read-aloud model, with WAV output and no retired ids', () => {
+    // OpenAI shuts down gpt-4o-mini-tts, tts-1 and tts-1-hd on 2027-01-06;
+    // gpt-realtime-2.1-mini, its named successor, is offered in their place.
     const { properties, text } = toolFor(settingsWith(['openai']));
-    expect(properties.model.enum).toEqual(['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd']);
-    expect(properties.outputPath.description).toContain('ending in .mp3');
-    expect(properties.voice.description).toContain('currently marin on gpt-4o-mini-tts');
+    expect(properties.provider.enum).toEqual(['openai']);
+    expect(properties.model.enum).toEqual(['gpt-realtime-2.1-mini']);
+    expect(text).not.toMatch(/tts-1|gpt-4o-mini-tts|retires/);
+    expect(properties.outputPath.description).toContain('ending in .wav');
+    expect(properties.voice.description).toContain('currently marin on gpt-realtime-2.1-mini');
     expect(properties.voice.description).toContain('call listVoices');
-    expect(text).not.toMatch(/kore|\.wav|elevenlabs/i);
+    expect(text).not.toMatch(/kore|\.mp3 on|elevenlabs/i);
   });
 
   it('OpenRouter leaves the model open because its listing is live', () => {
@@ -65,9 +69,9 @@ describe('generateAudio schema follows the configured providers', () => {
   });
 
   it('spells out the extension per provider when they differ', () => {
-    const { properties } = toolFor(settingsWith(['openai', 'google']));
-    expect(properties.outputPath.description).toContain('.mp3 on openai');
-    expect(properties.outputPath.description).toContain('.wav on google');
+    const { properties } = toolFor(settingsWith(['openai', 'mistral']));
+    expect(properties.outputPath.description).toContain('.wav on openai');
+    expect(properties.outputPath.description).toContain('.mp3 on mistral');
   });
 
   it('counts ElevenLabs only when the app is on and has a key', () => {
@@ -81,9 +85,11 @@ describe('generateAudio schema follows the configured providers', () => {
     disabled.providers.openai.enabled = false;
     expect(toolFor(disabled).properties.provider.enum).toEqual(['google']);
 
-    const modelOff = settingsWith(['openai']);
-    modelOff.providers.openai.models = { 'tts-1': { enabled: false } } as never;
-    expect(toolFor(modelOff).properties.model.enum).toEqual(['gpt-4o-mini-tts', 'tts-1-hd']);
+    const modelOff = settingsWith(['google']);
+    modelOff.providers.google.models = { 'gemini-3.8-flash-lite-tts': { enabled: false } } as never;
+    const enumIds = toolFor(modelOff).properties.model.enum;
+    expect(enumIds).toContain('gemini-3.8-flash-tts');
+    expect(enumIds).not.toContain('gemini-3.8-flash-lite-tts');
   });
 
   it('writes the description from what is configured', () => {
@@ -95,15 +101,12 @@ describe('generateAudio schema follows the configured providers', () => {
 });
 
 describe('speech catalog facts from the provider', () => {
-  it.each(['tts-1', 'tts-1-hd'])('%s does not offer the voices its API rejects', model => {
-    const voices = getSpeechModel('openai', model)?.voices?.map(voice => voice.id) ?? [];
-    for (const voice of ['ballad', 'verse', 'marin', 'cedar']) expect(voices).not.toContain(voice);
-    expect(voices).toContain(getSpeechModel('openai', model)?.defaultVoice);
-  });
-
-  it('gpt-4o-mini-tts keeps all of them', () => {
-    const voices = getSpeechModel('openai', 'gpt-4o-mini-tts')?.voices?.map(voice => voice.id) ?? [];
-    expect(voices).toEqual(expect.arrayContaining(['ballad', 'verse', 'marin', 'cedar']));
+  it('OpenAI read aloud offers exactly the Realtime voices, defaulting to marin', () => {
+    const model = getSpeechModel('openai', 'gpt-realtime-2.1-mini');
+    const voices = model?.voices?.map(voice => voice.id) ?? [];
+    expect(voices).toEqual(expect.arrayContaining(['alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'marin', 'cedar']));
+    for (const voice of ['fable', 'nova', 'onyx']) expect(voices).not.toContain(voice);
+    expect(voices).toContain(model?.defaultVoice);
   });
 });
 
@@ -112,7 +115,7 @@ describe('a wrong output extension', () => {
 
   it.each([
     ['google', 'audio/a.mp3', '.wav'],
-    ['openai', 'audio/a.wav', '.mp3']
+    ['openai', 'audio/a.mp3', '.wav']
   ] as const)('on %s fails at %s before synthesis is paid for', async (provider, outputPath, expected) => {
     const synthesize = jest.spyOn(SpeechSynthesisService.prototype, 'synthesize');
     const service = new AudioGenerationService({} as never, vault as never, { llmSettings: settingsWith([provider]) });

@@ -177,6 +177,62 @@ export const REQUESTY_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // OpenAI's named successors for GPT-5 mini, GPT-5 nano, GPT-4o and GPT-4.1
+  // (https://developers.openai.com/api/docs/deprecations). Prices and limits
+  // from router.requesty.ai/v1/models, read 2026-12-04.
+  {
+    provider: 'requesty',
+    name: 'GPT-6.1 Terra',
+    apiName: 'openai/gpt-6.1-terra',
+    releaseDate: '2026-10-13',
+    contextWindow: 1050000,
+    maxTokens: 128000,
+    inputCostPerMillion: 1.00,
+    outputCostPerMillion: 5.00,
+    cacheReadCostPerMillion: 0.05,
+    cacheWriteCostPerMillion: 1.25,
+    promptPricingTiers: [{
+      minPromptTokens: 272000,
+      inputCostPerMillion: 2.00,
+      outputCostPerMillion: 7.50,
+      cacheReadCostPerMillion: 0.10,
+      cacheWriteCostPerMillion: 2.50
+    }],
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  {
+    provider: 'requesty',
+    name: 'GPT-6 Luna',
+    apiName: 'openai/gpt-6-luna',
+    contextWindow: 1050000,
+    maxTokens: 128000,
+    inputCostPerMillion: 0.10,
+    outputCostPerMillion: 0.50,
+    cacheReadCostPerMillion: 0.01,
+    cacheWriteCostPerMillion: 0.125,
+    promptPricingTiers: [{
+      minPromptTokens: 272000,
+      inputCostPerMillion: 0.20,
+      outputCostPerMillion: 0.75,
+      cacheReadCostPerMillion: 0.02,
+      cacheWriteCostPerMillion: 0.25
+    }],
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   {
     provider: 'requesty',
     name: 'GPT-5.5',
