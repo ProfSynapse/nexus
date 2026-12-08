@@ -14,11 +14,11 @@
       ],
       "recipe": "Open the public course page, confirm its title and availability, and review the README and visual-guide callouts for accurate optional course promotion.",
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "8c08c988bbfe185904d9a23d7c4c3f51818294f50557818b57f44bf6d03ecb64",
+        "head": "84000a01a9868d0306d577233e7585f2814059fe",
+        "fingerprint": "2a564d1ca2649923a6ae640b37f5774e2a3b02d1aa961d92d5691eeb4b3b6728",
         "decision": "keep",
-        "note": "Public Your AI Second Brain landing page returned HTTP 200 on 2026-12-07 with the expected course title. README and visual-tour links match that URL, keep promotion optional, and preserve complete product setup docs.",
-        "date": "2026-12-07"
+        "note": "Checked the live public Your AI Second Brain page on 2026-12-08: expected title and course content are available. README and visual-tour URLs match, promotion remains optional, and complete product setup and media instructions remain in the repository.",
+        "date": "2026-12-08"
       }
     },
     {
