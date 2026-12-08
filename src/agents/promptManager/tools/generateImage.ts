@@ -37,7 +37,7 @@ const PROVIDER_PHRASES: Record<ImageProvider, string> = {
   openrouter: 'any OpenRouter image model'
 };
 
-const IMAGE_SIZE_ORDER: NanoBananaImageSize[] = ['512px', '1K', '2K', '4K', '8K'];
+const IMAGE_SIZE_ORDER: NanoBananaImageSize[] = ['512px', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K', '8K'];
 
 /**
  * Parameters that only some models take. Each appears only when a provider with
@@ -73,6 +73,12 @@ export function buildImageCapabilityProperties(models: ImageModelCapability[]): 
       description: `Reference images for style/composition. Most per model: ${groupModels(withReferences, model => String(model.maxReferenceImages))}`
     };
   }
+
+  const withQuality = models.filter(model => model.features.quality);
+  if (withQuality.length) properties.quality = {
+    type: 'string', enum: ['low', 'high'],
+    description: 'Rendering quality and price (default high). Only on ' + describeModelsByProvider(withQuality)
+  };
 
   const withComplexity = models.filter(model => model.features.complexity);
   if (withComplexity.length > 0) {
@@ -117,7 +123,7 @@ export function buildImageCapabilityProperties(models: ImageModelCapability[]): 
     ['background', 'background', { type: 'string', enum: ['auto', 'opaque', 'transparent'] }, 'Raster background mode; transparent returns an RGBA PNG.'],
   ] as const) {
     const supported = models.filter(model => model.features[feature]);
-    if (supported.length) properties[name] = { ...schema, description: description + ' Only on ' + describeModelsByProvider(supported) };
+    if (supported.length) properties[name] = { ...schema, description: description + ' Supported modes per model: ' + groupModels(supported, model => (model.backgroundModes ?? ['auto', 'opaque', 'transparent']).join(', ')) };
   }
   const tasks = models.filter(model => model.features.upscale || model.features.layers);
   if (tasks.length) properties.imageTask = {
@@ -171,6 +177,7 @@ export interface GenerateImageParams extends CommonParameters {
   numberOfImages?: number;
   imageSize?: NanoBananaImageSize;
   referenceImages?: string[]; // Vault-relative paths to reference images
+  quality?: 'low' | 'high';
   complexity?: ImageComplexity;
   outputFormat?: ImageVectorOrAnimationFormat;
   frameCount?: number;
@@ -289,6 +296,7 @@ export class GenerateImageTool extends BaseTool<GenerateImageParams, GenerateIma
         numberOfImages: params.numberOfImages,
         imageSize: params.imageSize,
         referenceImages: params.referenceImages,
+        quality: params.quality,
         complexity: params.complexity,
         outputFormat: params.outputFormat,
         frameCount: params.frameCount,
@@ -322,6 +330,7 @@ export class GenerateImageTool extends BaseTool<GenerateImageParams, GenerateIma
         numberOfImages: params.numberOfImages,
         imageSize: params.imageSize,
         referenceImages: params.referenceImages,
+        quality: params.quality,
         complexity: params.complexity,
         outputFormat: params.outputFormat,
         frameCount: params.frameCount,

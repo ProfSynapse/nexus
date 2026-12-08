@@ -70,7 +70,7 @@ describe('retired media model table', () => {
   it('only maps an id on a provider that served it', () => {
     expect(getRetiredImageModel('openai', 'gpt-image-1')?.replacement).toBe('gpt-image-2.5-sunburst');
     expect(getRetiredImageModel('google', 'gpt-image-1')).toBeUndefined();
-    expect(getRetiredImageModel('openai', 'gpt-image-2')).toBeUndefined();
+    expect(getRetiredImageModel('openai', 'gpt-image-2.6-sunburst')).toBeUndefined();
     expect(getRetiredVideoModel('openrouter', 'veo-3.1-generate-preview')).toBeUndefined();
     expect(getRetiredVideoModel('openrouter', 'google/veo-3.1-fast')).toBeUndefined();
   });
@@ -147,7 +147,7 @@ describe('generateImage with a retired model id', () => {
     };
     const tool = new GenerateImageTool({ vault: vault as never, llmSettings: settingsWith('openai') });
 
-    const result = await tool.execute({ prompt: 'a cup', provider: 'openai', model: 'gpt-image-2', savePath: 'images/cup.png' } as never);
+    const result = await tool.execute({ prompt: 'a cup', provider: 'openai', model: 'gpt-image-2.6-sunburst', savePath: 'images/cup.png' } as never);
 
     expect(result.success).toBe(true);
     expect(result.data).not.toHaveProperty('note');

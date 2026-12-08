@@ -81,6 +81,7 @@ describe('executePrompts carries every image option to generateImage', () => {
   const options = {
     aspectRatio: '16:9',
     imageSize: '2K',
+    quality: 'low',
     complexity: 'low',
     outputFormat: 'gif',
     frameCount: 4,

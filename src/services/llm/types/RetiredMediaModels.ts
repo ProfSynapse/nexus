@@ -40,6 +40,8 @@ interface RetiredImageModelEntry {
 // Image ids are provider-neutral internal ids, so one entry covers every
 // provider that served the id.
 const RETIRED_IMAGE_MODELS: Readonly<Record<string, RetiredImageModelEntry>> = {
+  'gpt-image-2': { replacement: 'gpt-image-2.6-sunburst', shutdown: '2027-02-10', providers: ['openai', 'openrouter'] },
+  'gpt-image-2-2026-04-21': { replacement: 'gpt-image-2.6-sunburst', shutdown: '2027-02-10', providers: ['openai', 'openrouter'] },
   'gpt-image-1': { replacement: 'gpt-image-2.5-sunburst', shutdown: '2026-10-23', providers: ['openai'] },
   'gpt-image-1.5': { replacement: 'gpt-image-2.5-sunburst', shutdown: '2026-12-01', providers: ['openai'] },
   'gpt-image-1-mini': { replacement: 'gpt-image-2.5-flare', shutdown: '2026-12-01', providers: ['openai'] },

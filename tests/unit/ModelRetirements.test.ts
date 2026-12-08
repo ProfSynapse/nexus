@@ -398,10 +398,7 @@ describe('OpenRouter video negative prompts', () => {
     expect(body.provider).toEqual({ options: { 'google-vertex': { parameters: { negativePrompt: 'people' } } } });
   });
 
-  it('adds it to the prompt for Kling, whose passthrough slug is not published', async () => {
-    const body = await bodyFor('kwaivgi/kling-v3.0-pro');
-    expect(body).not.toHaveProperty('negative_prompt');
-    expect(body).not.toHaveProperty('provider');
-    expect(body.prompt).toBe('a beach\n\nDo not include: people');
+  it('leaves unavailable Kling out of the catalog', () => {
+    expect(getVideoModel('openrouter', 'kwaivgi/kling-v3.0-pro')).toBeUndefined();
   });
 });

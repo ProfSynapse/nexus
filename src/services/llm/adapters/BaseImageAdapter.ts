@@ -317,6 +317,11 @@ export abstract class BaseImageAdapter extends BaseAdapter {
       warnings.push(`Each request makes one image; numberOfImages ${params.numberOfImages} ignored. Call once per image`);
     }
 
+    if (params.quality !== undefined) {
+      if (!features.quality) errors.push(model + ' does not support quality');
+      if (!['low', 'high'].includes(params.quality)) errors.push('quality must be low or high');
+    }
+
     if (params.complexity && !['low', 'medium', 'high'].includes(params.complexity)) {
       errors.push('complexity must be low, medium, or high');
     }

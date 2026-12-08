@@ -29,7 +29,7 @@ export interface GenerateVideoParams extends CommonParameters {
 }
 
 const ASPECT_RATIO_ORDER: VideoAspectRatio[] = ['16:9', '9:16', '1:1'];
-const RESOLUTION_ORDER: VideoResolution[] = ['360p', '720p', '1080p', '2k', '4k'];
+const RESOLUTION_ORDER: VideoResolution[] = ['360p', '480p', '720p', '1080p', '2k', '4k'];
 
 /** "3-10" for a run of whole seconds, otherwise "4, 6, 8". */
 function formatDurations(durations: number[]): string {

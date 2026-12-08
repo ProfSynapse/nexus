@@ -155,7 +155,7 @@ describe('generateImage tells the agent when a parameter cannot work here', () =
     const png = Buffer.alloc(33);
     __setRequestUrlMock(async () => jsonResponse(200, { data: [{ b64_json: png.toString('base64') }], size: '1024x1024', usage: { input_tokens: 1, output_tokens: 1 } }));
     const { tool } = toolFor(settingsWith(['openai']));
-    const result = await tool.execute({ prompt: 'x', provider: 'openai', model: 'gpt-image-2', complexity: 'low', savePath: 'a.png' } as never);
+    const result = await tool.execute({ prompt: 'x', provider: 'openai', model: 'gpt-image-2.5-flare', complexity: 'low', savePath: 'a.png' } as never);
     expect(result.success).toBe(true);
     expect(result.data?.note).toMatch(/no complexity setting/);
   });

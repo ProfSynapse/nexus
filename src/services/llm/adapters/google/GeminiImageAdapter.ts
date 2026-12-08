@@ -99,7 +99,7 @@ interface GenerationConfig {
   };
 }
 
-const IMAGE_SIZE_TO_GEMINI: Record<NanoBananaImageSize, GeminiImageSize> = {
+const IMAGE_SIZE_TO_GEMINI: Partial<Record<NanoBananaImageSize, GeminiImageSize>> = {
   '512px': '512',
   '1K': '1K',
   '2K': '2K',

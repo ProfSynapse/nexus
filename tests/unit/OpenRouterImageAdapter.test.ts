@@ -399,3 +399,49 @@ describe('OpenRouterImageAdapter', () => {
     });
   });
 });
+
+describe('December media refresh request contract', () => {
+  const adapter = new OpenRouterImageAdapter({ apiKey: 'or-test' });
+
+  it.each(['1K', '1.5K', '2K', '2.5K', '3.5K', '4K'] as const)('sends FLUX 3.1 low quality at %s and uses the returned bill', async imageSize => {
+    const requests: CapturedRequest[] = [];
+    __setRequestUrlMock(async request => {
+      requests.push(request);
+      return imagesResponse(pngBase64(1414, 1414), 'image/png', 0.012);
+    });
+    const { result } = await adapter.generateImageWithResponse(baseParams({ model: 'flux-3.1-image', quality: 'low', imageSize }));
+    expect(result.success).toBe(true);
+    expect(parsedBody(requests[0])).toEqual({ model: 'black-forest-labs/flux-3-1-image', prompt: 'a red circle', quality: 'low', resolution: imageSize });
+    expect(result.data?.cost?.totalCost).toBe(0.012);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('rejects an unsupported quality before calling the provider', async () => {
+    const request = jest.fn(async () => imagesResponse(pngBase64(1024, 1024)));
+    __setRequestUrlMock(request);
+    for (const params of [
+      baseParams({ model: 'flux-3.1-image', quality: 'medium' as 'low' }),
+      baseParams({ model: 'seedream-5.5', quality: 'low' }),
+      baseParams({ model: 'mai-image-2.7', background: 'auto' }),
+      baseParams({ model: 'seedream-5.5', imageSize: '4K' }),
+    ]) {
+      expect((await adapter.generateImageWithResponse(params)).result.success).toBe(false);
+    }
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['seedream-5.5', 'bytedance-seed/seedream-5-5', '1.5K'],
+    ['mai-image-2.7', 'microsoft/mai-image-2.7', undefined],
+    ['mai-image-2.7-flash', 'microsoft/mai-image-2.7-flash', undefined],
+  ] as const)('forwards native transparent backgrounds for %s', async (model, wire, imageSize) => {
+    const requests: CapturedRequest[] = [];
+    __setRequestUrlMock(async request => {
+      requests.push(request);
+      return imagesResponse(pngBase64(1024, 1024));
+    });
+    const { result } = await adapter.generateImageWithResponse(baseParams({ model, imageSize, background: 'transparent' }));
+    expect(result.success).toBe(true);
+    expect(parsedBody(requests[0])).toEqual({ model: wire, prompt: 'a red circle', background: 'transparent', ...(imageSize ? { resolution: imageSize } : {}) });
+  });
+});

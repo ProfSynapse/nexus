@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T18:59:41.403Z",
+  "generatedAt": "2026-12-08T19:24:32.620Z",
   "selector": "--help",
   "toolCount": 78,
   "agentCount": 13,
@@ -1668,9 +1668,9 @@
     {
       "agent": "promptManager",
       "tool": "generateImage",
-      "description": "Generate images with Google Nano Banana, OpenAI GPT Image, or any OpenRouter image model. Supports reference images for style/composition guidance. Can also make SVG and animated GIF files (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare). Can also make editable SVG files (google: gemini-nano-banana-3). Supports transparent PNGs, masked edits, raster layer decomposition, and upscaling (google: gemini-nano-banana-3). Can edit from an annotated overlay (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare).",
+      "description": "Generate images with Google Nano Banana, OpenAI GPT Image, or any OpenRouter image model. Supports reference images for style/composition guidance. Can also make SVG and animated GIF files (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare). Can also make editable SVG files (google: gemini-nano-banana-3). Supports transparent PNGs, masked edits, raster layer decomposition, and upscaling (google: gemini-nano-banana-3; openrouter: seedream-5.5, mai-image-2.7, mai-image-2.7-flash). Can edit from an annotated overlay (openai: gpt-image-2.6-sunburst, gpt-image-2.6-flare).",
       "command": "prompt generate-image",
-      "usage": "prompt generate-image <prompt> [--provider <provider>] [--model <model>] [--aspect-ratio <aspectRatio>] [--image-size <imageSize>] [--reference-images <referenceImages>] [--complexity <complexity>] [--output-format <outputFormat>] [--frame-count <frameCount>] [--frame-duration-ms <frameDurationMs>] [--markup-image <markupImage>] [--background <background>] [--image-task <imageTask>] [--layer-count <layerCount>] [--mask-image <maskImage>] <savePath>",
+      "usage": "prompt generate-image <prompt> [--provider <provider>] [--model <model>] [--aspect-ratio <aspectRatio>] [--image-size <imageSize>] [--reference-images <referenceImages>] [--quality <quality>] [--complexity <complexity>] [--output-format <outputFormat>] [--frame-count <frameCount>] [--frame-duration-ms <frameDurationMs>] [--markup-image <markupImage>] [--background <background>] [--image-task <imageTask>] [--layer-count <layerCount>] [--mask-image <maskImage>] <savePath>",
       "arguments": [
         {
           "name": "prompt",
@@ -1694,7 +1694,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Image generation model (default: gemini-3.1-flash-image). Available: google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gemini-3.1-flash-lite-image, gemini-3-pro-image, gpt-image-2, seedream-4.5, seedream-5-lite, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare, flux-3-image, seedream-5-pro, seedream-5-flash, mai-image-2.6, grok-imagine-image-2.0, qwen-image-3 (One of: [\"gemini-nano-banana-2.1\", \"gemini-nano-banana-3\", \"gemini-3.1-flash-lite-image\", \"gemini-3.1-flash-image\", \"gemini-3-pro-image\", \"gpt-5.4-image-2\", \"flux-2-pro\", \"flux-2-flex\", \"flux-2-klein-4b\", \"gpt-image-2\", \"seedream-4.5\", \"seedream-5-lite\", \"gpt-image-2.5-sunburst\", \"gpt-image-2.5-flare\", \"gpt-image-2.6-sunburst\", \"gpt-image-2.6-flare\", \"flux-3-image\", \"seedream-5-pro\", \"seedream-5-flash\", \"mai-image-2.6\", \"grok-imagine-image-2.0\", \"qwen-image-3\"])"
+          "description": "[OPTIONAL] Image generation model (default: gemini-3.1-flash-image). Available: google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; openai: gpt-image-2.6-sunburst, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-flare; openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gemini-3.1-flash-lite-image, gemini-3-pro-image, seedream-4.5, seedream-5-lite, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare, flux-3-image, seedream-5-pro, seedream-5-flash, mai-image-2.6, grok-imagine-image-2.0, qwen-image-3, flux-3.1-image, seedream-5.5, mai-image-2.7, mai-image-2.7-flash (One of: [\"gemini-nano-banana-2.1\", \"gemini-nano-banana-3\", \"gemini-3.1-flash-lite-image\", \"gemini-3.1-flash-image\", \"gemini-3-pro-image\", \"gpt-5.4-image-2\", \"flux-2-pro\", \"flux-2-flex\", \"flux-2-klein-4b\", \"seedream-4.5\", \"seedream-5-lite\", \"gpt-image-2.5-sunburst\", \"gpt-image-2.5-flare\", \"gpt-image-2.6-sunburst\", \"gpt-image-2.6-flare\", \"flux-3-image\", \"seedream-5-pro\", \"seedream-5-flash\", \"mai-image-2.6\", \"grok-imagine-image-2.0\", \"qwen-image-3\", \"flux-3.1-image\", \"seedream-5.5\", \"mai-image-2.7\", \"mai-image-2.7-flash\"])"
         },
         {
           "name": "aspectRatio",
@@ -1702,7 +1702,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Aspect ratio for the generated image. Supported per model: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on google: gemini-3-pro-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gemini-3.1-flash-lite-image; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9, 21:9 on openrouter: gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openrouter: gemini-3-pro-image, seedream-4.5, seedream-5-lite, flux-3-image, seedream-5-pro, seedream-5-flash; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9 on openrouter: mai-image-2.6, grok-imagine-image-2.0; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 1:4, 4:1 on openrouter: qwen-image-3 (One of: [\"1:1\", \"2:3\", \"3:2\", \"3:4\", \"4:3\", \"4:5\", \"5:4\", \"9:16\", \"16:9\", \"21:9\", \"1:4\", \"4:1\", \"1:8\", \"8:1\"])"
+          "description": "[OPTIONAL] Aspect ratio for the generated image. Supported per model: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on google: gemini-3-pro-image; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openai: gpt-image-2.6-sunburst, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gemini-3.1-flash-lite-image; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9, 21:9 on openrouter: gpt-5.4-image-2, flux-2-pro, flux-2-flex, flux-2-klein-4b, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 on openrouter: gemini-3-pro-image, seedream-4.5, seedream-5-lite, flux-3-image, seedream-5-pro, seedream-5-flash, flux-3.1-image, seedream-5.5; 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9 on openrouter: mai-image-2.6, grok-imagine-image-2.0, mai-image-2.7, mai-image-2.7-flash; 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 1:4, 4:1 on openrouter: qwen-image-3 (One of: [\"1:1\", \"2:3\", \"3:2\", \"3:4\", \"4:3\", \"4:5\", \"5:4\", \"9:16\", \"16:9\", \"21:9\", \"1:4\", \"4:1\", \"1:8\", \"8:1\"])"
         },
         {
           "name": "imageSize",
@@ -1710,7 +1710,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Image resolution. Models not listed do not take one. 1K, 2K, 4K on google: gemini-nano-banana-2.1, gemini-3-pro-image; 1K, 2K, 4K, 8K on google: gemini-nano-banana-3; 1K on google: gemini-3.1-flash-lite-image; 512px, 1K, 2K, 4K on google: gemini-3.1-flash-image; 1K, 2K, 4K on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3-pro-image, flux-3-image; 512px, 1K, 2K, 4K on openrouter: gemini-3.1-flash-image; 1K on openrouter: gemini-3.1-flash-lite-image; 2K, 4K on openrouter: seedream-4.5, seedream-5-lite; 1K, 2K on openrouter: seedream-5-pro, seedream-5-flash, grok-imagine-image-2.0, qwen-image-3 (One of: [\"512px\", \"1K\", \"2K\", \"4K\", \"8K\"])"
+          "description": "[OPTIONAL] Image resolution. Models not listed do not take one. 1K, 2K, 4K on google: gemini-nano-banana-2.1, gemini-3-pro-image; 1K, 2K, 4K, 8K on google: gemini-nano-banana-3; 1K on google: gemini-3.1-flash-lite-image; 512px, 1K, 2K, 4K on google: gemini-3.1-flash-image; 1K, 2K, 4K on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3-pro-image, flux-3-image; 512px, 1K, 2K, 4K on openrouter: gemini-3.1-flash-image; 1K on openrouter: gemini-3.1-flash-lite-image; 2K, 4K on openrouter: seedream-4.5, seedream-5-lite; 1K, 2K on openrouter: seedream-5-pro, seedream-5-flash, grok-imagine-image-2.0, qwen-image-3; 1K, 1.5K, 2K, 2.5K, 3.5K, 4K on openrouter: flux-3.1-image; 1K, 1.5K, 2K on openrouter: seedream-5.5 (One of: [\"512px\", \"1K\", \"1.5K\", \"2K\", \"2.5K\", \"3.5K\", \"4K\", \"8K\"])"
         },
         {
           "name": "referenceImages",
@@ -1718,7 +1718,15 @@
           "type": "array<string>",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Reference images for style/composition. Most per model: 14 on google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; 16 on openai: gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 14 on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gemini-3.1-flash-lite-image, gemini-3-pro-image, seedream-4.5, seedream-5-lite, seedream-5-pro, seedream-5-flash; 16 on openrouter: gpt-5.4-image-2, gpt-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 8 on openrouter: flux-2-pro, flux-2-flex; 4 on openrouter: flux-2-klein-4b; 10 on openrouter: flux-3-image; 5 on openrouter: mai-image-2.6; 3 on openrouter: grok-imagine-image-2.0, qwen-image-3 (Array of a string) [max items: 16]"
+          "description": "[OPTIONAL] Reference images for style/composition. Most per model: 14 on google: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-lite-image, gemini-3.1-flash-image, gemini-3-pro-image; 16 on openai: gpt-image-2.6-sunburst, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-flare; 14 on openrouter: gemini-nano-banana-2.1, gemini-nano-banana-3, gemini-3.1-flash-image, gemini-3.1-flash-lite-image, gemini-3-pro-image, seedream-4.5, seedream-5-lite, seedream-5-pro, seedream-5-flash; 16 on openrouter: gpt-5.4-image-2, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2.6-sunburst, gpt-image-2.6-flare; 8 on openrouter: flux-2-pro, flux-2-flex; 4 on openrouter: flux-2-klein-4b; 10 on openrouter: flux-3-image, flux-3.1-image, seedream-5.5; 5 on openrouter: mai-image-2.6, mai-image-2.7, mai-image-2.7-flash; 3 on openrouter: grok-imagine-image-2.0, qwen-image-3 (Array of a string) [max items: 16]"
+        },
+        {
+          "name": "quality",
+          "flag": "--quality",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Rendering quality and price (default high). Only on openrouter: flux-3.1-image (One of: [\"low\", \"high\"])"
         },
         {
           "name": "complexity",
@@ -1766,7 +1774,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Raster background mode; transparent returns an RGBA PNG. Only on google: gemini-nano-banana-3 (One of: [\"auto\", \"opaque\", \"transparent\"])"
+          "description": "[OPTIONAL] Raster background mode; transparent returns an RGBA PNG. Supported modes per model: auto, opaque, transparent on google: gemini-nano-banana-3; auto, opaque, transparent on openrouter: seedream-5.5; opaque, transparent on openrouter: mai-image-2.7, mai-image-2.7-flash (One of: [\"auto\", \"opaque\", \"transparent\"])"
         },
         {
           "name": "imageTask",
@@ -1802,7 +1810,7 @@
         }
       ],
       "examples": [
-        "prompt generate-image \"prompt-value\" --provider \"provider-value\" --model \"model-value\" --aspect-ratio \"aspectRatio-value\" --image-size \"imageSize-value\" --reference-images \"value-1,value-2\" --complexity \"complexity-value\" --output-format \"outputFormat-value\" --frame-count 1 --frame-duration-ms 1 --markup-image \"markupImage-value\" --background \"background-value\" --image-task \"imageTask-value\" --layer-count 1 --mask-image \"maskImage-value\" \"savePath-value\""
+        "prompt generate-image \"prompt-value\" --provider \"provider-value\" --model \"model-value\" --aspect-ratio \"aspectRatio-value\" --image-size \"imageSize-value\" --reference-images \"value-1,value-2\" --quality \"quality-value\" --complexity \"complexity-value\" --output-format \"outputFormat-value\" --frame-count 1 --frame-duration-ms 1 --markup-image \"markupImage-value\" --background \"background-value\" --image-task \"imageTask-value\" --layer-count 1 --mask-image \"maskImage-value\" \"savePath-value\""
       ]
     },
     {
@@ -1834,7 +1842,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional video model ID. Defaults to Video generation settings or the first available model for the provider. Available: google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, kwaivgi/kling-v3.0-pro, x-ai/grok-imagine-video-1.5, runway/gen-4.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0 (One of: [\"gemini-omni-1.2-flash\", \"google/veo-3.1-fast\", \"google/veo-3.1-lite\", \"google/veo-3.1\", \"bytedance/seedance-2.5\", \"kwaivgi/kling-v3.0-pro\", \"x-ai/grok-imagine-video-1.5\", \"runway/gen-4.5\", \"black-forest-labs/flux-3-video\", \"minimax/hailuo-3\", \"alibaba/wan-3.0\"])"
+          "description": "[OPTIONAL] Optional video model ID. Defaults to Video generation settings or the first available model for the provider. Available: google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, runway/gen-4.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, google/gemini-omni-1.2-flash, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime (One of: [\"gemini-omni-1.2-flash\", \"google/veo-3.1-fast\", \"google/veo-3.1-lite\", \"google/veo-3.1\", \"bytedance/seedance-2.5\", \"x-ai/grok-imagine-video-1.5\", \"runway/gen-4.5\", \"black-forest-labs/flux-3-video\", \"minimax/hailuo-3\", \"alibaba/wan-3.0\", \"google/gemini-omni-1.2-flash\", \"bytedance/seedance-2.5-flash\", \"alibaba/happywan\", \"alibaba/happywan-prime\"])"
         },
         {
           "name": "outputPath",
@@ -1858,7 +1866,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional output aspect ratio. Defaults to Video generation settings or model default. Supported per model: 16:9, 9:16 on google: gemini-omni-1.2-flash; 16:9, 9:16 on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, runway/gen-4.5; 16:9, 9:16, 1:1 on openrouter: bytedance/seedance-2.5, kwaivgi/kling-v3.0-pro, x-ai/grok-imagine-video-1.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0 (One of: [\"16:9\", \"9:16\", \"1:1\"])"
+          "description": "[OPTIONAL] Optional output aspect ratio. Defaults to Video generation settings or model default. Supported per model: 16:9, 9:16 on google: gemini-omni-1.2-flash; 16:9, 9:16 on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, runway/gen-4.5, google/gemini-omni-1.2-flash; 16:9, 9:16, 1:1 on openrouter: bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime (One of: [\"16:9\", \"9:16\", \"1:1\"])"
         },
         {
           "name": "resolution",
@@ -1866,7 +1874,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional output resolution. Defaults to Video generation settings or model default. Supported per model: 360p, 720p, 1080p, 4k on google: gemini-omni-1.2-flash; 720p, 1080p, 4k on openrouter: google/veo-3.1-fast, google/veo-3.1; 720p, 1080p on openrouter: google/veo-3.1-lite, x-ai/grok-imagine-video-1.5, alibaba/wan-3.0; 720p on openrouter: bytedance/seedance-2.5, kwaivgi/kling-v3.0-pro, runway/gen-4.5; 720p, 1080p, 2k, 4k on openrouter: black-forest-labs/flux-3-video; 2k on openrouter: minimax/hailuo-3 (One of: [\"360p\", \"720p\", \"1080p\", \"2k\", \"4k\"])"
+          "description": "[OPTIONAL] Optional output resolution. Defaults to Video generation settings or model default. Supported per model: 360p, 720p, 1080p, 4k on google: gemini-omni-1.2-flash; 720p, 1080p, 4k on openrouter: google/veo-3.1-fast, google/veo-3.1; 720p, 1080p on openrouter: google/veo-3.1-lite, x-ai/grok-imagine-video-1.5, alibaba/wan-3.0; 720p on openrouter: bytedance/seedance-2.5, runway/gen-4.5; 720p, 1080p, 2k, 4k on openrouter: black-forest-labs/flux-3-video; 2k on openrouter: minimax/hailuo-3; 360p, 720p, 1080p, 4k on openrouter: google/gemini-omni-1.2-flash; 480p, 720p on openrouter: bytedance/seedance-2.5-flash; 480p, 720p, 1080p on openrouter: alibaba/happywan, alibaba/happywan-prime (One of: [\"360p\", \"480p\", \"720p\", \"1080p\", \"2k\", \"4k\"])"
         },
         {
           "name": "seconds",
@@ -1874,7 +1882,7 @@
           "type": "number",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional clip duration in seconds. Supported per model: 3-10s on google: gemini-omni-1.2-flash; 4, 6, 8s on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1; 4-30s on openrouter: bytedance/seedance-2.5; 3-15s on openrouter: kwaivgi/kling-v3.0-pro; 1-15s on openrouter: x-ai/grok-imagine-video-1.5; 2-10s on openrouter: runway/gen-4.5; 5-20s on openrouter: black-forest-labs/flux-3-video; 5-15s on openrouter: minimax/hailuo-3; 2-30s on openrouter: alibaba/wan-3.0 (number)"
+          "description": "[OPTIONAL] Optional clip duration in seconds. Supported per model: 3-10s on google: gemini-omni-1.2-flash; 4, 6, 8s on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1; 4-30s on openrouter: bytedance/seedance-2.5, bytedance/seedance-2.5-flash; 1-15s on openrouter: x-ai/grok-imagine-video-1.5; 2-10s on openrouter: runway/gen-4.5; 5-20s on openrouter: black-forest-labs/flux-3-video; 5-15s on openrouter: minimax/hailuo-3; 2-30s on openrouter: alibaba/wan-3.0; 3-15s on openrouter: google/gemini-omni-1.2-flash; 2-45s on openrouter: alibaba/happywan, alibaba/happywan-prime (number)"
         },
         {
           "name": "referenceImage",
@@ -1882,7 +1890,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional vault-relative image path to guide image-to-video or reference-to-video generation. Only on google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, minimax/hailuo-3, alibaba/wan-3.0 (string)"
+          "description": "[OPTIONAL] Optional vault-relative image path to guide image-to-video or reference-to-video generation. Only on google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime (string)"
         },
         {
           "name": "generateAudio",
@@ -1890,7 +1898,7 @@
           "type": "boolean",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Whether to ask the provider to generate audio. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, kwaivgi/kling-v3.0-pro, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0. Always on, and false is rejected, on google: gemini-omni-1.2-flash. (boolean)"
+          "description": "[OPTIONAL] Whether to ask the provider to generate audio. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime. Always on, and false is rejected, on google: gemini-omni-1.2-flash; openrouter: google/gemini-omni-1.2-flash. (boolean)"
         },
         {
           "name": "negativePrompt",
@@ -1898,7 +1906,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional things to leave out. Other models reject it. Sent to openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1. Added to the prompt as \"Do not include: ...\" on google: gemini-omni-1.2-flash; openrouter: kwaivgi/kling-v3.0-pro. (string)"
+          "description": "[OPTIONAL] Optional things to leave out. Other models reject it. Sent to openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1. Added to the prompt as \"Do not include: ...\" on google: gemini-omni-1.2-flash. (string)"
         },
         {
           "name": "pollIntervalMs",

@@ -174,6 +174,7 @@ export class PromptParser {
           savePath: imageRequest.savePath,
           referenceImages: imageRequest.referenceImages,
           imageSize: imageRequest.imageSize,
+          quality: imageRequest.quality,
           complexity: imageRequest.complexity,
           outputFormat: imageRequest.outputFormat,
           frameCount: imageRequest.frameCount,
