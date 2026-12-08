@@ -134,6 +134,13 @@ npx jest tests/unit/shippedGuidanceCommands.test.ts   # always
 npm test                                              # for anything non-trivial
 ```
 
+Use a current Node LTS for Jest, separately from the older Node pinned by the
+release build. The full suite uses global `WebSocket` and `node:sqlite`
+`DatabaseSync`, which the build runtime may not provide. If you switched PATH
+for step 6, switch back for the test command. Keep the production build on the
+workflow's pinned version; a test-runtime mismatch is not a plugin failure.
+The testing skill's [lane guide](../../nexus-testing/references/lanes.md) documents the runtime probes.
+
 Then verify the built artifact **in a running Obsidian**, which no Jest lane can
 do — every lane resolves `obsidian` to a hand-written mock, so a green suite says
 nothing about whether the plugin still loads in the app:

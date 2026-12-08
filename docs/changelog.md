@@ -2,6 +2,18 @@
 
 ## December 2026
 
+**v5.22.6** — Nano Banana 3, masked edits, layers and new media models
+
+- Nano Banana 3 is available through Google AI and OpenRouter. Google-direct generation adds up to 8K, transparent backgrounds, SVG output and reference-image upscaling. Its masked edits preserve pixels outside the selected region, and layer decomposition saves 3–6 PNG layers in stacking order, background first ([#459](https://github.com/ProfSynapse/nexus/pull/459)).
+- OpenRouter adds FLUX 3.1 Image, Seedream 5.5 and MAI-Image 2.7/Flash. FLUX offers low/high quality and intermediate resolution tiers; Seedream and MAI support native transparent backgrounds. Reported image costs use OpenRouter's returned charge, including the chosen quality, resolution and references ([#460](https://github.com/ProfSynapse/nexus/pull/460)).
+- OpenRouter video adds Gemini Omni 1.2 Flash, Seedance 2.5 Flash, HappyWan and HappyWan Prime. Compatible routes offer 360p or 480p alongside their higher resolutions. Omni's always-on audio rule is enforced before generation.
+- Removed the unavailable OpenRouter Kling v3.0 Pro route. Explicit requests explain that another model must be chosen. Saved GPT Image 2 selections, including its dated snapshot, move to GPT Image 2.6 Sunburst on OpenAI and OpenRouter ahead of the scheduled February 10, 2027 shutdown.
+
+Validation: all eight newly added OpenRouter models passed paid generation and saving through Nexus. Google Nano Banana 3 generation, SVG, upscaling, masked edits and layers also passed live checks; independent pixel decoding confirmed preserved masked regions and transparent layers. Production build/lint on Node 20.19.0, 7,447 application tests on Node 24, and the isolated Obsidian 1.15.1 load check pass. New FLUX masks, Seedream layers and advanced video editing controls remain outside this release.
+
+---
+
+
 **v5.22.5** — Model retirements and Realtime read aloud
 
 - Removed Gemini 4 Argon from Google AI and OpenRouter model pickers ahead of its December 15, 2026 retirement, when Google redirects it to Gemini 4 Carbon. Saved chat and agent defaults and conversation selections use Carbon on the same provider. Settings normalize in memory without rewriting synced settings or conversation history on load.

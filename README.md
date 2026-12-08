@@ -78,6 +78,8 @@ Mobile support is new and may have bugs. Please [report issues on GitHub](https:
 | Voice and transcription | `api.openai.com` (HTTPS session setup and Realtime WebSocket for OpenAI read aloud/live voice), `api.elevenlabs.io`, `api.deepgram.com`, `api.assemblyai.com`, `streaming.assemblyai.com` |
 | Sign-in flows | `auth.openai.com` and `chatgpt.com` (OpenAI Codex), `github.com` and `api.github.com` (GitHub Copilot) |
 
+**Generated media.** Requesting image or video generation sends your prompt and any selected reference or mask images to Google AI, OpenAI or OpenRouter. Video generation polls the selected provider for completion and downloads the result from its returned media URL; the API key is attached only to that provider's own API origin. Resuming a timed-out job continues that status check and download.
+
 Sign-in requests begin when you choose Connect. ChatGPT on mobile and GitHub Copilot poll for approval while the provider window remains open; closing it cancels polling.
 
 Ollama and LM Studio talk to your own machine and leave it entirely.
@@ -108,7 +110,7 @@ Ollama and LM Studio talk to your own machine and leave it entirely.
 | Drive your vault from the shell with Claude Code, Cursor, or Codex — no MCP config | [Nexus CLI](guide/nexus-cli.md) |
 | Configure built-in chat providers inside Obsidian | [Provider setup](guide/provider-setup.md) |
 | Use live voice, read notes aloud, or save spoken audio back into your notes | [Native chat](guide/native-chat.md) |
-| Generate voice audio or text-to-video files directly into your vault | [Native chat](guide/native-chat.md) |
+| Generate or edit images, split raster layers, or save audio and video directly into your vault | [Native chat](guide/native-chat.md) |
 | Give your agent better instructions for using Nexus | [Recommended system prompt](guide/recommended-system-prompt.md) |
 | Manage long-running work with persistent workspace context | [Workspace memory](guide/workspace-memory.md) |
 | Track projects, tasks, blockers, and dependencies | [Task management](guide/task-management.md) |

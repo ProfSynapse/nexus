@@ -143,12 +143,29 @@ Use **Settings &rarr; Nexus &rarr; Defaults &rarr; Voice &rarr; Read aloud** to 
 
 Native chat also exposes built-in prompt tools for media generation when compatible backends are configured:
 
+- `generateImage` generates or edits an image and saves it in your vault. Its model list and options follow your configured providers.
 - `listVoices` shows the voices a speech model takes and which is your default.
 - `generateAudio` saves speech, music, or sound effects directly in your vault. Choose `type` (`speech`, `music`, or `sfx`); speech uses your Voice defaults or an explicit provider/model/voice. The available types and models depend on your configured providers.
 - `generateVideo` creates MP4 files in your vault using Google or OpenRouter video models
 - `checkGeneratedArtifact` resumes a timed-out media job and saves the completed output to the requested vault path
 
 `generateVideo` can return an in-progress result when the provider keeps rendering after the tool timeout. In that case, call `checkGeneratedArtifact` with the returned job ID instead of starting over.
+
+### Images, masks and layers
+
+Choose an image provider and model in your chat settings or ask for one explicitly. Reference images and masks use paths inside your vault; choose a destination for the output.
+
+Google-direct Nano Banana 3 supports up to 8K, transparent backgrounds, SVG output, upscaling, masked edits and layer decomposition. These advanced options are offered on the Google route; the OpenRouter Nano Banana 3 route currently offers 1K, 2K and 4K generation with reference images.
+
+- For a masked edit, supply one opaque PNG reference and an opaque grayscale PNG mask of the same dimensions. White pixels are editable; black pixels are preserved from the original. The canvas stays fixed, with a maximum of 2048×2048 pixels. Omit other tasks, background changes, SVG output and aspect-ratio changes.
+- For layers, supply one reference and request decomposition into 3–6 PNG layers. Nexus saves the background first, followed by transparent foreground layers, and returns every saved path. Layers share a canvas for stacking.
+- For upscaling, supply one reference and choose 2K, 4K or 8K. Its composition stays fixed; omit an aspect-ratio override.
+
+On OpenRouter, FLUX 3.1 Image offers low/high rendering quality and six resolution tiers from 1K to 4K. Seedream 5.5 supports auto, opaque or transparent backgrounds; MAI-Image 2.7 and Flash support opaque or transparent backgrounds. Nexus reports OpenRouter's returned charge when available. These routes expose their verified generation controls; FLUX masks and Seedream layer decomposition are not yet offered.
+
+### Video generation
+
+OpenRouter Gemini Omni 1.2 Flash supports 360p through 4K and always generates audio. Seedance 2.5 Flash supports 480p/720p, while HappyWan and Prime support 480p/720p/1080p; these models let you turn audio off. Choose from the model's listed clip durations. The new routes expose generation; first/last-frame controls, video/audio reference inputs, and edit/extend tasks are not yet offered.
 
 See [Provider setup](provider-setup.md) for which providers unlock these tools.
 

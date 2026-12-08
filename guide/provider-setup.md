@@ -25,10 +25,10 @@ Open **Settings -> Nexus -> Providers**, choose a provider, connect it, then sel
 
 - **Standard text chat**: any configured chat provider works in the chat model picker
 - **New model options**: Claude Haiku 5.5 is available through Anthropic, Claude Code and OpenRouter. Mistral Large 4 (Le Chonk, public preview) is available through Mistral, OpenRouter and Requesty. Availability through a subscription depends on the account and installed CLI.
-- **Image generation and editing**: configure an OpenAI key to select GPT Image 2.5 Sunburst or Flare. Both use medium quality and accept reference images. Adding these models does not change your saved default.
+- **Image generation and editing**: configure Google AI for Nano Banana 3, including transparent backgrounds, SVG, upscaling, masked edits and raster layers. OpenRouter also offers Nano Banana 3 plus FLUX 3.1 Image, Seedream 5.5 and MAI-Image 2.7/Flash; their options depend on the route. OpenAI offers GPT Image 2.6 Sunburst/Flare and the 2.5 variants. Saved GPT Image 2 choices move to 2.6 Sunburst before its scheduled shutdown. See [Generated media](native-chat.md#generated-media) for controls and limits.
 - **Live voice**: configure OpenAI, Google AI, or AssemblyAI, then choose the live voice provider/model in **Settings &rarr; Nexus &rarr; Defaults &rarr; Voice**. See [Native Chat](native-chat.md) for which models run the whole conversation and which only transcribe
 - **Read aloud and `generateAudio`**: configure a speech-capable backend such as OpenAI, ElevenLabs, Google AI, Mistral, or OpenRouter, then choose defaults in **Settings &rarr; Nexus &rarr; Defaults &rarr; Voice**. This is a different surface from live voice and is not OpenAI-only
-- **`generateVideo`**: configure Google AI or OpenRouter, then choose defaults in **Settings &rarr; Nexus &rarr; Defaults &rarr; Video**
+- **`generateVideo`**: configure Google AI or OpenRouter, then choose defaults in **Settings &rarr; Nexus &rarr; Defaults &rarr; Video**. OpenRouter adds Gemini Omni 1.2 Flash, Seedance 2.5 Flash and HappyWan/Prime. The unavailable OpenRouter Kling v3.0 Pro route is removed; an explicit request asks you to choose another model.
 
 If you want ElevenLabs voices, sound effects, or music generation, enable the ElevenLabs app in **Settings &rarr; Nexus &rarr; Apps** and see [Apps](apps.md).
 

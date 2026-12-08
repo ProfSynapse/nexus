@@ -2037,6 +2037,36 @@
         "styles.css"
       ],
       "recipe": "In a sanitized practice vault on macOS or Linux with an existing authorized Antigravity login, choose an Antigravity model and record a real streamed response plus one Nexus vault tool call. Verify that filesystem, terminal, delegation and other MCP servers are disabled; hide account identity and retain actual capture versions."
+    },
+    {
+      "id": "nano-banana-masks-and-layers",
+      "title": "Nano Banana 3 masked edits and registered raster layers",
+      "kind": "screenshot",
+      "status": "planned",
+      "description": "Coverage gap for Google-direct masked editing, transparent backgrounds and ordered PNG layer output introduced after 5.22.5. Adapter generations and pixel preservation were verified; no finished UI demonstration is claimed.",
+      "source": "https://github.com/ProfSynapse/nexus/pull/459",
+      "watch": [
+        "src/agents/promptManager/tools/generateImage.ts",
+        "src/services/llm/adapters/google/GeminiImage*",
+        "src/services/llm/adapters/shared/maskedPng.ts",
+        "guide/native-chat.md"
+      ],
+      "recipe": "In a sanitized practice vault, use a fictional opaque PNG and a matching grayscale mask for a real edit, then request raster decomposition. Show the requested edit, preserved background and ordered saved layers. Keep keys private and record actual candidate versions."
+    },
+    {
+      "id": "openrouter-media-generation-controls",
+      "title": "OpenRouter image and video generation controls",
+      "kind": "screenshot",
+      "status": "planned",
+      "description": "Coverage gap for FLUX quality/resolution, Seedream/MAI native backgrounds and Omni/Seedance/HappyWan video selections added after 5.22.5. Eight real generations were verified; no finished UI demonstration is claimed.",
+      "source": "https://github.com/ProfSynapse/nexus/pull/460",
+      "watch": [
+        "src/services/llm/adapters/openrouter/OpenRouterImageModels.ts",
+        "src/services/llm/types/VideoTypes.ts",
+        "src/services/video/adapters/OpenRouterVideoAdapter.ts",
+        "guide/provider-setup.md"
+      ],
+      "recipe": "In a sanitized practice vault, show configured image/video choices and a real low-cost generation saved into the vault. Explain supported background and resolution modes. Hide credentials and preserve actual capture versions."
     }
   ]
 }

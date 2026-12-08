@@ -161,3 +161,5 @@ mirrored with the repository sync command.
 - 2026-12-02 | Preparing 5.22.4 exposed the stale claim that the release workflow runs no tests after the workflow gained size-budget regression tests. Corrected cut-release.md to distinguish those Node tests from the Jest suite, which must still pass before tagging. The locked Node20.19.0 candidate build and boundary tests pass the new gate at 4,710,082 raw bytes. Source refinement mirrored with the dependency-free sync script.
 
 - 2026-12-07 — Retirement/read-aloud release validation used the existing locked pnpm, schema, structural, full-test and Electron verification guidance. No procedural change needed.
+
+- 2026-12-08 | The pinned release-build Node passed production compilation, but running the full Jest suite on it failed browser WebSocket and built-in SQLite fixtures. The testing skill already documented this distinction; added it directly to cut-release step 8 so following the build runtime into tests does not repeat the failure. Owner chose patch 5.22.6; locked pnpm setup and real candidate verification followed the existing protocol. Files: protocols/cut-release.md, this log.

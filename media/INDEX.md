@@ -1205,6 +1205,30 @@ Refresh recipe: In a sanitized practice vault on macOS or Linux with an existing
 
 Watch: `src/services/llm/adapters/google-gemini-cli/*`, `src/settings/tabs/ProvidersTab.ts`, `src/ui/chat/services/ChatSendCoordinator.ts`, `styles.css`
 
+## nano-banana-masks-and-layers — Nano Banana 3 masked edits and registered raster layers
+
+Status: **planned**. Coverage gap for Google-direct masked editing, transparent backgrounds and ordered PNG layer output introduced after 5.22.5. Adapter generations and pixel preservation were verified; no finished UI demonstration is claimed.
+
+Source: https://github.com/ProfSynapse/nexus/pull/459
+
+Placements: none in scanned repository files.
+
+Refresh recipe: In a sanitized practice vault, use a fictional opaque PNG and a matching grayscale mask for a real edit, then request raster decomposition. Show the requested edit, preserved background and ordered saved layers. Keep keys private and record actual candidate versions.
+
+Watch: `src/agents/promptManager/tools/generateImage.ts`, `src/services/llm/adapters/google/GeminiImage*`, `src/services/llm/adapters/shared/maskedPng.ts`, `guide/native-chat.md`
+
+## openrouter-media-generation-controls — OpenRouter image and video generation controls
+
+Status: **planned**. Coverage gap for FLUX quality/resolution, Seedream/MAI native backgrounds and Omni/Seedance/HappyWan video selections added after 5.22.5. Eight real generations were verified; no finished UI demonstration is claimed.
+
+Source: https://github.com/ProfSynapse/nexus/pull/460
+
+Placements: none in scanned repository files.
+
+Refresh recipe: In a sanitized practice vault, show configured image/video choices and a real low-cost generation saved into the vault. Explain supported background and resolution modes. Hide credentials and preserve actual capture versions.
+
+Watch: `src/services/llm/adapters/openrouter/OpenRouterImageModels.ts`, `src/services/llm/types/VideoTypes.ts`, `src/services/video/adapters/OpenRouterVideoAdapter.ts`, `guide/provider-setup.md`
+
 ## Other discovered media references
 
 These are indexed even without a catalog entry. Register product screenshots and demos; badges and mockup/example references can remain here.
