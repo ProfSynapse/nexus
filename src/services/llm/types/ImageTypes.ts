@@ -33,6 +33,7 @@ export interface ImageGenerationParams {
   numberOfImages?: number; // Accepted from older callers and reported as ignored: every request makes one image
   imageSize?: NanoBananaImageSize; // Image resolution: 512px through 8K (per-model availability)
   referenceImages?: string[]; // Vault-relative paths; per-model limit enforced by the adapter (14 for the Gemini 3.x family)
+  quality?: 'low' | 'high'; // FLUX 3.1 rendering mode; distinct from planning complexity
   complexity?: ImageComplexity; // How much the model plans before rendering; models without it warn and ignore it
   outputFormat?: ImageVectorOrAnimationFormat; // Omit for a raster image in the provider's usual format
   frameCount?: number; // GIF only
@@ -55,6 +56,7 @@ export type ImageVectorOrAnimationFormat = 'svg' | 'gif';
 
 // Request features that only some image models offer.
 export interface ImageModelFeatures {
+  quality?: boolean;
   complexity?: boolean;
   svgAndGif?: boolean;
   markup?: boolean;
@@ -66,7 +68,7 @@ export interface ImageModelFeatures {
 }
 
 // Nano Banana image resolution sizes
-export type NanoBananaImageSize = '512px' | '1K' | '2K' | '4K' | '8K';
+export type NanoBananaImageSize = '512px' | '1K' | '1.5K' | '2K' | '2.5K' | '3.5K' | '4K' | '8K';
 
 // Image generation response from adapters
 export interface ImageGenerationResponse {
@@ -282,13 +284,16 @@ export type ImageModel =
   | 'gpt-image-2.6-sunburst'  // OpenAI GPT Image 2.6 Sunburst (OpenAI direct and OpenRouter)
   | 'gpt-image-2.6-flare'     // OpenAI GPT Image 2.6 Flare (OpenAI direct and OpenRouter)
   | 'gpt-5.4-image-2'                // OpenAI GPT-5.4 Image 2 (OpenRouter only)
+  | 'flux-3.1-image'
+  | 'seedream-5.5'
+  | 'mai-image-2.7'
+  | 'mai-image-2.7-flash'
   | 'flux-2-pro'                     // Black Forest Labs FLUX.2 Pro (OpenRouter only)
   | 'flux-2-flex'                    // Black Forest Labs FLUX.2 Flex (OpenRouter only)
   | 'flux-2-klein-4b'                // Black Forest Labs FLUX.2 Klein 4B (OpenRouter only)
   | 'gemini-3.1-flash-image'         // Google Nano Banana 2, GA id (deprecated by Google in favour of 2.1, no shutdown date)
   | 'gemini-3.1-flash-lite-image'    // Google Nano Banana 2 Lite (Google direct and OpenRouter)
   | 'gemini-3-pro-image'             // Google Nano Banana Pro, GA id (Google direct and OpenRouter)
-  | 'gpt-image-2'                    // OpenAI GPT Image 2 (OpenRouter, and the OpenAI adapter)
   | 'seedream-4.5'                   // ByteDance Seedream 4.5 (OpenRouter only)
   | 'seedream-5-lite'                // ByteDance Seedream 5.0 Lite (OpenRouter only)
   | 'gemini-nano-banana-2.1'         // Google Nano Banana 2.1, the default (Google direct and OpenRouter)

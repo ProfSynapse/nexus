@@ -220,6 +220,10 @@ export class VideoGenerationService {
       throw new Error('seconds must be greater than 0.');
     }
 
+    if (model.audioAlwaysOn && request.generateAudio === false) {
+      throw new Error('Video model "' + model.id + '" always generates audio and has no option to turn it off. Omit generateAudio, or describe a silent scene in the prompt.');
+    }
+
     if (request.referenceImage && !model.supportsReferenceImage) {
       throw new Error(`Video model "${model.id}" does not support reference images.`);
     }

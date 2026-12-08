@@ -71,6 +71,7 @@ export interface ImageGenerationRequest extends BaseBatchRequest {
   /** Reference images for style/composition guidance (vault-relative paths) */
   referenceImages?: string[];
   imageSize?: NanoBananaImageSize;
+  quality?: 'low' | 'high';
   complexity?: ImageComplexity;
   outputFormat?: ImageVectorOrAnimationFormat;
   frameCount?: number;
@@ -124,6 +125,7 @@ export interface ImagePromptConfig {
   /** Reference images for style/composition guidance (vault-relative paths) */
   referenceImages?: string[];
   imageSize?: NanoBananaImageSize;
+  quality?: 'low' | 'high';
   complexity?: ImageComplexity;
   outputFormat?: ImageVectorOrAnimationFormat;
   frameCount?: number;

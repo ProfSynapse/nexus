@@ -281,6 +281,7 @@ export class ActionExecutor {
         savePath: imageConfig.savePath,
         referenceImages: imageConfig.referenceImages,
         imageSize: imageConfig.imageSize,
+        quality: imageConfig.quality,
         complexity: imageConfig.complexity,
         outputFormat: imageConfig.outputFormat,
         frameCount: imageConfig.frameCount,

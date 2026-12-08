@@ -3,7 +3,7 @@ import type { LLMProviderSettings } from '../../../types/llm/ProviderTypes';
 export type VideoProvider = 'google' | 'openrouter';
 export type VideoExecution = 'long-running-operation';
 export type VideoAspectRatio = '16:9' | '9:16' | '1:1';
-export type VideoResolution = '360p' | '720p' | '1080p' | '2k' | '4k';
+export type VideoResolution = '360p' | '480p' | '720p' | '1080p' | '2k' | '4k';
 
 export interface VideoModelDeclaration {
   provider: VideoProvider;
@@ -135,22 +135,6 @@ const VIDEO_MODELS: VideoModelDeclaration[] = [
     defaultResolution: '720p',
   },
   {
-    // Added 2026-10-14 from /api/v1/videos/models. First/last-frame control only; no input_references.
-    provider: 'openrouter',
-    id: 'kwaivgi/kling-v3.0-pro',
-    name: 'Kling: Video v3.0 Pro via OpenRouter',
-    execution: 'long-running-operation',
-    supportsReferenceImage: false,
-    supportsAudioPrompting: true,
-    // Its passthrough is keyed by a provider slug the listing does not name.
-    negativePrompt: 'appended',
-    aspectRatios: ['16:9', '9:16', '1:1'],
-    resolutions: ['720p'],
-    durations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-    defaultAspectRatio: '16:9',
-    defaultResolution: '720p',
-  },
-  {
     // Added 2026-10-14 from /api/v1/videos/models. Starting-frame image only; the listing does not declare generate_audio.
     provider: 'openrouter',
     id: 'x-ai/grok-imagine-video-1.5',
@@ -222,7 +206,75 @@ const VIDEO_MODELS: VideoModelDeclaration[] = [
     defaultAspectRatio: '16:9',
     defaultResolution: '720p',
   },
+  {
+    // Generation route verified from /api/v1/videos/models on 2026-12-08.
+    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    provider: 'openrouter',
+    id: 'google/gemini-omni-1.2-flash',
+    name: 'Google: Gemini Omni 1.2 Flash via OpenRouter',
+    execution: 'long-running-operation',
+    supportsReferenceImage: false,
+    supportsAudioPrompting: true,
+    audioAlwaysOn: true,
+    aspectRatios: ['16:9', '9:16'],
+    resolutions: ['360p', '720p', '1080p', '4k'],
+    durations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    defaultAspectRatio: '16:9',
+    defaultResolution: '720p',
+  },
+  {
+    // Generation route verified from /api/v1/videos/models on 2026-12-08.
+    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    provider: 'openrouter',
+    id: 'bytedance/seedance-2.5-flash',
+    name: 'ByteDance: Seedance 2.5 Flash via OpenRouter',
+    execution: 'long-running-operation',
+    supportsReferenceImage: true,
+    supportsAudioPrompting: true,
+    aspectRatios: ['16:9', '9:16', '1:1'],
+    resolutions: ['480p', '720p'],
+    durations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+    defaultAspectRatio: '16:9',
+    defaultResolution: '720p',
+  },
+  {
+    // Generation route verified from /api/v1/videos/models on 2026-12-08.
+    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    provider: 'openrouter',
+    id: 'alibaba/happywan',
+    name: 'Alibaba: HappyWan via OpenRouter',
+    execution: 'long-running-operation',
+    supportsReferenceImage: true,
+    supportsAudioPrompting: true,
+    aspectRatios: ['16:9', '9:16', '1:1'],
+    resolutions: ['480p', '720p', '1080p'],
+    durations: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
+    defaultAspectRatio: '16:9',
+    defaultResolution: '720p',
+  },
+  {
+    // Generation route verified from /api/v1/videos/models on 2026-12-08.
+    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    provider: 'openrouter',
+    id: 'alibaba/happywan-prime',
+    name: 'Alibaba: HappyWan Prime via OpenRouter',
+    execution: 'long-running-operation',
+    supportsReferenceImage: true,
+    supportsAudioPrompting: true,
+    aspectRatios: ['16:9', '9:16', '1:1'],
+    resolutions: ['480p', '720p', '1080p'],
+    durations: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
+    defaultAspectRatio: '16:9',
+    defaultResolution: '720p',
+  },
 ];
+
+/** OpenRouter has had no provider for this route since 2026-11-24. No documented successor. */
+export function getUnavailableVideoModelReason(provider: string | undefined, model: string | undefined): string | undefined {
+  return provider === 'openrouter' && model === 'kwaivgi/kling-v3.0-pro'
+    ? 'OpenRouter no longer has an available provider for kwaivgi/kling-v3.0-pro (since 2026-11-24). Choose another video model.'
+    : undefined;
+}
 
 export const VIDEO_PROVIDER_PRIORITY: VideoProvider[] = ['google', 'openrouter'];
 
@@ -338,6 +390,9 @@ function resolveSpecificVideoSelection(
       reason: `Video provider "${provider}" is not enabled and configured.`,
     };
   }
+
+  const unavailableReason = getUnavailableVideoModelReason(provider, model);
+  if (unavailableReason) return { provider, model, status: 'invalid', reason: unavailableReason };
 
   const selectedModel = model
     ? providerAvailability.models.find(candidate => candidate.id === model)

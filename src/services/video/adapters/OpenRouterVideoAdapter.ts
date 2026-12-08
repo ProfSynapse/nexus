@@ -2,6 +2,7 @@ import { requestUrl, Vault } from 'obsidian';
 import { BRAND_NAME } from '../../../constants/branding';
 import {
   getVideoModel,
+  getUnavailableVideoModelReason,
   getVideoModelsForProvider,
   type VideoAspectRatio,
   type VideoModelDeclaration,
@@ -74,6 +75,8 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
       throw new Error('OpenRouter video generation is not configured.');
     }
 
+    const unavailable = getUnavailableVideoModelReason('openrouter', request.model);
+    if (unavailable) throw new Error(unavailable);
     await this.validateAgainstModelMetadata(request);
 
     const started = Date.now();
@@ -426,7 +429,7 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
   }
 
   private asResolutions(values: string[] | undefined): VideoResolution[] {
-    const allowed: VideoResolution[] = ['720p', '1080p', '2k', '4k'];
+    const allowed: VideoResolution[] = ['360p', '480p', '720p', '1080p', '2k', '4k'];
     return (values ?? [])
       .map(value => value === '4K' ? '4k' : value === '2K' ? '2k' : value)
       .filter((value): value is VideoResolution => allowed.includes(value as VideoResolution));

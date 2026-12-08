@@ -5,8 +5,9 @@ an image adapter. One static array, `VIDEO_MODELS` in
 `src/services/llm/types/VideoTypes.ts`, holds them. It decides what the video
 settings offer and what `generateVideo` accepts. A model missing from that
 array is rejected, even when the provider's live listing has it. The
-`generateVideo` tool schema carries no model enum, so tool catalogs do not
-change, and the structural gate does not see these entries either.
+`generateVideo` tool schema derives model and parameter enums from this catalog;
+regenerate the committed tool catalogs after changing it. The structural model
+gate does not see these entries.
 
 ## Mission
 A catalog entry that sends only aspect ratios, resolutions and durations the
@@ -43,8 +44,8 @@ provider accepts, on a transport the adapter already uses.
    date. The guide names the transport; the deprecations page decides removal.
 
 3. **Fit the entry to the unions.** `VideoAspectRatio` and `VideoResolution`
-   are narrow, closed unions (`360p` exists for Omni; OpenRouter's parser
-   still drops it). Declare the intersection of the listing and the union. A model with no value in the intersection (for example a `2K`-only
+   are narrow, closed unions. Keep the static catalog, tool enum ordering and
+   adapter metadata parser in agreement when extending a union. Declare the intersection of the listing and the union. A model with no value in the intersection (for example a `2K`-only
    model) needs a type change and is not a catalog-only addition. OpenRouter's
    resolution enum is case-sensitive (`4K`), and the adapter maps the internal
    `4k` to it. Keep that mapping when you touch `submitJob`.

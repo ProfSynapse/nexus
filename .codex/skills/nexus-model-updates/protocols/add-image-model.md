@@ -2,7 +2,7 @@
 
 Context: image generation models do not live in `<Provider>Models.ts` and the
 structural gate does not see them. Each image adapter carries its own catalog —
-`src/services/llm/adapters/openrouter/OpenRouterImageAdapter.ts` (`modelSpecs`),
+`src/services/llm/adapters/openrouter/OpenRouterImageModels.ts` (re-exported by the adapter),
 `src/services/llm/adapters/google/GeminiImageAdapter.ts` and
 `src/services/llm/adapters/openai/OpenAIImageAdapter.ts` — and the internal
 ids are also enumerated in the `ImageModel` union in
@@ -35,7 +35,10 @@ endpoint actually accepts, proven by one live generation through the adapter.
    ```
 
    Copy `resolution` values, `input_references.max` and the pricing unit exactly
-   into the entry. On this API an unsupported parameter is a hard 400 naming the
+   into the entry. Check per-model quality/background enums as well: a shared
+   parameter can have different accepted values on different models. Prefer the
+   returned `usage.cost` when reporting the bill; a default per-image estimate
+   cannot price every quality, resolution and reference combination. On this API an unsupported parameter is a hard 400 naming the
    parameter, not a silent ignore, so `resolutions: null` means "never send
    one". Gemini endpoints bill per output token; a 1K image is 1120 tokens, so
    the per-image figure is 1120 × the `output_image` token price. FLUX bills per
@@ -55,7 +58,8 @@ endpoint actually accepts, proven by one live generation through the adapter.
    npm run schemas:tools && npm run schemas:check
    ```
 
-   Only the model enum and a `generatedAt` stamp should change.
+   Inspect the diff: catalog additions change model enums and any capability-derived
+   parameter descriptions or enums, plus the generation stamp.
 
 5. **Unit lane.** `tests/unit/OpenRouterImageAdapter.test.ts` pins the request
    shape per model family and the catalog/`supportedModels` agreement;

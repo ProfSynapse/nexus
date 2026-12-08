@@ -171,13 +171,19 @@ const SVG_TIMEOUT_MS = 300_000;
 const GPT_IMAGE_26_FEATURES: ImageModelFeatures = { complexity: true, svgAndGif: true, markup: true };
 
 export const OPENAI_IMAGE_MODEL_SPECS: Readonly<Record<string, OpenAIImageModelSpec>> = {
-  'gpt-image-2': {
-    displayName: 'GPT Image 2',
-    costPerImage: 0.053,
-    pricingNote: '1756 output tokens at $30/M for 1024x1024 medium; auto picked low (196 tokens) on a simple prompt',
+  // https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst
+  // First: successor of the former default, gpt-image-2 (shutdown 2027-02-10).
+  'gpt-image-2.6-sunburst': {
+    displayName: 'GPT Image 2.6 Sunburst',
+    costPerImage: 0.04347,
+    pricingNote: 'Measured 1449 output tokens at $30/M for 1024x1024 medium; input tokens billed separately',
     inputTokenPricePerMillion: 8,
+    textInputTokenPricePerMillion: 5,
     outputTokenPricePerMillion: 30,
-    lastUpdated: '2026-09-02'
+    defaultQuality: 'medium',
+    strictSizeLimits: true,
+    features: GPT_IMAGE_26_FEATURES,
+    lastUpdated: '2026-11-05'
   },
   // https://developers.openai.com/api/docs/guides/image-generation
   'gpt-image-2.5-sunburst': {
@@ -202,20 +208,7 @@ export const OPENAI_IMAGE_MODEL_SPECS: Readonly<Record<string, OpenAIImageModelS
     strictSizeLimits: true,
     lastUpdated: '2026-09-08'
   },
-  // https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst
   // Same token rates as 2.5, but a 1024x1024 medium image is about 3.3x the tokens.
-  'gpt-image-2.6-sunburst': {
-    displayName: 'GPT Image 2.6 Sunburst',
-    costPerImage: 0.04347,
-    pricingNote: 'Measured 1449 output tokens at $30/M for 1024x1024 medium; input tokens billed separately',
-    inputTokenPricePerMillion: 8,
-    textInputTokenPricePerMillion: 5,
-    outputTokenPricePerMillion: 30,
-    defaultQuality: 'medium',
-    strictSizeLimits: true,
-    features: GPT_IMAGE_26_FEATURES,
-    lastUpdated: '2026-11-05'
-  },
   // https://developers.openai.com/api/docs/models/gpt-image-2.6-flare
   'gpt-image-2.6-flare': {
     displayName: 'GPT Image 2.6 Flare',
@@ -249,12 +242,12 @@ export class OpenAIImageAdapter extends BaseImageAdapter {
   readonly supportedSizes: string[] = [...FIXED_SIZES];
   readonly supportedFormats: string[] = ['png', 'jpeg', 'webp', 'svg', 'gif'];
 
-  private readonly defaultModel = 'gpt-image-2';
+  private readonly defaultModel = 'gpt-image-2.6-sunburst';
   private vault: Vault | null = null;
 
   constructor(config?: ProviderConfig & { vault?: Vault }) {
     const apiKey = config?.apiKey || '';
-    super(apiKey, 'gpt-image-2', config?.baseUrl);
+    super(apiKey, 'gpt-image-2.6-sunburst', config?.baseUrl);
 
     if (config?.vault) {
       this.vault = config.vault;
@@ -477,7 +470,7 @@ export class OpenAIImageAdapter extends BaseImageAdapter {
    * computed from the response's token usage and recorded as
    * `metadata.reportedCostUsd`.
    */
-  getImageModelPricing(model = 'gpt-image-2'): Promise<CostDetails> {
+  getImageModelPricing(model = 'gpt-image-2.6-sunburst'): Promise<CostDetails> {
     const basePrice = this.modelSpecs[model]?.costPerImage ?? 0.05;
 
     return Promise.resolve({

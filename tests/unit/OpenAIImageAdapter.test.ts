@@ -233,7 +233,7 @@ describe('OpenAIImageAdapter', () => {
   });
 
   describe('models without the GPT Image 2.6 features', () => {
-    it.each(['gpt-image-2', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-flare'])('%s drops complexity with a warning and rejects the rest', async model => {
+    it.each(['gpt-image-2.5-sunburst', 'gpt-image-2.5-flare'])('%s drops complexity with a warning and rejects the rest', async model => {
       const requests: CapturedRequest[] = [];
       __setRequestUrlMock(async request => {
         requests.push(request);
@@ -280,7 +280,7 @@ describe('OpenAIImageAdapter', () => {
     });
   });
 
-  it('posts to /v1/images/generations with gpt-image-2 by default and exact pixels for the aspect ratio', async () => {
+  it('posts to /v1/images/generations with gpt-image-2.6-sunburst by default and exact pixels for the aspect ratio', async () => {
     const requests: CapturedRequest[] = [];
     __setRequestUrlMock(async (request) => {
       requests.push(request);
@@ -293,11 +293,11 @@ describe('OpenAIImageAdapter', () => {
     expect(requests[0].url).toBe('https://api.openai.com/v1/images/generations');
     expect(requests[0].headers?.Authorization).toBe('Bearer sk-test');
     const body = parsedBody(requests[0]);
-    expect(body.model).toBe('gpt-image-2');
+    expect(body.model).toBe('gpt-image-2.6-sunburst');
     expect(body.size).toBe('1792x1008');
     expect(body.n).toBe(1);
     expect(body.output_format).toBe('png');
-    expect(body).not.toHaveProperty('quality');
+    expect(body.quality).toBe('medium');
   });
 
   it('always sends 1024x1024 when neither size nor aspect ratio is given, so OpenAI cannot pick a high-quality 1536 default', async () => {
@@ -308,12 +308,12 @@ describe('OpenAIImageAdapter', () => {
     });
 
     const adapter = new OpenAIImageAdapter({ apiKey: 'sk-test' });
-    await adapter.generateImage(baseParams({ model: 'gpt-image-2' }));
+    await adapter.generateImage(baseParams({ model: 'gpt-image-2.6-sunburst' }));
 
     expect(parsedBody(requests[0]).size).toBe('1024x1024');
   });
 
-  it.each(['gpt-image-2', 'gpt-image-2.6-flare'])('%s rejects ratios past 3:1, which the API refuses, before requesting', model => {
+  it.each(['gpt-image-2.6-sunburst', 'gpt-image-2.6-flare'])('%s rejects ratios past 3:1, which the API refuses, before requesting', model => {
     const adapter = new OpenAIImageAdapter({ apiKey: 'sk-test' });
     for (const ratio of ['1:4', '4:1', '1:8', '8:1'] as AspectRatio[]) {
       const result = adapter.validateImageParams(baseParams({ model, aspectRatio: ratio }));
@@ -352,7 +352,7 @@ describe('OpenAIImageAdapter', () => {
         requests.push(request);
         return imagesResponse(pngBase64(1024, 1024));
       });
-      await adapter.generateImage(baseParams({ model: 'gpt-image-2', aspectRatio: ratio }));
+      await adapter.generateImage(baseParams({ model: 'gpt-image-2.6-sunburst', aspectRatio: ratio }));
       const [w, h] = String(parsedBody(requests[0]).size).split('x').map(Number);
       expect(w % 16).toBe(0);
       expect(h % 16).toBe(0);
@@ -370,8 +370,8 @@ describe('OpenAIImageAdapter', () => {
     expect(response.format).toBe('png');
     expect(response.dimensions).toEqual({ width: 1024, height: 1024 });
     expect(response.metadata.quality).toBe('medium');
-    // 16 input tokens at $8/M + 1756 output tokens at $30/M
-    expect(response.metadata.reportedCostUsd).toBeCloseTo(0.052808, 6);
+    // 16 text input tokens at $5/M + 1756 output tokens at $30/M
+    expect(response.metadata.reportedCostUsd).toBeCloseTo(0.05276, 6);
   });
 
   it('surfaces a 400 without retrying', async () => {
@@ -382,17 +382,17 @@ describe('OpenAIImageAdapter', () => {
     });
 
     const adapter = new OpenAIImageAdapter({ apiKey: 'sk-test' });
-    await expect(adapter.generateImage(baseParams({ model: 'gpt-image-2', size: '1792x1024' }))).rejects.toThrow(/Invalid value/);
+    await expect(adapter.generateImage(baseParams({ model: 'gpt-image-2.6-sunburst', size: '1792x1024' }))).rejects.toThrow(/Invalid value/);
     expect(requests).toHaveLength(1);
   });
 
   describe('validation', () => {
     const adapter = new OpenAIImageAdapter({ apiKey: 'sk-test' });
 
-    it('fills in gpt-image-2 as the default', () => {
+    it('fills in gpt-image-2.6-sunburst as the default', () => {
       const result = adapter.validateImageParams(baseParams());
       expect(result.isValid).toBe(true);
-      expect(result.adjustedParams?.model).toBe('gpt-image-2');
+      expect(result.adjustedParams?.model).toBe('gpt-image-2.6-sunburst');
     });
 
     it('rejects reference images when no vault is configured to read them', () => {
@@ -410,12 +410,12 @@ describe('OpenAIImageAdapter', () => {
     });
 
     it('rejects a size that is not WIDTHxHEIGHT and accepts an arbitrary one for gpt-image-2', () => {
-      expect(adapter.validateImageParams(baseParams({ model: 'gpt-image-2', size: 'large' })).isValid).toBe(false);
-      expect(adapter.validateImageParams(baseParams({ model: 'gpt-image-2', size: '1792x1024' })).isValid).toBe(true);
+      expect(adapter.validateImageParams(baseParams({ model: 'gpt-image-2.6-sunburst', size: 'large' })).isValid).toBe(false);
+      expect(adapter.validateImageParams(baseParams({ model: 'gpt-image-2.6-sunburst', size: '1792x1024' })).isValid).toBe(true);
     });
 
     it('no longer offers the retired GPT Image 1 family', () => {
-      for (const retired of ['gpt-image-1', 'gpt-image-1.5', 'gpt-image-1-mini']) {
+      for (const retired of ['gpt-image-1', 'gpt-image-1.5', 'gpt-image-1-mini', 'gpt-image-2']) {
         expect(adapter.supportedModels).not.toContain(retired);
         expect(adapter.validateImageParams(baseParams({ model: retired })).isValid).toBe(false);
       }
@@ -454,7 +454,7 @@ describe('OpenAIImageAdapter', () => {
       });
 
       const response = await adapter.generateImage(baseParams({
-        model: 'gpt-image-2',
+        model: 'gpt-image-2.6-sunburst',
         aspectRatio: AspectRatio.LANDSCAPE_16_9,
         referenceImages: ['refs/a.png', 'refs/b.webp']
       }));
@@ -473,7 +473,7 @@ describe('OpenAIImageAdapter', () => {
       const parts = body.split(`--${boundary}`).filter(p => p.includes('Content-Disposition'));
 
       const field = (name: string) => parts.find(p => p.includes(`name="${name}"`)) || '';
-      expect(field('model')).toContain('\r\n\r\ngpt-image-2\r\n');
+      expect(field('model')).toContain('\r\n\r\ngpt-image-2.6-sunburst\r\n');
       expect(field('prompt')).toContain('\r\n\r\na blue teacup\r\n');
       expect(field('n')).toContain('\r\n\r\n1\r\n');
       expect(field('size')).toContain('\r\n\r\n1792x1008\r\n');

@@ -42,21 +42,21 @@ describe('generateVideo schema follows the configured providers', () => {
     expect(text).not.toMatch(/veo|kling|seedance|runway|grok|openrouter/i);
   });
 
-  it('OpenRouter alone reads nothing about Omni, and no 360p it cannot make', () => {
+  it('OpenRouter offers Omni 360p and the new 480p routes', () => {
     const { tool, properties, text } = toolFor(settingsWith(['openrouter']));
     expect(tool.description).toContain('OpenRouter video models');
     expect(tool.description).not.toContain('Omni');
     expect(properties.provider.enum).toEqual(['openrouter']);
-    expect(properties.resolution.enum).not.toContain('360p');
+    expect(properties.resolution.enum).toEqual(['360p', '480p', '720p', '1080p', '2k', '4k']);
     expect(properties.aspectRatio.enum).toContain('1:1');
     expect(properties.seconds.description).toContain('4, 6, 8s');
-    expect(text).not.toMatch(/omni/i);
+    expect(text).toContain('google/gemini-omni-1.2-flash');
   });
 
   it('names only the models that take a negative prompt or reference image', () => {
     const { properties } = toolFor(settingsWith(['openrouter']));
     expect(properties.negativePrompt.description).toContain('google/veo-3.1');
-    expect(properties.negativePrompt.description?.split('Added to the prompt')[1]).toContain('kwaivgi/kling-v3.0-pro');
+    expect(properties.negativePrompt.description).not.toContain('kwaivgi/kling-v3.0-pro');
     expect(properties.negativePrompt.description).not.toContain('runway/gen-4.5');
     expect(properties.negativePrompt.description).not.toContain('bytedance/seedance-2.5');
     expect(properties.referenceImage.description).toContain('bytedance/seedance-2.5');
@@ -85,7 +85,7 @@ describe('generateVideo schema follows the configured providers', () => {
 describe('video catalog facts from the provider', () => {
   it.each([
     ['google/veo-3.1-fast', 'native'],
-    ['kwaivgi/kling-v3.0-pro', 'appended'],
+    ['kwaivgi/kling-v3.0-pro', undefined],
     ['bytedance/seedance-2.5', undefined],
     ['x-ai/grok-imagine-video-1.5', undefined],
     ['runway/gen-4.5', undefined]

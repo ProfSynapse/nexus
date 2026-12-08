@@ -20,6 +20,7 @@ export interface ImageModelCapability {
   features: ImageModelFeatures;
   /** Empty when the model takes no resolution (it is sized in pixels or fixed). */
   imageSizes: NanoBananaImageSize[];
+  backgroundModes?: ReadonlyArray<'auto' | 'opaque' | 'transparent'>;
   maxReferenceImages: number;
   aspectRatios: readonly string[];
 }
@@ -57,6 +58,7 @@ function capabilitiesFor(provider: ImageProvider): ImageModelCapability[] {
         id,
         features: spec.features ?? {},
         imageSizes: (spec.resolutions ?? []).map(toImageSize),
+        backgroundModes: spec.backgroundModes,
         maxReferenceImages: spec.maxReferenceImages,
         aspectRatios: spec.aspectRatios
       }));

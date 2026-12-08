@@ -84,7 +84,7 @@ describe('OpenAI image provider wiring', () => {
       const service = new ImageGenerationService(vault as never, settingsWith(['openai']));
 
       expect(service.getInitializedProviders()).toEqual(['openai']);
-      expect(service.getSupportedModelIds('openai')).toContain('gpt-image-2');
+      expect(service.getSupportedModelIds('openai')).toContain('gpt-image-2.6-sunburst');
       expect(service.getAvailableProviders().find(p => p.provider === 'openai')).toMatchObject({
         available: true
       });
@@ -117,7 +117,7 @@ describe('OpenAI image provider wiring', () => {
       const result = await service.generateImage({
         prompt: 'a blue teacup',
         provider: 'openai',
-        model: 'gpt-image-2',
+        model: 'gpt-image-2.6-sunburst',
         savePath: 'images/cup.png'
       });
 
@@ -125,7 +125,7 @@ describe('OpenAI image provider wiring', () => {
       expect(requests).toHaveLength(1);
       expect(requests[0].url).toBe('https://api.openai.com/v1/images/generations');
       expect(requests[0].headers?.Authorization).toBe('Bearer openai-test');
-      expect(JSON.parse(requests[0].body || '{}')).toMatchObject({ model: 'gpt-image-2', prompt: 'a blue teacup' });
+      expect(JSON.parse(requests[0].body || '{}')).toMatchObject({ model: 'gpt-image-2.6-sunburst', prompt: 'a blue teacup' });
       expect(saved).toHaveLength(1);
       expect(Buffer.from(saved[0].bytes).toString('base64')).toBe(b64);
       expect(result.data?.provider).toBe('openai-image');
@@ -146,8 +146,8 @@ describe('OpenAI image provider wiring', () => {
 
       expect(schema.properties.provider.enum).toEqual(['openai']);
       expect(schema.properties.provider.default).toBe('openai');
-      expect(schema.properties.model.enum).toContain('gpt-image-2');
-      expect(schema.properties.model.default).toBe('gpt-image-2');
+      expect(schema.properties.model.enum).toContain('gpt-image-2.6-sunburst');
+      expect(schema.properties.model.default).toBe('gpt-image-2.6-sunburst');
     });
 
     it('lists all three providers when every key is configured', () => {
@@ -203,7 +203,7 @@ describe('OpenAI image provider wiring', () => {
       const result = await tool.execute({
         prompt: 'a teacup',
         provider: 'openai',
-        model: 'gpt-image-2',
+        model: 'gpt-image-2.5-sunburst',
         outputFormat: 'svg',
         savePath: 'images/logo.svg'
       } as never);
