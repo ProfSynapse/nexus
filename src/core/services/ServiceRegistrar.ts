@@ -212,6 +212,8 @@ export class ServiceRegistrar {
             if (chatService && 'initialize' in chatService && typeof chatService.initialize === 'function') {
                 await chatService.initialize();
             }
+            // External subagents must be available without a ChatView ever opening.
+            await this.context.serviceManager.getService('externalSubagentService');
         } catch (error) {
             console.error('[ServiceRegistrar] ChatService initialization failed:', error);
             throw error;

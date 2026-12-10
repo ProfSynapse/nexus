@@ -40,7 +40,9 @@ export class ListModelsTool extends BaseTool<ListModelsParams, ListModelsResult>
 
   async execute(_params: ListModelsParams): Promise<ListModelsResult> {
     try {
-      const models = await this.providerManager.getAvailableModels();
+      // Advertise the executable adapter IDs (including Anthropic :1m variants),
+      // matching prompt execute and external subagent validation.
+      const models = await this.providerManager.getLLMService().getAvailableModels();
       const settings = this.providerManager.getSettings();
 
       // Group models by provider

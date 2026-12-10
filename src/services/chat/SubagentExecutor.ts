@@ -269,7 +269,7 @@ export class SubagentExecutor {
     // 2. Read context files if provided (inherited from parent + tool params)
     // These go into the SYSTEM PROMPT so the subagent has full context
     const contextFiles = params.contextFiles?.length
-      ? await this.readContextFiles(params.contextFiles)
+      ? await this.readContextFiles(params.contextFiles, params)
       : [];
 
     // 3. Fit the inherited context (workspace data, then files) into the
@@ -609,17 +609,17 @@ ${params.task}
 
 The selected Perplexity model cannot call Nexus tools in subagent mode.
 
-- Do not call toolManager_getTools or toolManager_useTool
+- Do not call getTools or useTools
 - Complete the task as a text-only research or analysis pass
 - If a vault action is required, state exactly what action is needed in your final response`);
     } else if (hasPreloadedTools) {
       promptParts.push(`## Pre-loaded Tools (Ready to Use)
 
-The parent agent has equipped you with these specific tools. Use them via toolManager_useTool:
+The parent agent has equipped you with these specific tools. Use them via useTools:
 
 ${toolSchemas}
 
-**To call a tool**, use toolManager_useTool with:
+**To call a tool**, use useTools with:
 \`\`\`json
 {
   "workspaceId": "${params.workspaceId || 'default'}",
@@ -634,11 +634,11 @@ BEGIN - Use the pre-loaded tools above to complete the task.`);
     } else {
       promptParts.push(`## Available Tools
 
-Call toolManager_getTools first to discover available tools, then toolManager_useTool to execute them.
+Call getTools first to discover available tools, then useTools to execute them.
 
 Example flow:
 1. Call getTools to see what's available
-2. Call useTool with the appropriate CLI-style tool string
+2. Call useTools with the appropriate CLI-style tool string
 3. Continue until task is complete
 4. Respond with final results (no tool calls)
 
@@ -709,7 +709,7 @@ BEGIN - Start by calling getTools to discover available tools.`);
   /**
    * Read context files
    */
-  private async readContextFiles(files: string[]): Promise<InheritedContextItem[]> {
+  private async readContextFiles(files: string[], params: SubagentParams): Promise<InheritedContextItem[]> {
     const contents: InheritedContextItem[] = [];
 
     for (const file of files) {
@@ -717,14 +717,14 @@ BEGIN - Start by calling getTools to discover available tools.`);
         const results = await this.dependencies.directToolExecutor.executeToolCalls([{
           id: `ctx_${Date.now()}`,
           function: {
-            name: 'contentManager.readContent',
-            arguments: JSON.stringify({ filePath: file }),
+            name: 'contentManager_read',
+            arguments: JSON.stringify({ path: file, startLine: 1 }),
           },
-        }]);
+        }], { workspaceId: params.workspaceId, sessionId: params.sessionId, operationOrigin: 'subagent' });
         const result = results[0];
-
-        if (result?.success && (result.result as { content?: string })?.content) {
-          contents.push({ label: file, text: `--- ${file} ---\n${(result.result as { content: string }).content}` });
+        const payload = result?.result as { success?: boolean; data?: { content?: string } } | undefined;
+        if (result?.success && payload?.success !== false && typeof payload?.data?.content === 'string') {
+          contents.push({ label: file, text: `--- ${file} ---\n${payload.data.content}` });
         } else {
           contents.push({ label: file, text: `--- ${file} --- (failed to read)` });
         }

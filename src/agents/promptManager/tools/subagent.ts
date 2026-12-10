@@ -6,7 +6,7 @@
  *
  * Cancellation is handled via UI (AgentStatusModal, BranchHeader buttons).
  *
- * This tool is INTERNAL ONLY - hidden from MCP/Claude Desktop clients.
+ * External callers use a plugin-owned runtime independent of chat views.
  */
 
 import { BaseTool } from '../../baseTool';
@@ -17,10 +17,14 @@ import { CommonParameters, CommonResult } from '../../../types';
 import type { RemoteAgentJobService } from '../../../services/remoteAgents/RemoteAgentJobService';
 import type { SubagentExecutor } from '../../../services/chat/SubagentExecutor';
 import type { ConversationAgentSettings } from '../../../services/llm/utils/SubagentModelResolver';
+import type { ExternalSubagentService } from '../../../services/chat/ExternalSubagentService';
 
 export interface SubagentToolParams extends CommonParameters {
   /** Clear description of what the subagent should accomplish */
   task: string;
+  /** Explicit provider and model for external API runs. */
+  provider?: string;
+  model?: string;
   /** Connected remote agent ID; omit for a local Nexus subagent. */
   target?: string;
   /** Self-contained context to send with a delegated task. */
@@ -91,6 +95,7 @@ export class SubagentTool extends BaseTool<SubagentToolParams, SubagentToolResul
   private subagentExecutor: SubagentExecutor | null = null;
   private remoteAgentJobs: RemoteAgentJobService | null = null;
   private contextProvider: (() => SubagentToolContext) | null = null;
+  private externalService: (() => Promise<ExternalSubagentService>) | null = null;
 
   constructor() {
     super(
@@ -100,6 +105,9 @@ export class SubagentTool extends BaseTool<SubagentToolParams, SubagentToolResul
 
 The subagent runs independently, using tools as needed, until it completes.
 Results are delivered into the originating chat when the subagent finishes.
+External CLI/MCP callers must supply provider and model (direct openai or anthropic).
+External runs return a branch ID immediately; retrieve results with prompt sub-status
+or stop the run with prompt sub-cancel. Keep the same session and workspace.
 
 Use for:
 - Deep research tasks requiring multiple searches
@@ -135,7 +143,31 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
     this.remoteAgentJobs = service;
   }
 
+  setExternalSubagentService(service: () => Promise<ExternalSubagentService>): void {
+    this.externalService = service;
+  }
+
   async execute(params: SubagentToolParams, executionContext?: SubagentToolContext): Promise<SubagentToolResult> {
+    // External execution never borrows the active chat's context or executor.
+    if (executionContext?.source === 'mcp') {
+      try {
+        if (!this.externalService) throw new Error('External subagent service is not ready');
+        if (!executionContext.workspaceId || !executionContext.sessionId) throw new Error('Workspace and session are required');
+        if (params.target || params.continueBranchId) throw new Error('External subagents support new local API runs; target and continueBranchId are not supported');
+        if (!params.provider || !params.model) throw new Error('External subagents require explicit provider and model');
+        const service = await this.externalService();
+        const started = await service.start({ ...params, provider: params.provider, model: params.model }, {
+          workspaceId: executionContext.workspaceId,
+          sessionId: executionContext.sessionId,
+        });
+        return createResult<SubagentToolResult>(true, {
+          ...started,
+          message: `API subagent started. Use prompt sub-status --branch-id ${started.branchId} with the same session and workspace. Do not resubmit this task while it is running.`,
+        });
+      } catch (error) {
+        return createResult<SubagentToolResult>(false, null, `Failed to start API subagent: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
     // Validate executor is available
     if (!params.target && !this.subagentExecutor) {
       return createResult<SubagentToolResult>(
@@ -156,15 +188,6 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
         false,
         null,
         'Execution context not available'
-      );
-    }
-
-    // Block MCP clients
-    if (context.source === 'mcp') {
-      return createResult<SubagentToolResult>(
-        false,
-        null,
-        'Subagent tool is only available in internal chat'
       );
     }
 
@@ -276,6 +299,15 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
     const toolSchema = {
       type: 'object',
       properties: {
+        provider: {
+          type: 'string',
+          enum: ['openai', 'anthropic'],
+          description: 'Required for external CLI/MCP subagents: direct API provider. Internal chat inherits its settings.',
+        },
+        model: {
+          type: 'string',
+          description: 'Required for external CLI/MCP subagents: exact model ID from the provider registry. No automatic fallback.',
+        },
         task: {
           type: 'string',
           description: 'Clear description of what the subagent should accomplish',
@@ -298,7 +330,7 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
             type: 'array',
             items: { type: 'string' },
           },
-          description: 'Hand off specific tools to the subagent. Format: { "agentName": ["tool1", "tool2"] }. Tool schemas are pre-filled in subagent system prompt so it can use useTool directly without calling getTools first.',
+          description: 'Preload tool signatures, not a permission allowlist. Format: { "agentName": ["tool1", "tool2"] }. Signatures are supplied in the system prompt so the agent can call useTools without discovering them first.',
         },
         contextFiles: {
           type: 'array',
@@ -307,7 +339,7 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
         },
         maxIterations: {
           type: 'number',
-          description: 'Maximum iterations before pausing (default: 10)',
+          description: 'External runs: maximum model-requested tool calls before pausing (integer 1–50, default 10); this is not a dollar cap.',
         },
         continueBranchId: {
           type: 'string',
@@ -340,6 +372,8 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
               properties: {
                 subagentId: { type: 'string', description: 'Unique ID for the subagent' },
                 branchId: { type: 'string', description: 'Branch ID where subagent runs' },
+                conversationId: { type: 'string', description: 'External runs: saved subagent conversation ID, equal to branchId' },
+                parentConversationId: { type: 'string', description: 'External runs: saved parent chat in Nexus conversation history' },
                 status: {
                   type: 'string',
                   enum: ['started', 'continued'],

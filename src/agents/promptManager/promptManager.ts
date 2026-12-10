@@ -19,6 +19,8 @@ import {
 } from './tools';
 import type { SubagentExecutor } from '../../services/chat/SubagentExecutor';
 import type { SubagentToolContext } from './tools/subagent';
+import { SubagentJobTool } from './tools/subagentJob';
+import type { ExternalSubagentService } from '../../services/chat/ExternalSubagentService';
 import { CustomPromptStorageService } from './services/CustomPromptStorageService';
 import { Settings } from '../../settings';
 import { sanitizeVaultName } from '../../utils/vaultUtils';
@@ -93,6 +95,7 @@ export class PromptManagerAgent extends BaseAgent {
    * Subagent tool - stored for later executor wiring
    */
   private subagentTool: SubagentTool;
+  private externalSubagentService?: () => Promise<ExternalSubagentService>;
 
   /**
    * Prompt execution tool - stored so the chat view can supply its subagent settings
@@ -250,10 +253,15 @@ export class PromptManagerAgent extends BaseAgent {
       });
     }
 
-    // Register subagent tool (internal chat only - executor wired up separately)
-    // Supports both spawn and cancel actions via action parameter
+    // Chat and external API runtimes are wired independently.
     this.subagentTool = new SubagentTool();
     this.registerTool(this.subagentTool);
+    const getExternalService = async () => {
+      if (!this.externalSubagentService) throw new Error('External subagent service is not ready');
+      return this.externalSubagentService();
+    };
+    this.registerTool(new SubagentJobTool('status', getExternalService));
+    this.registerTool(new SubagentJobTool('cancel', getExternalService));
 
     // Subscribe to settings changes to dynamically register/unregister tools (Obsidian Events API)
     this.settingsEventRef = LLMSettingsNotifier.onSettingsChanged((newSettings) => {
@@ -475,6 +483,11 @@ export class PromptManagerAgent extends BaseAgent {
    */
   setRemoteAgentJobs(service: import('../../services/remoteAgents/RemoteAgentJobService').RemoteAgentJobService): void {
     this.subagentTool.setRemoteAgentJobs(service);
+  }
+
+  setExternalSubagentService(service: () => Promise<ExternalSubagentService>): void {
+    this.externalSubagentService = service;
+    this.subagentTool.setExternalSubagentService(service);
   }
 
   setSubagentExecutor(

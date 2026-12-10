@@ -33,9 +33,10 @@ async function systemPromptFor(params: Partial<SubagentParams>): Promise<string>
     } as never,
     messageQueueService: { enqueue: jest.fn(async () => undefined) } as never,
     directToolExecutor: {
-      executeToolCalls: jest.fn(async (calls: Array<{ function: { arguments: string } }>) => {
-        const { filePath } = JSON.parse(calls[0].function.arguments) as { filePath: string };
-        return [{ success: true, result: { content: FILES[filePath] } }];
+      executeToolCalls: jest.fn(async (calls: Array<{ function: { name: string; arguments: string } }>) => {
+        const { path, startLine } = JSON.parse(calls[0].function.arguments) as { path: string; startLine: number };
+        if (calls[0].function.name !== 'contentManager_read' || startLine !== 1) throw new Error('Invalid content read call');
+        return [{ success: true, result: { success: true, data: { content: FILES[path] } } }];
       })
     } as never,
     streamingGenerator: async function* () {

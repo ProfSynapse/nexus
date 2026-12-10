@@ -440,7 +440,7 @@ export class PluginLifecycleManager {
             // An unload can spend seconds draining embeddings or saving state.
             // Stop remote submission/poll timers now, before that first await.
             const remoteCleanup: Promise<unknown>[] = [];
-            for (const name of ['remoteAgentJobs', 'remoteAgentRegistry']) {
+            for (const name of ['externalSubagentService', 'remoteAgentJobs', 'remoteAgentRegistry']) {
                 const service = this.config.serviceManager?.getServiceIfReady<{ cleanup(): void | Promise<void> }>(name);
                 try {
                     if (service) remoteCleanup.push(Promise.resolve(service.cleanup()));
