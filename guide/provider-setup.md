@@ -175,5 +175,6 @@ If you already have an OpenRouter API key, that is usually the simpler route.
 ## Next Guides
 
 - [Native chat](native-chat.md)
+- [Subagents and saved API jobs](subagents.md) — use a direct OpenAI or Anthropic API key for a saved task started by an external agent
 - [Recommended system prompt](recommended-system-prompt.md)
 - [MCP setup](mcp-setup.md)

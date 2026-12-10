@@ -306,3 +306,7 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-08: Image model update exercised the existing procedure. No procedure change; image-specific live findings recorded in nexus-model-updates.
 
 - 2026-12-08 follow-up: Real PNG fixtures and an independent decoder verified mask polarity and exact preservation beyond HTTP mocks. The reversed-polarity mutation failed as intended. No procedure change.
+
+- 2026-12-10: Vault-first `plugin:reload`, guarded `eval`, and window-backed asynchronous probes worked on macOS. Direct CLI API subagents completed on OpenAI and Anthropic; saved branch messages, provider selection and a follow-up survived reload. Real cancellation rejected with `Request aborted`, exposing a false failed state hidden by terminal-event-only fixtures. Added the rejected-stream case and a note in references/mock-honesty.md. Added a gated saved-result retrieval lane; no model calls are made by that lane.
+
+- 2026-12-10: Rounded chat header controls were checked by before/after screenshots and computed styles in the running app; the mobile CSS probe used computed dimensions because adding the mobile body class can hide the desktop layout. Provider-configuration acceptance was checked separately from microphone/audio behavior. No procedure change.

@@ -61,6 +61,13 @@ only the persistence or content seams. A service test that constructs its own
 can also hide the batch formatter's flattened response. Assert the canonical
 session and binding on the next inherited call as well as on the load itself.
 
+## Model both provider cancellation paths
+
+A cancelled stream can yield `turn.aborted` or reject with an error such as
+`Request aborted`. Exercise both when testing job states. A fixture that only
+yields the terminal event can hide a real provider abort being saved as a
+failure. Verify the final saved state after the rejection has settled.
+
 ## Where the ranking mock's honesty actually lives
 
 Two properties of `tests/mocks/obsidian/core.ts` are load-bearing rather than

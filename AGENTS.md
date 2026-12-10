@@ -420,7 +420,7 @@ liberties never travel into plugin code.
 > when shipped docs name a tool that does not exist.
 
 1. **PromptManager** (`src/agents/promptManager/`) - Custom prompts and LLM integration
-   - `prompt`: execute, create, get, list, update, archive, sub, list-models,
+   - `prompt`: execute, create, get, list, update, archive, sub, sub-status, sub-cancel, list-models,
      generate-image, generate-audio, list-voices, generate-video, check-generated-artifact
    - No delete — the AI gets `archive` (reversible). Media generation is async:
      `generate-*` returns a job, poll `check-generated-artifact <jobId>`.

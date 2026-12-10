@@ -25,6 +25,14 @@ offline and instant, so read it before your first command instead of guessing.
   multiline content to one line to work around quoting.
 - **Task recipes:** `nexus playbook <name>` emits a ready-to-run recipe plus your
   workspaces and preloaded tools in one call (`nexus playbook` lists them).
+- **API subagents:** when the user requests a Nexus API job, load
+  `nexus playbook subagent`. External `prompt sub` requires an explicit direct
+  OpenAI/Anthropic provider and exact model; it uses the vault's configured key.
+  Save its branch ID, use `prompt sub-status` to retrieve the saved result, and
+  `prompt sub-cancel` to stop it, under the same vault/workspace/session.
+  A timeout does not cancel or prove failure to start. Inspect the job state;
+  do not resubmit a running task. Chats remain saved in Nexus. Tool preloads
+  are not permission restrictions, and the tool-call cap is not a dollar cap.
 - Search/list results are **locations, not contents** — follow a hit with
   `content read --path <path> --start-line 1` (read requires a start line).
   `nexus tools` returns schemas, never data.

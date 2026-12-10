@@ -306,6 +306,21 @@ Obsidian must be open with the vault loaded for its server to be reachable.
 
 ---
 
+## API subagents through the connected vault
+
+The same connection can start a saved Nexus API job. Configure a direct OpenAI
+or Anthropic API provider in Nexus, discover `prompt sub`, `prompt sub-status`
+and `prompt sub-cancel` through `toolManager_getTools`, then execute their
+CLI-style commands through `toolManager_useTools`.
+
+External jobs require an explicit provider/model and remain scoped to the
+session and workspace that started them. Nexus saves a parent chat and a
+subagent branch; the model runs inside Nexus rather than inheriting this MCP
+client's shell or other tools. [Subagents and saved API jobs](subagents.md)
+documents the request shapes, result retrieval, cancellation and API billing.
+
+---
+
 ## Troubleshooting
 
 | Issue | Fix |

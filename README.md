@@ -35,6 +35,7 @@ Then choose how you want to use Nexus:
 - Native chat in Obsidian: [Provider setup](guide/provider-setup.md) and [Native chat guide](guide/native-chat.md) for chat, live voice, read-aloud, and built-in audio/video generation
 - External agent over MCP: use **Nexus settings -> Get started -> Connect an external agent** to connect Claude Desktop, Claude Code, Codex or Antigravity in one click, or follow its **Other agents** steps for any other MCP client, then see [MCP setup guide](guide/mcp-setup.md) and [Recommended system prompt](guide/recommended-system-prompt.md)
 - External agent over CLI (no MCP config): install the `nexus` command from **Get started -> Connect an external agent -> Command line** so shell agents (Claude Code, Cursor, Codex) can drive your vault directly — see the [Nexus CLI guide](guide/nexus-cli.md). Installation is user-triggered, writes only outside the vault, and on Windows adds the Nexus directory to the current user's PATH without administrator rights; uninstall removes only entries Nexus recorded as its own.
+- API subagents from an external agent: configure a direct OpenAI or Anthropic API key in Nexus, then start a bounded job through the CLI or MCP. Nexus runs its tool calls and saves a chat you can reopen and continue — see [Subagents and saved API jobs](guide/subagents.md).
 - Optional desktop features: [Semantic search](guide/semantic-search.md), [Adaptive search](guide/adaptive-search.md), and [Apps and integrations](guide/apps.md)
 
 Native chat works on desktop and mobile. MCP clients, local desktop providers, and semantic search are desktop-only.
@@ -72,6 +73,8 @@ Mobile support is new and may have bugs. Please [report issues on GitHub](https:
 
 **AI provider APIs.** Entering or replacing an API key starts an automatic validation request after you stop typing. Opening a provider's settings asks that provider for its current model list, so models it no longer offers can be marked; OpenRouter's list is public and is fetched without your key. Using a provider then sends your prompt — and whatever vault content the agent decides to include — to that provider. Your key is only ever sent to the provider it belongs to.
 
+An API subagent starts only when you or an external agent request one. It sends its task, attached context and tool results to the explicitly selected OpenAI or Anthropic API using the key configured in Nexus. It can continue after the calling CLI disconnects while Obsidian and Nexus remain running; its tool actions can also make the app requests described below. Starting Nexus does not restart interrupted API jobs or launch a model request for them. See [Subagents and saved API jobs](guide/subagents.md) for scope, cancellation and billing.
+
 | | |
 |---|---|
 | Chat and models | `openrouter.ai`, `api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `api.mistral.ai`, `api.groq.com`, `api.deepseek.com`, `api.perplexity.ai`, `router.requesty.ai`, `api.githubcopilot.com` |
@@ -108,6 +111,7 @@ Ollama and LM Studio talk to your own machine and leave it entirely.
 |---|---|
 | Connect Claude Desktop, Codex CLI, Antigravity, Cursor, Cline, or another MCP client | [MCP setup](guide/mcp-setup.md) |
 | Drive your vault from the shell with Claude Code, Cursor, or Codex — no MCP config | [Nexus CLI](guide/nexus-cli.md) |
+| Run an OpenAI or Anthropic API subagent from another agent, then reopen its saved Nexus chat | [Subagents and saved API jobs](guide/subagents.md) |
 | Configure built-in chat providers inside Obsidian | [Provider setup](guide/provider-setup.md) |
 | Use live voice, read notes aloud, or save spoken audio back into your notes | [Native chat](guide/native-chat.md) |
 | Generate or edit images, split raster layers, or save audio and video directly into your vault | [Native chat](guide/native-chat.md) |
@@ -152,6 +156,7 @@ When a config file needs to be edited, show the exact snippet with my vault path
 - [Semantic search](guide/semantic-search.md)
 - [Adaptive search](guide/adaptive-search.md)
 - [Native chat](guide/native-chat.md)
+- [Subagents and saved API jobs](guide/subagents.md)
 - [Inline editing](guide/inline-editing.md)
 - [Apps](guide/apps.md)
 - [Workflow examples](guide/workflow-examples.md)

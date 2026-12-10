@@ -81,3 +81,12 @@ catalog is always live:
   full argument schema.
 - **From the shell:** `nexus tools`, `nexus tools storage`, `nexus tools "storage list"`
   (see [nexus-cli.md](nexus-cli.md)).
+
+## API subagent jobs
+
+External agents use this same discovery/execution contract for `prompt sub`,
+`prompt sub-status` and `prompt sub-cancel`; no third MCP entry point is needed.
+Provide an explicit direct OpenAI or Anthropic model when starting a job, and
+keep the same top-level session/workspace when checking or cancelling it.
+The returned branch and parent conversation IDs refer to saved Nexus chats.
+See [Subagents and saved API jobs](subagents.md) for the full flow and limits.

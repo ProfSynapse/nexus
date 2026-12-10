@@ -254,6 +254,9 @@ GOTCHAS
     keeps it.
   • Media generation is async — \`prompt generate-image\` / \`generate-audio\` /
     \`generate-video\` return a job; poll \`prompt check-generated-artifact "<job-id>"\`.
+  • API subagents: \`nexus playbook subagent\` covers explicit OpenAI/Anthropic
+    jobs with saved chats. Keep the returned branch ID and original scope for
+    \`prompt sub-status\` / \`prompt sub-cancel\`; a CLI timeout does not stop a job.
   • States: the AI gets archive (reversible), not delete.
   • A \`.base\` is a saved query, not a note: \`base read\`/\`base write\`/\`base update\`
     handle the file (write creates, update modifies, both validate and reject with the

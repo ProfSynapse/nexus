@@ -802,15 +802,15 @@ Watch: `src/settings/tabs/AppsTab.ts`, `src/services/apps/*`, `src/agents/apps/*
 
 ## voice-media — Voice and generated media
 
-Status: **planned**. Capture backlog; no authenticated run or finished GIF/video claimed.
+Status: **planned**. Capture backlog for live voice and generated media; no authenticated voice run or finished public demo claimed. The 5.23.0 OpenAI Realtime model/transcription migration needs a fresh real-session capture.
 
 Source: https://www.synapticlabs.ai/learn/your-ai-second-brain
 
 Placements: none in scanned repository files.
 
-Refresh recipe: In sanitized vault, run Anthropic chat with a referenced meeting note; expand tool activity and open the actual output note. Capture the action and verified result; retain raw master and produce a brief GIF plus MP4 when useful.
+Refresh recipe: In a fresh sanitized practice vault, open a fictional meeting note and the live-voice settings, showing an available supported Realtime model and the rounded live-voice control. Start a genuine short voice session, show the actual returned transcript and a verified tool action if the selected mode supports it, then end the session. Record the actual provider/model and plugin/Obsidian versions; do not claim the model picker alone proves audio execution. Keep API keys, microphone device identity, account details and private vault content out of the frame. Generated-media coverage is a separate real generation with its saved output and provider/model disclosed.
 
-Watch: `src/ui/chat/*`, `src/components/ChatView.ts`, `src/services/chat/*`, `styles.css`
+Watch: `src/ui/chat/controllers/ChatLiveVoiceController.ts`, `src/ui/chat/controllers/ChatVoiceInputController.ts`, `src/components/shared/chatSettings/VoiceSettings.ts`, `src/services/realtimeVoice/*`, `src/services/llm/types/RealtimeVoiceTypes.ts`, `src/services/readAloud/*`, `src/services/llm/TranscriptionService.ts`, `styles.css`
 
 ## remote-agents — Remote agent setup and delegation
 
@@ -1101,7 +1101,7 @@ Source: media/chat-workflow-evidence.json
 Placements:
 
 - `README.md:24`
-- `guide/native-chat.md:35`
+- `guide/native-chat.md:38`
 - `guide/visual-tour.md:13`
 
 Refresh recipe: Capture genuine chat in a fictional vault. Establish source meeting briefly; type/send request and pull back immediately. Ask Nexus to open the saved plan, open the project board, and mark one fictional task done. Record actual tool-driven screen/card changes rather than manual navigation. Cut long waits and label sped-up typing. Independently diff all task fields, allow only intended status/completion changes, preserve timestamps/raw source, remove temporary credentials, and inspect the full encoded cut before swapping docs.
@@ -1158,7 +1158,7 @@ Source: media/chat-workflow-evidence.json
 
 Placements:
 
-- `guide/native-chat.md:32`
+- `guide/native-chat.md:35`
 - `guide/visual-tour.md:33`
 
 Refresh recipe: Capture genuine chat in a fictional vault. Establish source meeting briefly; type/send request and pull back immediately. Ask Nexus to open the saved plan, open the project board, and mark one fictional task done. Record actual tool-driven screen/card changes rather than manual navigation. Cut long waits and label sped-up typing. Independently diff all task fields, allow only intended status/completion changes, preserve timestamps/raw source, remove temporary credentials, and inspect the full encoded cut before swapping docs.
@@ -1229,6 +1229,18 @@ Refresh recipe: In a sanitized practice vault, show configured image/video choic
 
 Watch: `src/services/llm/adapters/openrouter/OpenRouterImageModels.ts`, `src/services/llm/types/VideoTypes.ts`, `src/services/video/adapters/OpenRouterVideoAdapter.ts`, `guide/provider-setup.md`
 
+## api-subagent-saved-chat — CLI-started API subagent saved as a continuable Nexus chat
+
+Status: **planned**. Coverage gap for external OpenAI/Anthropic API subagents, saved parent and branch chats, status/cancellation and rounded header controls introduced in 5.23.0. Live functionality was verified with synthetic notes; no public sanitized capture is claimed yet.
+
+Source: https://github.com/ProfSynapse/nexus/pull/461
+
+Placements: none in scanned repository files.
+
+Refresh recipe: In a fresh sanitized practice vault, create one fictional Atlas note, start a bounded API subagent from the Nexus CLI with an explicit provider/model and stable workspace/session, and retrieve its completed status without resubmitting. Open the saved parent and branch conversation in Nexus, send a follow-up, reload, and verify both original result and follow-up persist. Capture the real transcript with the rounded conversation, live-voice and settings controls visible, alongside the source note. Keep provider keys, account identity, private vault names and raw terminal environment out of the frame; record actual plugin/Obsidian versions and provider/model. A separate short loop can show start → status → open chat; clearly distinguish tool-call limits from dollar limits and schema hints from permissions.
+
+Watch: `src/agents/promptManager/tools/subagent.ts`, `src/agents/promptManager/tools/subagentJob.ts`, `src/services/chat/ExternalSubagentService.ts`, `src/services/chat/SubagentExecutor.ts`, `src/ui/chat/builders/ChatLayoutBuilder.ts`, `src/core/services/ServiceRegistrar.ts`, `styles.css`
+
 ## Other discovered media references
 
 These are indexed even without a catalog entry. Register product screenshots and demos; badges and mockup/example references can remain here.
@@ -1240,7 +1252,7 @@ These are indexed even without a catalog entry. Register product screenshots and
 - `https://img.shields.io/github/v/release/ProfSynapse/claudesidian-mcp?label=release` — `README.md:5`
 - `https://mcptoplist.com/badge/glama%2FProfSynapse%2Fnexus.svg` — `README.md:1`
 - `https://picoshare-production-7223.up.railway.app/-vXLL7jFB53/nexus%20obsidian.png` — `README.md:3`
-- `skill/playbooks/Assets/logo.png` — `skill/playbooks/prompt.md:99`
+- `skill/playbooks/Assets/logo.png` — `skill/playbooks/prompt.md:104`
 - `src/agents/ingestManager/img-0.jpeg` — `src/agents/ingestManager/types.ts:101`, `src/agents/ingestManager/types.ts:97`
 - `src/agents/ingestManager/refId` — `src/agents/ingestManager/types.ts:98`
 - `src/agents/ingestManager/tools/services/id` — `src/agents/ingestManager/tools/services/OcrService.ts:198`
@@ -1248,4 +1260,4 @@ These are indexed even without a catalog entry. Register product screenshots and
 - `src/agents/ingestManager/tools/services/img-N` — `src/agents/ingestManager/tools/services/OcrService.ts:281`
 - `src/agents/ingestManager/tools/services/refId` — `src/agents/ingestManager/tools/services/IngestionPipelineService.ts:282`
 - `src/agents/ingestManager/tools/services/target` — `src/agents/ingestManager/tools/services/OcrService.ts:168`, `src/agents/ingestManager/tools/services/OcrService.ts:324`
-- `src/utils/Assets/logo.png` — `src/utils/cliAssets.ts:1488`
+- `src/utils/Assets/logo.png` — `src/utils/cliAssets.ts:1526`

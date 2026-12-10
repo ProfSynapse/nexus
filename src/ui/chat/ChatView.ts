@@ -194,6 +194,7 @@ export class ChatView extends ItemView {
       getSubagentController: () => this.subagentController,
       getSubagentContextProvider: () => this.subagentIntegration.createContextProvider(),
       getBranchHeaderContainer: () => this.layoutElements.branchHeaderContainer,
+      onConversationNavigated: (conversation) => this.sessionCoordinator.handleConversationSelected(conversation, { preserveActiveWork: true }),
     });
   }
 

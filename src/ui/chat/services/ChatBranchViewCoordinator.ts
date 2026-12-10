@@ -59,6 +59,7 @@ interface ChatBranchViewCoordinatorDependencies {
   getSubagentController: () => SubagentControllerLike | null;
   getBranchHeaderContainer: () => HTMLElement | null;
   getSubagentContextProvider: () => SubagentContextProvider;
+  onConversationNavigated?: (conversation: ConversationData) => Promise<void>;
   requestAnimationFrame?: (callback: FrameRequestCallback) => number;
   branchHeaderFactory?: (
     container: HTMLElement,
@@ -96,6 +97,13 @@ export class ChatBranchViewCoordinator {
     const currentConversation = conversationManager?.getCurrentConversation();
 
     if (!currentConversation || !branchManager || !messageDisplay) {
+      return;
+    }
+
+    const selectedBranch = currentConversation.messages
+      .find(message => message.id === messageId)?.branches?.[alternativeIndex - 1];
+    if (selectedBranch?.type === 'subagent') {
+      await this.navigateToBranch(selectedBranch.id);
       return;
     }
 
@@ -149,6 +157,11 @@ export class ChatBranchViewCoordinator {
 
       const branchType = branchConversation.metadata?.branchType || 'human';
       const parentMessageId = branchConversation.metadata?.parentMessageId || '';
+      const subagentMetadata = branchConversation.metadata?.subagent;
+      const managedExternally = currentConversation.messages.some(message => message.metadata?.type === 'external_subagent_request')
+        || (typeof subagentMetadata === 'object' && subagentMetadata !== null
+          && 'externalStatus' in subagentMetadata && typeof subagentMetadata.externalStatus === 'string')
+        || (this.currentBranchContext?.branchId === branchId && this.currentBranchContext.managedExternally === true);
 
       this.currentBranchContext = {
         conversationId: branchConversation.metadata?.parentConversationId || currentConversation.id,
@@ -156,10 +169,12 @@ export class ChatBranchViewCoordinator {
         parentMessageId,
         branchType: branchType as 'human' | 'subagent',
         metadata: branchConversation.metadata?.subagent || { description: branchConversation.title },
+        managedExternally,
       };
 
       subagentController?.setCurrentBranchContext(this.currentBranchContext);
       conversationManager.setCurrentConversation(branchConversation);
+      await this.deps.onConversationNavigated?.(branchConversation);
 
       if (isStreaming && inMemoryMessages) {
         const streamingView: ConversationData = {
@@ -204,6 +219,7 @@ export class ChatBranchViewCoordinator {
       const parentConversation = await this.deps.getConversation(parentId);
       if (parentConversation) {
         conversationManager.setCurrentConversation(parentConversation);
+        await this.deps.onConversationNavigated?.(parentConversation);
         messageDisplay.setConversation(parentConversation);
         const raf = this.deps.requestAnimationFrame ?? requestAnimationFrame;
         raf(() => {

@@ -141,6 +141,11 @@ for step 6, switch back for the test command. Keep the production build on the
 workflow's pinned version; a test-runtime mismatch is not a plugin failure.
 The testing skill's [lane guide](../../nexus-testing/references/lanes.md) documents the runtime probes.
 
+For features that promise saved, continuable content, also reopen it through
+the normal user navigation and verify the continuation controls and restored
+model selection. Opening a conversation directly through an internal service
+proves storage, but can conceal a missing path in the UI.
+
 Then verify the built artifact **in a running Obsidian**, which no Jest lane can
 do — every lane resolves `obsidian` to a hand-written mock, so a green suite says
 nothing about whether the plugin still loads in the app:

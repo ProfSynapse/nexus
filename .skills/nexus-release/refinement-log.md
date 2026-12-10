@@ -163,3 +163,5 @@ mirrored with the repository sync command.
 - 2026-12-07 — Retirement/read-aloud release validation used the existing locked pnpm, schema, structural, full-test and Electron verification guidance. No procedural change needed.
 
 - 2026-12-08 | The pinned release-build Node passed production compilation, but running the full Jest suite on it failed browser WebSocket and built-in SQLite fixtures. The testing skill already documented this distinction; added it directly to cut-release step 8 so following the build runtime into tests does not repeat the failure. Owner chose patch 5.22.6; locked pnpm setup and real candidate verification followed the existing protocol. Files: protocols/cut-release.md, this log.
+
+- 2026-12-10 | Preparing 5.23.0 exposed saved API chats that were accessible through internal services but lacked a usable branch-opening path in normal chat history. Added an explicit release check for reopening saved content through user navigation, its continuation controls and restored model selection. Files: protocols/cut-release.md, this log.

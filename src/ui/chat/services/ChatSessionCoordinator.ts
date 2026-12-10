@@ -179,7 +179,10 @@ export class ChatSessionCoordinator {
     }
   }
 
-  async handleConversationSelected(conversation: ConversationData): Promise<void> {
+  async handleConversationSelected(
+    conversation: ConversationData,
+    options?: { preserveActiveWork?: boolean }
+  ): Promise<void> {
     const messageManager = this.deps.getMessageManager();
     const modelAgentManager = this.deps.getModelAgentManager();
     const messageDisplay = this.deps.getMessageDisplay();
@@ -189,12 +192,15 @@ export class ChatSessionCoordinator {
       return;
     }
 
-    if (messageManager.getIsLoading()) {
+    if (!options?.preserveActiveWork && messageManager.getIsLoading()) {
       void messageManager.interruptCurrentGeneration();
       this.deps.onClearStreamingState();
     }
 
-    this.deps.onClearAgentStatus();
+    // Branch navigation shares the active subagent runtime with its parent.
+    if (!options?.preserveActiveWork) {
+      this.deps.onClearAgentStatus();
+    }
     modelAgentManager.setCurrentConversationId(conversation.id);
 
     await modelAgentManager.initializeFromConversation(conversation.id);

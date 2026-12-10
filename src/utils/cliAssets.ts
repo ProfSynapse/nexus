@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "2a773e7686bafa30";
+export const NEXUS_CLI_ASSETS_HASH = "ede44f6579e76b03";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -892,6 +892,9 @@ GOTCHAS
     keeps it.
   \\u2022 Media generation is async \\u2014 \\\`prompt generate-image\\\` / \\\`generate-audio\\\` /
     \\\`generate-video\\\` return a job; poll \\\`prompt check-generated-artifact "<job-id>"\\\`.
+  \\u2022 API subagents: \\\`nexus playbook subagent\\\` covers explicit OpenAI/Anthropic
+    jobs with saved chats. Keep the returned branch ID and original scope for
+    \\\`prompt sub-status\\\` / \\\`prompt sub-cancel\\\`; a CLI timeout does not stop a job.
   \\u2022 States: the AI gets archive (reversible), not delete.
   \\u2022 A \\\`.base\\\` is a saved query, not a note: \\\`base read\\\`/\\\`base write\\\`/\\\`base update\\\`
     handle the file (write creates, update modifies, both validate and reject with the
@@ -1148,7 +1151,7 @@ instead of guessing.
 For a common task, **\`nexus playbook <name>\`** gives you a ready-to-run recipe
 *plus* your workspaces and the exact tools it needs, in one call. Run
 \`nexus playbook\` to see what's available (typically: \`vault-work\`, \`organize\`,
-\`tasks\`, \`prompt\`).
+\`tasks\`, \`prompt\`, \`subagent\`).
 
 ## The mindset (this is what \`--help\` can't teach you)
 
@@ -1172,6 +1175,28 @@ For a common task, **\`nexus playbook <name>\`** gives you a ready-to-run recipe
 - **Nothing is destroyed.** The AI gets archive (reversible), not delete.
 - **Windows:** \`nexus vaults\` discovers local named pipes. If policy blocks
   enumeration, pass \`--vault <name>\` or set \`NEXUS_VAULT\`.
+
+## Delegate a bounded API task
+
+When the user asks for an autonomous Nexus API job, load \`nexus playbook subagent\`.
+External \`prompt sub\` calls require an explicit direct \`openai\` or \`anthropic\`
+provider and exact model from \`prompt list-models\`. Nexus uses its configured
+provider key; do not retrieve or print it. API access does not establish a
+promotional-credit balance or spending allowance.
+
+Save the returned branch ID. Check it with \`prompt sub-status\` and stop
+unneeded work with \`prompt sub-cancel\`, using the same vault, workspace and
+session as the start call. Status retrieval can succeed while the job itself
+is \`failed\`, \`cancelled\`, \`max_iterations\` or \`interrupted\`; inspect its state.
+Do not resubmit after a CLI timeout: the job may still be running. Completion
+is saved in a parent chat and branch in Nexus, which the user can open and
+continue. Plugin shutdown interrupts active jobs without restarting them.
+
+\`--toolset\` preloads signatures; it is not a permission allowlist. Set allowed
+effects and source notes in the brief. \`--max-iterations\` caps model-requested
+tool calls (1–50), not dollars; a single call can itself do substantial work.
+External runs do not support \`--target\` or \`--continue-branch-id\`. Native-chat
+subagents and connected remote agents use their own existing chat workflow.
 
 ## The shape
 
@@ -1253,6 +1278,14 @@ offline and instant, so read it before your first command instead of guessing.
   multiline content to one line to work around quoting.
 - **Task recipes:** \`nexus playbook <name>\` emits a ready-to-run recipe plus your
   workspaces and preloaded tools in one call (\`nexus playbook\` lists them).
+- **API subagents:** when the user requests a Nexus API job, load
+  \`nexus playbook subagent\`. External \`prompt sub\` requires an explicit direct
+  OpenAI/Anthropic provider and exact model; it uses the vault's configured key.
+  Save its branch ID, use \`prompt sub-status\` to retrieve the saved result, and
+  \`prompt sub-cancel\` to stop it, under the same vault/workspace/session.
+  A timeout does not cancel or prove failure to start. Inspect the job state;
+  do not resubmit a running task. Chats remain saved in Nexus. Tool preloads
+  are not permission restrictions, and the tool-call cap is not a dollar cap.
 - Search/list results are **locations, not contents** — follow a hit with
   \`content read --path <path> --start-line 1\` (read requires a start line).
   \`nexus tools\` returns schemas, never data.
@@ -1401,6 +1434,11 @@ driving the prompt **inline** (one you write) or from a **saved prompt** in the
 vault's prompt library, with **notes attached as context**, and optionally
 **writing the result straight back** into a note.
 
+For a tool-using autonomous task with a saved Nexus chat, use
+\`nexus playbook subagent\` instead. \`prompt execute\` returns prompt results; it
+does not create the same persistent subagent job. Check each item in \`results\`:
+the batch's overall success can coexist with a failed individual request.
+
 ## The \`prompt execute\` shape
 
 \`prompt execute\` takes **\`--prompts\`, a JSON array** of one or more request
@@ -1505,6 +1543,89 @@ nexus use \\
   \`prompt check-generated-artifact\`, don't expect the bytes inline.
 - **\`action\` overwrites** — \`replace\` needs anchor text (\`start\`/\`end\`); \`create\`
   refuses to clobber; append/prepend are safe additive writes.
+`,
+    "subagent.md": `---
+name: subagent
+intent: Start an explicitly selected API subagent, retrieve its saved result, or cancel its work
+tools: [prompt sub, prompt sub-status, prompt sub-cancel, prompt list-models, memory list-workspaces]
+---
+
+# Playbook: subagent
+
+Use for a user-authorized autonomous task that needs Nexus tools. A configured
+direct OpenAI or Anthropic provider runs it, and Nexus saves a parent chat plus
+the subagent conversation. The host agent can keep working while it runs.
+
+## Prepare the task
+
+Choose the vault and an existing workspace. Name a session and bind its
+workspace on the first \`use\`; keep that scope for start, status and cancel.
+If other work switches the CLI's remembered context, pass your original
+\`--session\` and \`--workspace\` explicitly when returning to the job.
+
+List current models with \`prompt list-models\` under that context. Choose an
+exact model ID and direct \`openai\` or \`anthropic\` provider. Do not silently
+substitute another provider/model, or retrieve the configured API key. Ordinary
+API billing applies; keys alone do not prove any promotional credits remain.
+
+Write a brief to a local UTF-8 file. Include the result expected, authorized
+source paths and effects, and a stopping condition. Read-only instructions are
+task constraints, not a permission sandbox. \`--toolset\` only preloads schemas.
+
+## Start once, then retain the IDs
+
+Replace the example vault, workspace and model with current values:
+
+\`\`\`bash
+nexus use --vault practice --session api-task --workspace research \\
+  --memory "Starting the authorized note analysis." --goal "Complete the supplied bounded task" \\
+  -- prompt sub --task-file ./task.txt \\
+  --provider openai --model gpt-6.1-sol --max-iterations 5
+\`\`\`
+
+\`--task-file\` is the CLI's normal file transport for the \`task\` value; the
+file stays local to the caller until its text is sent to Nexus. Optional
+\`--context-files\` are vault-relative note paths that Nexus reads as context.
+
+Save \`branchId\`, \`conversationId\` and \`parentConversationId\`. The branch is
+the subagent conversation; \`conversationId\` equals \`branchId\`. The parent is
+listed in Nexus history as \`External task:\` and keeps the final reply.
+
+The start result is acceptance, not completion. A disconnected CLI leaves the
+job running in the open vault. Do not resubmit after a timeout or while it runs.
+
+## Read or cancel the same job
+
+\`\`\`bash
+nexus use --vault practice --session api-task --workspace research \\
+  --memory "The job has started; retaining its branch ID." --goal "Read its saved state and result" \\
+  -- prompt sub-status --branch-id '<returned-branch-id>'
+
+nexus use --vault practice --session api-task --workspace research \\
+  --memory "This job is no longer needed." --goal "Stop the task-owned API job" \\
+  -- prompt sub-cancel --branch-id '<returned-branch-id>'
+\`\`\`
+
+The outer \`success\` says whether status retrieval or cancellation succeeded.
+Read the job's \`status\`, \`result\` and \`error\`:
+
+- \`running\`: wait briefly before checking again; do not busy-poll or restart it.
+- \`complete\`: the final result and transcript are saved.
+- \`max_iterations\`: work stopped at its tool-call cap; partial output is saved.
+- \`cancelled\`: the caller stopped it; completed API usage remains billable.
+- \`failed\`: inspect the saved error before deciding on a new request.
+- \`interrupted\`: execution ended during plugin shutdown or restart; saved
+  progress is retained and no automatic rerun occurs.
+
+Open the \`External task:\` parent in Nexus history, then use the task message's
+branch arrow to open the saved subagent chat and continue the conversation.
+External runs do not support \`--continue-branch-id\` or remote
+\`--target\`. They cannot spawn or manage other subagents.
+
+\`--max-iterations\` limits individual model-requested tool calls from 1 to 50
+(default 10). It does not limit dollars, output tokens, or the work an inner
+tool command can perform. Ask the user before materially expanding an
+authorized task or its spending scope.
 `,
     "tasks.md": `---
 name: tasks

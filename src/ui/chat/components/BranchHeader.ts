@@ -22,6 +22,8 @@ export interface BranchViewContext {
   parentMessageId: string;
   branchType: 'human' | 'subagent';
   metadata?: SubagentBranchMetadata | HumanBranchMetadata;
+  /** External API jobs use CLI controls rather than this view's executor. */
+  managedExternally?: boolean;
 }
 
 export interface BranchHeaderCallbacks {
@@ -140,7 +142,7 @@ export class BranchHeader {
       createStateIcon(metadata.state, iconEl);
 
       // Action buttons for running/paused agents
-      if (metadata.state === 'running' && this.callbacks.onCancel && metadata.subagentId) {
+      if (!this.context.managedExternally && metadata.state === 'running' && this.callbacks.onCancel && metadata.subagentId) {
         const cancelBtn = header.createEl('button', {
           cls: 'nexus-branch-action-btn nexus-branch-cancel-btn clickable-icon',
           text: 'Cancel',
@@ -153,7 +155,7 @@ export class BranchHeader {
         });
       }
 
-      if (metadata.state === 'max_iterations' && this.callbacks.onContinue) {
+      if (!this.context.managedExternally && metadata.state === 'max_iterations' && this.callbacks.onContinue) {
         const continueBtn = header.createEl('button', {
           cls: 'nexus-branch-action-btn nexus-branch-continue-btn mod-cta',
           text: 'Continue',

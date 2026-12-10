@@ -25,7 +25,7 @@ instead of guessing.
 For a common task, **`nexus playbook <name>`** gives you a ready-to-run recipe
 *plus* your workspaces and the exact tools it needs, in one call. Run
 `nexus playbook` to see what's available (typically: `vault-work`, `organize`,
-`tasks`, `prompt`).
+`tasks`, `prompt`, `subagent`).
 
 ## The mindset (this is what `--help` can't teach you)
 
@@ -49,6 +49,28 @@ For a common task, **`nexus playbook <name>`** gives you a ready-to-run recipe
 - **Nothing is destroyed.** The AI gets archive (reversible), not delete.
 - **Windows:** `nexus vaults` discovers local named pipes. If policy blocks
   enumeration, pass `--vault <name>` or set `NEXUS_VAULT`.
+
+## Delegate a bounded API task
+
+When the user asks for an autonomous Nexus API job, load `nexus playbook subagent`.
+External `prompt sub` calls require an explicit direct `openai` or `anthropic`
+provider and exact model from `prompt list-models`. Nexus uses its configured
+provider key; do not retrieve or print it. API access does not establish a
+promotional-credit balance or spending allowance.
+
+Save the returned branch ID. Check it with `prompt sub-status` and stop
+unneeded work with `prompt sub-cancel`, using the same vault, workspace and
+session as the start call. Status retrieval can succeed while the job itself
+is `failed`, `cancelled`, `max_iterations` or `interrupted`; inspect its state.
+Do not resubmit after a CLI timeout: the job may still be running. Completion
+is saved in a parent chat and branch in Nexus, which the user can open and
+continue. Plugin shutdown interrupts active jobs without restarting them.
+
+`--toolset` preloads signatures; it is not a permission allowlist. Set allowed
+effects and source notes in the brief. `--max-iterations` caps model-requested
+tool calls (1–50), not dollars; a single call can itself do substantial work.
+External runs do not support `--target` or `--continue-branch-id`. Native-chat
+subagents and connected remote agents use their own existing chat workflow.
 
 ## The shape
 

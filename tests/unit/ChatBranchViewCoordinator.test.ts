@@ -2,6 +2,7 @@ import { Component } from 'obsidian';
 import { ChatBranchViewCoordinator } from '../../src/ui/chat/services/ChatBranchViewCoordinator';
 import type { ConversationData, ConversationMessage } from '../../src/types/chat/ChatTypes';
 import type { SubagentContextProvider } from '../../src/ui/chat/controllers/SubagentController';
+import { createBranch } from '../fixtures/chatBugs';
 
 function createConversationMessage(id: string, role: ConversationMessage['role'], content: string): ConversationMessage {
   return {
@@ -84,6 +85,7 @@ function createHarness() {
     cleanup: jest.fn(),
   };
   const branchHeaderFactory = jest.fn(() => branchHeader);
+  const onConversationNavigated = jest.fn(async (_conversation: ConversationData) => undefined);
 
   const contextProvider: SubagentContextProvider = {
     getCurrentConversation: () => currentConversation,
@@ -114,6 +116,7 @@ function createHarness() {
     getSubagentContextProvider: () => contextProvider,
     getBranchHeaderContainer: () => ({}) as HTMLElement,
     branchHeaderFactory,
+    onConversationNavigated,
   });
 
   return {
@@ -126,6 +129,7 @@ function createHarness() {
     subagentController,
     branchHeader,
     branchHeaderFactory,
+    onConversationNavigated,
   };
 }
 
@@ -144,6 +148,7 @@ describe('ChatBranchViewCoordinator', () => {
 
       expect(harness.conversationManager.setCurrentConversation).toHaveBeenCalledWith(harness.branchConversation);
       expect(harness.messageDisplay.setConversation).toHaveBeenCalledWith(harness.branchConversation);
+      expect(harness.onConversationNavigated).toHaveBeenCalledWith(harness.branchConversation);
       expect(harness.subagentController.setCurrentBranchContext).toHaveBeenCalledWith(
         expect.objectContaining({
           branchId: 'branch-1',
@@ -161,6 +166,7 @@ describe('ChatBranchViewCoordinator', () => {
       expect(harness.branchHeader.hide).toHaveBeenCalledTimes(1);
       expect(harness.conversationManager.setCurrentConversation).toHaveBeenLastCalledWith(harness.parentConversation);
       expect(harness.messageDisplay.setConversation).toHaveBeenLastCalledWith(harness.parentConversation);
+      expect(harness.onConversationNavigated).toHaveBeenLastCalledWith(harness.parentConversation);
       expect(harness.messageDisplay.setScrollPosition).toHaveBeenCalledWith(42);
       expect(harness.subagentController.setCurrentBranchContext).toHaveBeenLastCalledWith(null);
       expect(harness.coordinator.isViewingBranch()).toBe(false);
@@ -199,5 +205,28 @@ describe('ChatBranchViewCoordinator', () => {
     );
     expect(harness.messageDisplay.updateMessage).toHaveBeenCalledTimes(1);
     expect(harness.messageDisplay.setConversation).not.toHaveBeenCalled();
+  });
+
+  it('opens a saved subagent conversation from its parent user task chevron', async () => {
+    const harness = createHarness();
+    harness.parentConversation.messages[0].role = 'user';
+    harness.parentConversation.messages[0].branches = [createBranch({ id: 'branch-1', type: 'subagent' })];
+
+    await harness.coordinator.handleBranchSwitchedByIndex('msg-1', 1);
+
+    expect(harness.branchManager.switchToBranchByIndex).not.toHaveBeenCalled();
+    expect(harness.conversationManager.getCurrentConversation()).toBe(harness.branchConversation);
+    expect(harness.messageDisplay.setConversation).toHaveBeenCalledWith(harness.branchConversation);
+    expect(harness.onConversationNavigated).toHaveBeenCalledWith(harness.branchConversation);
+    expect(harness.branchHeader.show).toHaveBeenCalledWith(expect.objectContaining({ branchId: 'branch-1' }));
+  });
+
+  it('marks branches from external API task parents as externally managed', async () => {
+    const harness = createHarness();
+    harness.parentConversation.messages[0].metadata = { type: 'external_subagent_request' };
+
+    await harness.coordinator.navigateToBranch('branch-1');
+
+    expect(harness.branchHeader.show).toHaveBeenCalledWith(expect.objectContaining({ managedExternally: true }));
   });
 });

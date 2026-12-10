@@ -12,6 +12,9 @@ Nexus includes a full chat interface inside Obsidian — no need to switch to an
 
 For voice and generated-media defaults, also review **Settings &rarr; Nexus &rarr; Defaults**.
 
+The conversation-list, live-voice and chat-settings controls share the rounded
+shape of the dictate/send button, with larger touch targets on mobile.
+
 ---
 
 ## Suggesters
@@ -112,12 +115,16 @@ Live voice comes in two shapes, and the model you pick decides which one you get
 
 | Shape | Models | How it works |
 |-------|--------|--------------|
-| **Native agent** | OpenAI GPT Realtime (WebRTC), Gemini 3.8 Live, Gemini 3.8 Live Extended Thinking, Gemini 3.1 Flash Live (WebSocket) | The voice provider owns the whole conversation — it listens, thinks, and speaks |
+| **Native agent** | OpenAI GPT Realtime 2.1 / 2.1 mini (WebRTC), Gemini 3.8 Live, Gemini 3.8 Live Extended Thinking, Gemini 3.1 Flash Live (WebSocket) | The voice provider owns the whole conversation — it listens, thinks, and speaks |
 | **Composed pipeline** | OpenAI GPT Live Transcribe, AssemblyAI Universal 3.5 Pro / 3.6 Pro / 3.6 Realtime | The provider only transcribes. Your reply comes from your normal Nexus chat model and tools, then the configured speech model speaks it |
 
 Composed pipelines are the option to pick when you want live voice to use your actual chat model rather than whatever the voice provider hosts. For those models the voice dropdown reads *"Uses speech default"* and is disabled, since the voice comes from your speech model. Talking over a reply interrupts it — the answer you spoke over is discarded rather than spoken.
 
 If a selected provider is not enabled and configured, Nexus shows an availability error instead of starting the session.
+
+Saved OpenAI Realtime selections from older model families resolve to GPT
+Realtime 2.1 or 2.1 mini, including the older dated and preview IDs Nexus
+recognizes. You can review or change the current selection in Live voice defaults.
 
 ---
 
@@ -217,14 +224,20 @@ Each chat saves its committed context budget. Changing Defaults does not alter c
 
 ## Subagents
 
-The chat can spawn subagent conversations — branched LLM calls that handle tool continuations autonomously, then report results back to the main thread.
+The chat can spawn subagent conversations — branched LLM calls that handle tool continuations autonomously, then report results back to the main thread. Their transcripts are saved as part of your Nexus conversation history.
 
 Subagents and `executePrompt` runs use the model, thinking, **Creativity** and **Context window** in the **Subagents** section: set them in **Settings &rarr; Nexus &rarr; Defaults**, or for one conversation in chat settings. Without a subagent model, they use the chat model when it is a cloud model, or the first cloud provider with a default model when the chat model is local. The context window also limits how much workspace data and context files a subagent receives; items that do not fit are left out and listed in its prompt.
+
+An **external CLI or MCP agent** can also start a saved API job with `prompt sub`.
+That route requires an explicit direct OpenAI or Anthropic provider/model instead
+of inheriting whichever chat is open. It runs without an open chat tab and offers
+separate status and cancellation commands. See [Subagents and saved API jobs](subagents.md)
+for the complete start/check/cancel flow, saved chats, tool-call limits and API billing.
 
 ### Remote Agents
 
 A subagent can also be a **remote agent**: a Hermes or OpenClaw agent running on your own server, with its own tools and environment. Add one in **Settings -> Nexus -> Remote agents** with **Add remote agent**, then pick the **Agent type**, give it a **Name**, enter the **Server URL** (Hermes, including `/v1`) or **Gateway URL** (OpenClaw, `wss://` or `ws://` for localhost), add an **API key** if the server needs one, and click **Test connection**. An optional **Description** helps the model decide when to use it.
 
-Connected, available agents are listed in the chat system prompt, and the model delegates with `prompt sub --target <agent id>`. Leaving out `--target` runs a normal local subagent. You can keep chatting while the remote agent works; its final answer is delivered into the chat that started it. Check on or stop a running job from the agents status menu.
+Connected, available agents are listed in the native chat system prompt, and the model delegates with `prompt sub --target <agent id>`. Leaving out `--target` in native chat runs a normal local subagent. You can keep chatting while the remote agent works; its final answer is delivered into the chat that started it. Check on or stop a running job from the agents status menu. The external API route described above does not accept remote targets.
 
 A remote agent does not get access to your vault or Nexus tools. It receives only the task and the context the model includes with it, so that context has to be self-contained. Jobs are saved before they are sent and are recovered after a plugin reload; if you change an agent's address or key while a job is running, the job asks for attention instead of moving to the new server.

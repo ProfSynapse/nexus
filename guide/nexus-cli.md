@@ -173,6 +173,25 @@ up to **10 minutes**. Set `NEXUS_CLI_TOOL_TIMEOUT_MS` to change that budget for
 a shell/session. The plugin keeps running a call the CLI has given up on, so a
 timed-out image or file write can still land in the vault afterwards.
 
+## API subagents and saved chats
+
+From Nexus 5.23.0, a CLI caller can start an autonomous job using the vault's
+configured direct OpenAI or Anthropic API provider. `prompt sub` requires an
+explicit `--provider` and exact `--model`; it returns a branch ID immediately.
+Keep the originating session and workspace to retrieve the result with
+`prompt sub-status` or stop the job with `prompt sub-cancel`.
+
+The job runs in Nexus, not in the calling coding agent's shell. Its task and
+result are saved in an `External task: …` chat, with a saved subagent branch,
+so you can reopen the conversation in Obsidian and send follow-ups. A chat tab
+does not need to be open while it runs. Closing the CLI does not cancel it;
+plugin shutdown interrupts it rather than restarting it automatically.
+
+See [Subagents and saved API jobs](subagents.md) for complete CLI/MCP examples,
+status meanings, cancellation, context files, and the distinction between tool
+preloading, a tool-call allowance, and API billing. Use `prompt execute` for a
+one-shot response or a prompt chain that does not need an autonomous tool loop.
+
 ## Platform notes
 
 | Platform | Transport | Install |

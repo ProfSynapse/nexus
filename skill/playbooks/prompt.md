@@ -12,6 +12,11 @@ driving the prompt **inline** (one you write) or from a **saved prompt** in the
 vault's prompt library, with **notes attached as context**, and optionally
 **writing the result straight back** into a note.
 
+For a tool-using autonomous task with a saved Nexus chat, use
+`nexus playbook subagent` instead. `prompt execute` returns prompt results; it
+does not create the same persistent subagent job. Check each item in `results`:
+the batch's overall success can coexist with a failed individual request.
+
 ## The `prompt execute` shape
 
 `prompt execute` takes **`--prompts`, a JSON array** of one or more request

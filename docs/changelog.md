@@ -2,6 +2,18 @@
 
 ## December 2026
 
+**v5.23.0** — API subagents with saved, continuable chats
+
+- External CLI and MCP callers can delegate a bounded task to a configured OpenAI or Anthropic API model. `prompt sub` starts the job without requiring an open chat tab; `prompt sub-status` retrieves its progress and saved result, and `prompt sub-cancel` stops it within the original session and workspace ([#461](https://github.com/ProfSynapse/nexus/pull/461)).
+- Each API task saves an `External task:` parent in chat history and a full subagent conversation. The task message's branch arrow opens that chat, restores its provider/model selection, and lets you continue the conversation. Completed results survive reload; interrupted jobs retain their progress without automatically restarting.
+- Model discovery returns the exact IDs accepted by the selected API, and attached context files are read into the task. The new subagent guide and CLI playbook explain scope, tool access, cancellation, API billing and the 1–50 tool-call limit.
+- Live voice, settings and the chat sidebar toggle now share the send/dictate button's round shape, including mobile touch targets ([#462](https://github.com/ProfSynapse/nexus/pull/462)).
+- Saved legacy OpenAI Realtime voice choices migrate to GPT-Realtime-2.1 or 2.1 mini while retaining compatible voices. Live voice's input transcription uses GPT-Transcribe, completing the migration from the retiring Realtime and transcription models.
+
+Validation: clean locked production build/lint on Node 20.19.0, 7,491 application tests, documentation command checks and release-size regression tests pass. OpenAI and Anthropic API jobs passed live checks. The 5.23.0 candidate loaded in Obsidian 1.15.1; opening a saved task through history and its branch arrow restored the selected model and accepted a follow-up. The saved reply survived plugin reload. All 15 affected documentation assets were visually reviewed; API-subagent and live-voice demonstration captures remain planned coverage.
+
+---
+
 **v5.22.6** — Nano Banana 3, masked edits, layers and new media models
 
 - Nano Banana 3 is available through Google AI and OpenRouter. Google-direct generation adds up to 8K, transparent backgrounds, SVG output and reference-image upscaling. Its masked edits preserve pixels outside the selected region, and layer decomposition saves 3–6 PNG layers in stacking order, background first ([#459](https://github.com/ProfSynapse/nexus/pull/459)).

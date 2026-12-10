@@ -92,11 +92,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/21596c3f360fcbee812a7b027c692b59518131af0fbf3955568bfebeb94923df.png",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "7298583c9762c359061e3623c41e1dc27ba652f7f29e75c74048ebf7bc9b1cc3",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "0cfc890243666602b325270a9d4d6e8a03fd65d60f1e2449f6a710ffdd651506",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Compared the full-size published PNG with candidate Settings and Workspaces images in isolated Nexus Release Practice / Obsidian 1.15.1. Defaults, Workspaces, Instructions, Providers, Remote agents, Apps and Data tabs, workspace cards and edit controls match the depicted navigation. Keep the explicit historical 5.21.1 capture/version label; the current candidate still carries the pre-release 5.22.6 manifest.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -126,11 +126,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/fa2aa25a026ca618bd96e99c3a992b80f257c11b7e67c7165adb5ade0185e713.png",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "7298583c9762c359061e3623c41e1dc27ba652f7f29e75c74048ebf7bc9b1cc3",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "0cfc890243666602b325270a9d4d6e8a03fd65d60f1e2449f6a710ffdd651506",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Compared the full-size published PNG with the actual candidate Get started screen in the isolated practice vault. The feature list, Chat inside Obsidian / Connect an external agent routes and conditional connection-status indicators remain accurate. Keep the historical 5.21.1 capture label; statuses are computer-specific rather than a provider-run claim.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -183,11 +183,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/c317de56f7c70c8215644f9f2cae787007798f5a4b54ac01eb816b15ba839558.png",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "3f5a5e137f42d0c639eeef4e1e48f1764d7ccb25846d145c2c7903dde764c3e2",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "a1db972fa69084bc6dc26a999829c1baccef36b6c6b6d0375b019e7c52a9d236",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Compared the full-size published PNG with the candidate Providers screen in the isolated practice vault. Secure storage, local provider cards and OpenAI-compatible endpoints controls remain accurate; providers are genuinely unconfigured in both examples. No credentials were configured or captured. Keep the historical 5.21.1 capture label.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -287,11 +287,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/b81d01a932c320eb6f9c7ed0510f0ffdb01c7b54dbe538c59f15c1995af5d09c.png",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "7203a792cf00b104b27cda88de1f8a9c4130b1f2c9362a1043d782469908c945",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "faf88b6a44a41f7f5aec4932ae233dc4335f6d2e1b141ce454a7fa584f4adc14",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Created a real fictional Check-in plan ready state through Nexus CLI in the isolated practice workspace and inspected its rendered Settings card. States, Show archived, Refresh, title/task context, edit/archive/delete controls and the workspace Save/Delete footer match the published screenshot. Keep the 5.21.1 historical capture and its original timestamp rather than claiming these old bytes are new.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -321,11 +321,11 @@
       "width": 900,
       "height": 700,
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "2b0e08ba41a4479c2026e40da1578c4b44dda9c20515ced606868d8425b14021",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "d61a01d5ce6b5ddd279bd650fdbe74e5d551e7e3579876803746bc45cf4f0c07",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Compared the full-size published 5.22.0 Apps PNG with the candidate Available Apps image in the isolated practice vault. ElevenLabs, Composer, Web Tools and Data Analysis cards, capability descriptions and Install actions remain accurate. No app was installed or authenticated for this review; retain original capture metadata.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -388,11 +388,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "396f28e3e366b8d75804ca8320d32a2515a2ae29950531b0bf4e28c3c7d7c9f1",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "b204eccf80192f4b6f659ee3164e5595aaaa344051aa19f24926d9ddfe4a3ba1",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Created three fictional Atlas tasks through Nexus CLI and inspected the actual candidate task board in the isolated practice vault. Workspace/project filters, sorting/search, Todo/In progress/Done/Cancelled columns, linked note chips and edit controls match the historical PNG. The old task distribution is an explicitly historical saved result; this review does not relabel it as a new AI run.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -432,11 +432,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "396f28e3e366b8d75804ca8320d32a2515a2ae29950531b0bf4e28c3c7d7c9f1",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "b204eccf80192f4b6f659ee3164e5595aaaa344051aa19f24926d9ddfe4a3ba1",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Created a fictional Maya guide task through Nexus CLI with High priority, a November 3 2026 timestamp and a real Input note link; inspected the rendered candidate editor. Status/priority/project/parent/assignee/date and linked-note relationship controls match the published historical PNG, including the complete calendar date. Keep its original 5.21.1 capture provenance.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -489,11 +489,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/32a5424f7da6b52b8647ce9981ee5569561b21690f29ff36194362526622e622.png",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "7298583c9762c359061e3623c41e1dc27ba652f7f29e75c74048ebf7bc9b1cc3",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "0cfc890243666602b325270a9d4d6e8a03fd65d60f1e2449f6a710ffdd651506",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Compared the full-size published PNG with actual candidate external-agent and Command line images in the isolated practice vault. Agent connection rows, Installed/Uninstall CLI controls and Claude/Cursor/Codex guidance toggles remain present. Machine-dependent readiness differs as expected and the caption already explains it; retain the explicit 5.21.1 capture label.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -547,11 +547,11 @@
       "height": 700,
       "sourceUrl": "https://cms.synapticlabs.ai/api/media/file/4cd1805250d3fb1be822a195934924b18e934172c43478b7c566e6295f036ef0.png",
       "review": {
-        "head": "7610ef8048f019d761314fe72e6e9cbd29558830",
-        "fingerprint": "7203a792cf00b104b27cda88de1f8a9c4130b1f2c9362a1043d782469908c945",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "faf88b6a44a41f7f5aec4932ae233dc4335f6d2e1b141ce454a7fa584f4adc14",
         "decision": "keep",
-        "note": "Verified Nexus 5.22.3 running in the Linux desktop test vault and inspected candidate settings plus existing desktop captures. Every changed selector is guarded by body.is-mobile, which does not match this desktop app or any published Linux desktop capture. Desktop controls, flows and captions are unaffected; historical capture versions remain accurate. The phone workaround was confirmed by the owner and the source safe-area bounds were checked with real Obsidian app.css.",
-        "date": "2026-12-02"
+        "note": "Created a fictional Atlas Practice workspace through Nexus CLI and compared its rendered context editor with the published PNG. Purpose, Preferences, Dedicated agent, Key files, Workflows and Projects controls remain present with the same function. Historical content and 5.21.1 capture version remain labeled; no private notes or providers were used.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -1061,11 +1061,11 @@
       "width": 1439,
       "height": 959,
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "396f28e3e366b8d75804ca8320d32a2515a2ae29950531b0bf4e28c3c7d7c9f1",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "b204eccf80192f4b6f659ee3164e5595aaaa344051aa19f24926d9ddfe4a3ba1",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Inspected the full-size historical side-by-side fictional Atlas source/result PNG and compared candidate note rendering plus the task board/editor using real CLI-created fictional fixtures. The depicted readable notes and linked-task workflow remain accurate; the new chat header rounding does not appear in this image. Retain its 5.21.1 capture provenance and do not present it as API-subagent coverage.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -1207,15 +1207,19 @@
       "title": "Voice and generated media",
       "kind": "demo",
       "status": "planned",
-      "description": "Capture backlog; no authenticated run or finished GIF/video claimed.",
+      "description": "Capture backlog for live voice and generated media; no authenticated voice run or finished public demo claimed. The 5.23.0 OpenAI Realtime model/transcription migration needs a fresh real-session capture.",
       "source": "https://www.synapticlabs.ai/learn/your-ai-second-brain",
       "watch": [
-        "src/ui/chat/*",
-        "src/components/ChatView.ts",
-        "src/services/chat/*",
+        "src/ui/chat/controllers/ChatLiveVoiceController.ts",
+        "src/ui/chat/controllers/ChatVoiceInputController.ts",
+        "src/components/shared/chatSettings/VoiceSettings.ts",
+        "src/services/realtimeVoice/*",
+        "src/services/llm/types/RealtimeVoiceTypes.ts",
+        "src/services/readAloud/*",
+        "src/services/llm/TranscriptionService.ts",
         "styles.css"
       ],
-      "recipe": "In sanitized vault, run Anthropic chat with a referenced meeting note; expand tool activity and open the actual output note. Capture the action and verified result; retain raw master and produce a brief GIF plus MP4 when useful."
+      "recipe": "In a fresh sanitized practice vault, open a fictional meeting note and the live-voice settings, showing an available supported Realtime model and the rounded live-voice control. Start a genuine short voice session, show the actual returned transcript and a verified tool action if the selected mode supports it, then end the session. Record the actual provider/model and plugin/Obsidian versions; do not claim the model picker alone proves audio execution. Keep API keys, microphone device identity, account details and private vault content out of the frame. Generated-media coverage is a separate real generation with its saved output and provider/model disclosed."
     },
     {
       "id": "remote-agents",
@@ -1810,11 +1814,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Inspected the exported MP4 at full-size representative scenes and every decoded frame in contact sheets (1086 frames). The fictional Atlas workflow visibly includes the request, streamed reply/tool activity, saved plan opening, board opening and QA moving to Done; no transient private/account/key material appeared. Compared header appearance with the current candidate chat screenshot: 5.23.0 rounds the three header controls, while this footage is explicitly labeled as a Nexus 5.21.1 historical capture and does not claim API-subagent or current voice coverage. Keep the historical version label and existing timing disclosures.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -1859,11 +1863,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Inspected every exported GIF frame in contact sheets (150 frames) and full-size representative scenes. The fictional Atlas excerpt visibly shows the open-plan, open-board and QA-completion requests/results without private/account/key material. The candidate chat screenshot confirms the new rounded header controls; this excerpt remains a truthfully labeled Nexus 5.21.1 historical workflow, with no API-subagent or current voice claim. Keep its historical capture label.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -1908,11 +1912,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Inspected every exported GIF frame in contact sheets (104 frames) and full-size representative scenes. The fictional Atlas QA card visibly changes from Todo to Done alongside the real chat/tool activity; no private/account/key material appeared. The candidate chat screenshot confirms rounded header controls in 5.23.0; this Nexus 5.21.1 historical excerpt remains labeled and does not claim the new API-subagent workflow. Keep its historical capture label.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -1955,11 +1959,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Inspected the published PNG at full size and compared it with the candidate chat screenshot. The screenshot accurately records the fictional Atlas plan opened by a chat request in Nexus 5.21.1; the guide explicitly identifies that capture version. The new rounded header controls are visually different in 5.23.0 but do not invalidate this labeled historical result. No API-subagent/current voice claim or private/account/key data is present.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -2002,11 +2006,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "b494e75ca72ba144c301ad3ba436335def57562f",
-        "fingerprint": "0212fa62b5d74d035834af8eeb462bfddc3cf74968113152b38f6f38c341358f",
+        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
+        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
         "decision": "keep",
-        "note": "Reviewed historical captures against the candidate running in the isolated Obsidian vault: chat and task board render with the same labels and actions. These captures use current Sonnet 4.6, not retired models; retirement selection and live-voice changes do not alter the depicted workflow. Historical capture-version labels retained; no new generation or task mutation is claimed.",
-        "date": "2026-12-07"
+        "note": "Inspected the published PNG at full size and compared it with the candidate chat screenshot. It truthfully records the fictional Atlas QA completion and real chat/tool activity from Nexus 5.21.1. The candidate has rounded header controls, so retain the historical capture-version metadata rather than relabeling these bytes as 5.23.0. No API-subagent/current voice claim or private/account/key data is present.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -2067,6 +2071,24 @@
         "guide/provider-setup.md"
       ],
       "recipe": "In a sanitized practice vault, show configured image/video choices and a real low-cost generation saved into the vault. Explain supported background and resolution modes. Hide credentials and preserve actual capture versions."
+    },
+    {
+      "id": "api-subagent-saved-chat",
+      "title": "CLI-started API subagent saved as a continuable Nexus chat",
+      "kind": "screenshot",
+      "status": "planned",
+      "description": "Coverage gap for external OpenAI/Anthropic API subagents, saved parent and branch chats, status/cancellation and rounded header controls introduced in 5.23.0. Live functionality was verified with synthetic notes; no public sanitized capture is claimed yet.",
+      "source": "https://github.com/ProfSynapse/nexus/pull/461",
+      "watch": [
+        "src/agents/promptManager/tools/subagent.ts",
+        "src/agents/promptManager/tools/subagentJob.ts",
+        "src/services/chat/ExternalSubagentService.ts",
+        "src/services/chat/SubagentExecutor.ts",
+        "src/ui/chat/builders/ChatLayoutBuilder.ts",
+        "src/core/services/ServiceRegistrar.ts",
+        "styles.css"
+      ],
+      "recipe": "In a fresh sanitized practice vault, create one fictional Atlas note, start a bounded API subagent from the Nexus CLI with an explicit provider/model and stable workspace/session, and retrieve its completed status without resubmitting. Open the saved parent and branch conversation in Nexus, send a follow-up, reload, and verify both original result and follow-up persist. Capture the real transcript with the rounded conversation, live-voice and settings controls visible, alongside the source note. Keep provider keys, account identity, private vault names and raw terminal environment out of the frame; record actual plugin/Obsidian versions and provider/model. A separate short loop can show start → status → open chat; clearly distinguish tool-call limits from dollar limits and schema hints from permissions."
     }
   ]
 }

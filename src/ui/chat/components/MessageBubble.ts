@@ -157,6 +157,9 @@ export class MessageBubble extends Component {
           this.onRetry(this.message.id);
         }
       });
+
+      // External API subagents branch from the saved user task request.
+      this.branchNavigatorBinder.sync(actions, this.message);
     } else if (this.message.role === 'tool') {
       // Tool messages get minimal actions - just copy for debugging
       const copyBtn = actions.createEl('button', {

@@ -157,6 +157,7 @@ describe('ChatSessionCoordinator', () => {
   it('sets the current conversation id through ModelAgentManager public API when selecting a conversation', async () => {
     const harness = createCoordinatorHarness();
     const conversation = createConversation('conv-selected', 'Selected');
+    harness.messageManager.getIsLoading.mockReturnValue(true);
 
     await harness.coordinator.handleConversationSelected(conversation);
 
@@ -166,8 +167,25 @@ describe('ChatSessionCoordinator', () => {
     expect(harness.uiStateController.setInputPlaceholder).toHaveBeenCalledWith('Type your message...');
     expect(harness.chatInput.setConversationState).toHaveBeenCalledWith(true);
     expect(harness.onClearAgentStatus).toHaveBeenCalledTimes(1);
+    expect(harness.messageManager.interruptCurrentGeneration).toHaveBeenCalledTimes(1);
+    expect(harness.onClearStreamingState).toHaveBeenCalledTimes(1);
     expect(harness.onUpdateChatTitle).toHaveBeenCalledTimes(1);
     expect(harness.onUpdateContextProgress).toHaveBeenCalledTimes(1);
+  });
+
+  it('restores branch settings without clearing the shared subagent runtime', async () => {
+    const harness = createCoordinatorHarness();
+    const branch = createConversation('branch-selected', 'Subagent branch');
+    harness.messageManager.getIsLoading.mockReturnValue(true);
+
+    await harness.coordinator.handleConversationSelected(branch, { preserveActiveWork: true });
+
+    expect(harness.onClearAgentStatus).not.toHaveBeenCalled();
+    expect(harness.messageManager.interruptCurrentGeneration).not.toHaveBeenCalled();
+    expect(harness.onClearStreamingState).not.toHaveBeenCalled();
+    expect(harness.modelAgentManager.setCurrentConversationId).toHaveBeenCalledWith(branch.id);
+    expect(harness.modelAgentManager.initializeFromConversation).toHaveBeenCalledWith(branch.id);
+    expect(harness.messageDisplay.setConversation).toHaveBeenCalledWith(branch);
   });
 
   it('waits for workflow generation and rejects an invalid assistant terminal', async () => {

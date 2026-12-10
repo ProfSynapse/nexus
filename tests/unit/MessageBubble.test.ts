@@ -9,7 +9,7 @@
  */
 
 import { App, createMockElement } from 'obsidian';
-import { createAssistantMessage, createBranch, createCompletedToolCall } from '../fixtures/chatBugs';
+import { createAssistantMessage, createUserMessage, createBranch, createCompletedToolCall } from '../fixtures/chatBugs';
 
 const mockRenderContent = jest.fn().mockResolvedValue(undefined);
 const mockGetReferenceMetadata = jest.fn(() => ({ references: [] }));
@@ -288,6 +288,26 @@ describe('MessageBubble', () => {
       activeBubble.cleanup();
       activeBubble = null;
     }
+  });
+
+  it('exposes the existing branch navigator on saved external user task requests', () => {
+    const message = createUserMessage({
+      metadata: { type: 'external_subagent_request' },
+      branches: [createBranch({ id: 'api-branch', type: 'subagent' })]
+    });
+    const onAlternativeChanged = jest.fn();
+    const bubble = new MessageBubble(message, app, jest.fn(), jest.fn(), undefined, onAlternativeChanged);
+    activeBubble = bubble;
+    bubble.load();
+
+    const element = bubble.createElement() as MockElement;
+    const actions = findBySelector(element, '.message-actions-external');
+
+    expect(MessageBranchNavigator).toHaveBeenCalledWith(actions, expect.any(Object), bubble);
+    expect(mockNavigatorInstances[0].updateMessage).toHaveBeenCalledWith(message);
+    const events = jest.mocked(MessageBranchNavigator).mock.calls[0][1];
+    events.onAlternativeChanged(message.id, 1);
+    expect(onAlternativeChanged).toHaveBeenCalledWith(message.id, 1);
   });
 
   it('passes the active branch alternative through to the tool render path', () => {
