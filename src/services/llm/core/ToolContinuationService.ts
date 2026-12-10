@@ -329,14 +329,18 @@ export class ToolContinuationService {
     operationSequence: number
   ): AsyncGenerator<StreamYield, ToolResult[] | undefined, unknown> {
     const results: ToolResult[] = [];
+    const requestedLimit = options?.maxToolCalls;
+    const callLimit = typeof requestedLimit === 'number' && Number.isInteger(requestedLimit) && requestedLimit > 0
+      ? requestedLimit
+      : this.TOOL_CALL_LIMIT;
     let offset = 0;
     while (offset < calls.length) {
       if (options?.abortSignal?.aborted) {
         throw new DOMException('Generation aborted by user', 'AbortError');
       }
-      if (completedCalls.length > 0 && completedCalls.length % this.TOOL_CALL_LIMIT === 0) {
+      if (completedCalls.length > 0 && completedCalls.length % callLimit === 0) {
         if (!options?.onToolLimitReached) {
-          yield* this.yieldToolLimitMessage();
+          yield* this.yieldToolLimitMessage(callLimit);
           return undefined;
         }
         if (!await this.requestToolContinuation(completedCalls.length, options) || options.abortSignal?.aborted) {
@@ -344,7 +348,7 @@ export class ToolContinuationService {
         }
       }
 
-      const remainingAllowance = this.TOOL_CALL_LIMIT - completedCalls.length % this.TOOL_CALL_LIMIT;
+      const remainingAllowance = callLimit - completedCalls.length % callLimit;
       const batch = calls.slice(offset, offset + remainingAllowance);
       const batchStart = completedCalls.length;
       for (const call of batch) {
@@ -463,9 +467,9 @@ export class ToolContinuationService {
   /**
    * Yield tool iteration limit message
    */
-  private async* yieldToolLimitMessage(): AsyncGenerator<StreamYield, void, unknown> {
+  private async* yieldToolLimitMessage(callLimit: number): AsyncGenerator<StreamYield, void, unknown> {
     await Promise.resolve();
-    const limitMessage = `\n\nI've paused after ${this.TOOL_CALL_LIMIT} tool calls. Your progress is saved. Send a message when you'd like me to keep going.`;
+    const limitMessage = `\n\nI've paused after ${callLimit} tool calls. Your progress is saved. Send a message when you'd like me to keep going.`;
     yield { type: 'assistant.delta', text: limitMessage };
   }
 }

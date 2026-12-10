@@ -643,6 +643,22 @@ export const CORE_SERVICE_DEFINITIONS: ServiceDefinition[] = [
     },
 
     {
+        name: 'externalSubagentService',
+        dependencies: ['conversationService', 'llmService', 'directToolExecutor', 'agentManager'],
+        create: defineService(async (context) => {
+            const { ExternalSubagentService } = await import('../../services/chat/ExternalSubagentService');
+            const conversationService = await context.serviceManager.getService<import('../../services/ConversationService').ConversationService>('conversationService');
+            const llmService = await context.serviceManager.getService<ChatServiceDependencies['llmService']>('llmService');
+            const directToolExecutor = await context.serviceManager.getService<DirectToolExecutor>('directToolExecutor');
+            const agentManager = await context.serviceManager.getService<AgentManager>('agentManager');
+            const service = new ExternalSubagentService({ conversationService, llmService, directToolExecutor });
+            const promptManager = agentManager.getAgent('promptManager') as import('../../agents/promptManager/promptManager').PromptManagerAgent | undefined;
+            promptManager?.setExternalSubagentService(() => Promise.resolve(service));
+            return service;
+        })
+    },
+
+    {
         name: 'remoteAgentRegistry',
         create: defineService(async (context) => {
             const { RemoteAgentConnectionRegistry } = await import('../../services/remoteAgents/RemoteAgentConnectionRegistry');

@@ -91,6 +91,8 @@ export interface GenerateOptionsInternal {
 }
 
 export interface StreamingOptions {
+  /** Individual tool calls permitted before onToolLimitReached is consulted. */
+  maxToolCalls?: number;
   abortSignal?: AbortSignal;
   /** Pause before the next tool iteration and ask whether to continue. */
   onToolLimitReached?: (completedIterations: number, abortSignal?: AbortSignal) => Promise<boolean>;

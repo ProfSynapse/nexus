@@ -14,5 +14,5 @@ export { GenerateAudioTool } from './generateAudio';
 export { GenerateVideoTool } from './generateVideo';
 export { CheckGeneratedArtifactTool } from './checkGeneratedArtifact';
 
-// Subagent tool (internal chat only - supports spawn and cancel actions)
+// Subagent spawning supports chat and plugin-owned external API runtimes.
 export { SubagentTool } from './subagent';
