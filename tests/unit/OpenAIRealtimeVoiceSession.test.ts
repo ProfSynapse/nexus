@@ -1,5 +1,6 @@
 import { OpenAIRealtimeVoiceSession } from '../../src/services/realtimeVoice/OpenAIRealtimeVoiceSession';
 import type { ResolvedRealtimeVoiceSessionRequest } from '../../src/services/realtimeVoice/RealtimeVoiceSessionTypes';
+import { __setRequestUrlMock } from '../mocks/obsidian';
 
 type TestableOpenAIRealtimeVoiceSession = OpenAIRealtimeVoiceSession & {
   handleServerEvent: (rawData: unknown) => void;
@@ -10,7 +11,7 @@ describe('OpenAIRealtimeVoiceSession', () => {
   function createSession(callbacks: Partial<ResolvedRealtimeVoiceSessionRequest['callbacks']> = {}) {
     return new OpenAIRealtimeVoiceSession({
       provider: 'openai',
-      model: 'gpt-realtime-2',
+      model: 'gpt-realtime-2.1',
       voice: 'marin',
       apiKey: 'test-key',
       callbacks: {
@@ -23,6 +24,26 @@ describe('OpenAIRealtimeVoiceSession', () => {
       },
     }) as TestableOpenAIRealtimeVoiceSession;
   }
+
+  it('requests the GA session with a current transcription sidecar and preserved voice', async () => {
+    let requestBody: unknown;
+    let requestHeaders: Record<string, string> | undefined;
+    __setRequestUrlMock(async request => {
+      requestBody = JSON.parse(request.body || '{}') as unknown;
+      requestHeaders = request.headers;
+      expect(request.url).toBe('https://api.openai.com/v1/realtime/client_secrets');
+      return { status: 200, headers: {}, text: '{"value":"ephemeral"}', json: { value: 'ephemeral' }, arrayBuffer: new ArrayBuffer(0) };
+    });
+    const session = createSession() as unknown as { createClientSecret(): Promise<string> };
+    expect(await session.createClientSecret()).toBe('ephemeral');
+    expect(requestHeaders).not.toHaveProperty('OpenAI-Beta');
+    expect(requestBody).toMatchObject({ session: {
+      type: 'realtime', model: 'gpt-realtime-2.1', audio: {
+        input: { transcription: { model: 'gpt-transcribe' }, turn_detection: { type: 'server_vad' } },
+        output: { voice: 'marin' },
+      },
+    } });
+  });
 
   it('emits assistant transcript deltas and completion from current OpenAI output audio transcript events', () => {
     const onAssistantTranscriptDelta = jest.fn();

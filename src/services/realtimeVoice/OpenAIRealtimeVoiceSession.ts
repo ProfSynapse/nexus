@@ -138,7 +138,10 @@ export class OpenAIRealtimeVoiceSession implements RealtimeVoiceSession {
           audio: {
             input: {
               transcription: {
-                model: 'gpt-4o-mini-transcribe',
+                // The legacy mini transcriber shuts down on 2027-02-26.
+                // gpt-transcribe is supported in GA speech-to-speech sessions
+                // with server VAD; standalone live transcription is a different path.
+                model: 'gpt-transcribe',
               },
               turn_detection: {
                 type: 'server_vad',

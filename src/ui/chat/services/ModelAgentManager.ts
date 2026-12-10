@@ -56,6 +56,7 @@ import {
 } from '../../../services/llm/utils/SubagentModelResolver';
 import {
   getRetiredImageModel,
+  getRetiredRealtimeModel,
   getRetiredSpeechModel,
   getRetiredSpeechVoice
 } from '../../../services/llm/types/RetiredMediaModels';
@@ -410,7 +411,9 @@ export class ModelAgentManager {
     // Restore realtime voice model
     if ('realtimeVoiceProvider' in settings || 'realtimeVoiceModel' in settings || 'realtimeVoiceVoice' in settings) {
       this.realtimeVoiceProvider = settings.realtimeVoiceProvider || null;
-      this.realtimeVoiceModel = settings.realtimeVoiceModel || null;
+      const realtimeModel = settings.realtimeVoiceModel || null;
+      this.realtimeVoiceModel = (realtimeModel && getRetiredRealtimeModel(this.realtimeVoiceProvider ?? undefined, realtimeModel)?.replacement)
+        || realtimeModel;
       this.realtimeVoiceVoice = settings.realtimeVoiceVoice || null;
     }
 

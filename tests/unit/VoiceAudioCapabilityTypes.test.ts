@@ -222,8 +222,8 @@ describe('RealtimeVoiceTypes', () => {
     expect(getRealtimeVoiceModelsForProvider('openai').map(model => model.id)).toEqual(expect.arrayContaining([
       'gpt-realtime-2.1',
       'gpt-realtime-2.1-mini',
-      'gpt-realtime-2'
     ]));
+    expect(getRealtimeVoiceModel('openai', 'gpt-realtime-2')).toBeUndefined();
     expect(getRealtimeVoiceModelsForProvider('openrouter')).toEqual([]);
   });
 

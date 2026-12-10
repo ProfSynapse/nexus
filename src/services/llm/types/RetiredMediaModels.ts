@@ -116,6 +116,20 @@ const RETIRED_REALTIME_MODELS: Readonly<Record<string, Readonly<Record<string, O
   },
   openai: {
     'gpt-realtime-mini': { replacement: 'gpt-realtime-2.1-mini', shutdown: '2027-01-20' },
+    'gpt-realtime-mini-2025-12-15': { replacement: 'gpt-realtime-2.1-mini', shutdown: '2027-01-20' },
+    'gpt-realtime-mini-2025-10-06': { replacement: 'gpt-realtime-2.1-mini', shutdown: '2026-07-23' },
+    'gpt-4o-mini-realtime': { replacement: 'gpt-realtime-2.1-mini', shutdown: '2027-01-20' },
+    'gpt-realtime': { replacement: 'gpt-realtime-2.1', shutdown: '2027-01-20' },
+    'gpt-realtime-2025-08-28': { replacement: 'gpt-realtime-2.1', shutdown: '2027-01-20' },
+    'gpt-4o-realtime': { replacement: 'gpt-realtime-2.1', shutdown: '2027-01-20' },
+    'gpt-realtime-2': { replacement: 'gpt-realtime-2.1', shutdown: '2027-06-01' },
+    // Older previews skip their intermediate successors and resolve to the
+    // current catalog's speech-to-speech family. Shutdown dates retain provenance.
+    'gpt-4o-realtime-preview': { replacement: 'gpt-realtime-2.1', shutdown: '2026-05-07' },
+    'gpt-4o-realtime-preview-2025-06-03': { replacement: 'gpt-realtime-2.1', shutdown: '2026-05-07' },
+    'gpt-4o-realtime-preview-2024-12-17': { replacement: 'gpt-realtime-2.1', shutdown: '2026-05-07' },
+    'gpt-4o-realtime-preview-2024-10-01': { replacement: 'gpt-realtime-2.1', shutdown: '2025-10-10' },
+    'gpt-4o-mini-realtime-preview': { replacement: 'gpt-realtime-2.1-mini', shutdown: '2026-05-07' },
   },
 };
 

@@ -144,18 +144,6 @@ const REALTIME_VOICE_MODELS: RealtimeVoiceModelDeclaration[] = [
     supportsTranscripts: true,
     maxSessionMinutes: 60
   },
-  {
-    provider: 'openai',
-    id: 'gpt-realtime-2',
-    name: 'GPT Realtime 2',
-    transport: 'webrtc',
-    execution: 'native-agent',
-    defaultVoice: 'marin',
-    voices: OPENAI_REALTIME_VOICES,
-    supportsTools: true,
-    supportsTranscripts: true,
-    maxSessionMinutes: 60
-  },
   // Gemini 3.8 Live (GA, September 2026). The base model rejects any
   // thinkingConfig; the Extended Thinking variant refuses to start without one
   // and accepts low/medium/high (minimal is rejected). Both proven over the
