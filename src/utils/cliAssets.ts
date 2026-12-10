@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "1c67473e0003a1f8";
+export const NEXUS_CLI_ASSETS_HASH = "70aca330b01d3190";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -1722,7 +1722,11 @@ async function main() {
     const acp = parseAcpInvocation(argv);
     if (acp) {
       if ("help" in acp) process.stdout.write(ACP_USAGE);
-      else await runAcpProvider({ ...acp.options, socketPath: resolveVault(acp.options.vault).path });
+      else await runAcpProvider({
+        ...acp.options,
+        socketPath: resolveVault(acp.options.vault).path,
+        toolCallTimeoutMs: parseTimeoutEnv(process.env.NEXUS_CLI_TOOL_TIMEOUT_MS)
+      });
       return 0;
     }
   } catch (error) {

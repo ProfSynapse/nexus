@@ -312,3 +312,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-10: Rounded chat header controls were checked by before/after screenshots and computed styles in the running app; the mobile CSS probe used computed dimensions because adding the mobile body class can hide the desktop layout. Provider-configuration acceptance was checked separately from microphone/audio behavior. No procedure change.
 
 - 2026-12-10: ACP provider validation combined real stdio/MCP-peer tests with live source staging, saved-chat follow-ups, restart/load, native web search, cancellation and T3 delegation on both API providers. Mutation checks exposed lost citations/accounting, stale result leakage, readiness and acceptance-envelope defects. Existing protocols covered the work; no procedure change.
+
+- 2026-12-10: Linux deployment exposed an ACP CLI environment handoff gap for slow acceptance. A bundled production CLI dispatch with an ACP-boundary recorder failed when the handoff was removed and passed with it restored; the recorder never supplied the asserted timeout. Existing testing guidance covered the regression; no procedure change.

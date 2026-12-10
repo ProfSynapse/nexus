@@ -36,6 +36,14 @@ T3 supports local ACP commands through its existing
 [ACP provider integration](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-acp.md).
 No T3 source patch or separate copy of your API keys is required.
 
+For a large or slow vault, set `NEXUS_CLI_TOOL_TIMEOUT_MS` in the provider's
+environment, for example `120000` for two minutes. ACP defaults to 20 seconds
+per Nexus tool call; the override accepts positive milliseconds and does not
+change the model's task limit. Graceful shutdown waits up to twice that tool
+timeout plus five seconds for acceptance recovery and cancellation. A timeout
+still preserves the original operation ID for recovery; do not resubmit the
+task as a new request.
+
 ## Web research and source material
 
 `--web-search` explicitly enables the selected API provider's native web

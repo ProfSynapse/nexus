@@ -312,7 +312,11 @@ async function main(): Promise<number> {
         const acp = parseAcpInvocation(argv);
         if (acp) {
             if ('help' in acp) process.stdout.write(ACP_USAGE);
-            else await runAcpProvider({ ...acp.options, socketPath: resolveVault(acp.options.vault).path });
+            else await runAcpProvider({
+                ...acp.options,
+                socketPath: resolveVault(acp.options.vault).path,
+                toolCallTimeoutMs: parseTimeoutEnv(process.env.NEXUS_CLI_TOOL_TIMEOUT_MS),
+            });
             return 0;
         }
     } catch (error) {
