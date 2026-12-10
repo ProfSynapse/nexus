@@ -4,6 +4,7 @@ import { IRequestStrategy } from './IRequestStrategy';
 import { IRequestHandlerDependencies } from '../interfaces/IRequestHandlerServices';
 import type { SessionContextManager } from '../../services/SessionContextManager';
 import { NEXUS_CONTEXT_RESOURCE_URI, buildCliContextSnapshot } from '../services/CliContextResource';
+import { CACHE_HEALTH_URI, cachePersistenceStatus } from '../../database/storage/CachePersistenceHealth';
 import { logger } from '../../utils/logger';
 
 interface ResourceReadRequest {
@@ -57,8 +58,12 @@ export class ResourceReadStrategy implements IRequestStrategy<ResourceReadReques
                 );
             }
 
-            // The CLI's read-only context view (`nexus context`). Answered
-            // here, before the vault-file reader, because it is not a file.
+            // CLI diagnostics are resources, separate from vault files.
+            if (uri === CACHE_HEALTH_URI && !uris?.length) {
+                const text = JSON.stringify({ persistence: cachePersistenceStatus(this.app) });
+                return { contents: [{ uri, mimeType: 'application/json', text }] };
+            }
+
             if (uri === NEXUS_CONTEXT_RESOURCE_URI && !(uris && uris.length > 0)) {
                 return await this.readCliContext();
             }

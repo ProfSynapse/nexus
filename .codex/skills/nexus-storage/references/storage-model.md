@@ -85,7 +85,9 @@ running one.
 
 ## A save outlives its caller, and must not outlive the database
 
-Two rules a change to the cache save path has to preserve. Neither is visible in
+On desktop, close drains the worker before releasing its per-install lock. Rebuild records a reset in IndexedDB. The next worker that acquires the lock clears the old files before opening a fresh schema. Run `nexus doctor --vault <name>` to inspect persistence health.
+
+The following two rules apply to snapshot backends. Neither is visible in
 any single file, which is why they are here rather than in a comment.
 
 **1. Nothing may reach the blob store after `close()` returns.** "Nexus: Rebuild

@@ -27,7 +27,6 @@ import {
   EMBEDDING_VECTOR_TABLES,
   EMBEDDING_METADATA_TABLES
 } from '../../src/database/storage/SQLiteMaintenanceService';
-import type { SQLiteWasmBridge, SQLiteDatabaseHandle } from '../../src/database/storage/SQLiteWasmBridge';
 import { SCHEMA_SQL } from '../../src/database/schema/schema';
 
 /** Every table that holds embedding data, by name, in the current schema. */
@@ -60,18 +59,14 @@ function createService() {
   let inTransaction = false;
   const outsideTransaction: string[] = [];
 
-  const bridge = {
-    exec: (_db: SQLiteDatabaseHandle, sql: string) => {
-      statements.push(sql);
-      if (!inTransaction) outsideTransaction.push(sql);
-    }
-  } as unknown as SQLiteWasmBridge;
-
   const service = new SQLiteMaintenanceService({
     app: {} as App,
     dbPath: 'cache.db',
-    bridge,
-    getDb: () => ({}) as SQLiteDatabaseHandle,
+    exec: async sql => {
+      statements.push(sql);
+      if (!inTransaction) outsideTransaction.push(sql);
+    },
+    query: async () => [],
     queryOne: async () => null,
     transaction: async <T>(fn: () => Promise<T>): Promise<T> => {
       inTransaction = true;

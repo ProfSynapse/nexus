@@ -186,8 +186,8 @@ See `paths-and-layout.md`.
 
 ## "Boot hangs, or the cache keeps getting corrupted"
 
-The cache blob is under a cloud-synced path. Desktop must use IndexedDB and mobile
-the vault adapter, selected by `createCacheBlobStore`; the trigger incident was a
+The cache blob is under a cloud-synced path. Desktop keeps the cache in origin-private storage and mobile uses
+the vault adapter; the trigger incident was a
 large cache.db in a Google Drive Shared Drive conflict-copying mid-write and timing
 out hydration. Do not move cache data back under a synced path.
 docs/architecture/cloud-sync-cache-backend.md has the full design.
@@ -245,6 +245,10 @@ signal and rebuild, or the index silently answers "nothing" until the next load.
 Reproduce it in the running app — no Jest lane covers this seam:
 `adapter.rebuildCache()`, then touch a note, then read `dev:errors`.
 
+## SQLite worker reports “node environment detected but not enabled at build time”
+
+Obsidian on Electron can expose a Node `process` inside a dedicated Web Worker. The browser-only SQLite WASM loader then rejects the host before opening the database. Keep the `process` build definition scoped to the SQLite worker in `scripts/sqlite-worker-build.mjs`. The desktop cache fixture simulates this worker environment. Verify an upgrade in the Obsidian test vault by carrying a cache-only row through migration and a vault window reload.
+
 ## "Database not initialized", in a burst, after a reload
 
 The database is *fine*. Something that belongs to the PREVIOUS plugin instance is
@@ -287,7 +291,7 @@ a plugin error.
 
 ## "RangeError: Array buffer allocation failed", or "Failed to embed \<path\>" on a large vault
 
-Not an embedding failure and not out-of-memory. The cache is persisted by exporting
+This stack identifies the legacy desktop or mobile snapshot backend. Modern desktop saves use the OPFS worker. On the snapshot path SQLite persists by exporting
 the **entire** database out of the WASM heap and handing it to the blob store, which
 copies it again. `SQLiteWasmBridge.exportDatabase` calls `sqlite3_js_db_export`, which
 copies the image inside the WASM heap and then copies that into a contiguous JS

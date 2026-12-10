@@ -2,7 +2,6 @@ import { App } from 'obsidian';
 
 import type { DatabaseStats } from '../interfaces/IStorageBackend';
 import type { QueryParams } from '../repositories/base/BaseRepository';
-import { SQLiteWasmBridge, SQLiteDatabaseHandle } from './SQLiteWasmBridge';
 import type { CacheBlobStore } from './CacheBlobStore';
 
 export interface SQLiteMaintenanceStatistics {
@@ -33,9 +32,9 @@ export interface SQLiteMaintenanceStatistics {
   dbSizeBytes: number;
   /**
    * Page accounting straight out of SQLite. `pageCount * pageSizeBytes` is the
-   * logical size of the database inside the WASM heap, which is what every save
-   * has to copy out; `dbSizeBytes` is what the last save actually wrote. A large
-   * `freelistCount` means a VACUUM would shrink the blob.
+   * logical database size, including free pages. Snapshot backends copy that
+   * many bytes on save. The desktop worker writes changed pages in place.
+   * A large `freelistCount` means VACUUM could shrink the database.
    *
    * Null when the pragma did not answer. Both pragmas are header reads, so they
    * are cheap enough for the startup path that already calls getStatistics().
@@ -55,8 +54,8 @@ export interface SQLiteObjectPageUsage {
 interface SQLiteMaintenanceServiceOptions {
   app: App;
   dbPath: string;
-  bridge: SQLiteWasmBridge;
-  getDb: () => SQLiteDatabaseHandle;
+  exec: (sql: string) => Promise<void>;
+  query: <T>(sql: string, params?: QueryParams) => Promise<T[]>;
   queryOne: <T>(sql: string, params?: QueryParams) => Promise<T | null>;
   transaction: <T>(fn: () => Promise<T>) => Promise<T>;
   /**
@@ -88,8 +87,8 @@ export const EMBEDDING_METADATA_TABLES = [
 export class SQLiteMaintenanceService {
   private readonly app: App;
   private dbPath: string;
-  private readonly bridge: SQLiteWasmBridge;
-  private readonly getDb: () => SQLiteDatabaseHandle;
+  private readonly exec: SQLiteMaintenanceServiceOptions['exec'];
+  private readonly query: SQLiteMaintenanceServiceOptions['query'];
   private readonly queryOne: <T>(sql: string, params?: QueryParams) => Promise<T | null>;
   private readonly transaction: <T>(fn: () => Promise<T>) => Promise<T>;
   private readonly blobStore?: CacheBlobStore;
@@ -97,8 +96,8 @@ export class SQLiteMaintenanceService {
   constructor(options: SQLiteMaintenanceServiceOptions) {
     this.app = options.app;
     this.dbPath = options.dbPath;
-    this.bridge = options.bridge;
-    this.getDb = options.getDb;
+    this.exec = options.exec;
+    this.query = options.query;
     this.queryOne = options.queryOne;
     this.transaction = options.transaction;
     this.blobStore = options.blobStore;
@@ -109,9 +108,8 @@ export class SQLiteMaintenanceService {
   }
 
   async clearAllData(): Promise<void> {
-    await this.transaction(() => {
-      const db = this.getDb();
-      this.bridge.exec(db, `
+    await this.transaction(async () => {
+      await this.exec(`
         DELETE FROM task_note_links;
         DELETE FROM task_dependencies;
         DELETE FROM tasks;
@@ -127,11 +125,10 @@ export class SQLiteMaintenanceService {
         DELETE FROM sync_state;
       `);
 
-      this.bridge.exec(db, 'DROP TABLE IF EXISTS conversation_embeddings');
-      this.bridge.exec(db, 'CREATE VIRTUAL TABLE IF NOT EXISTS conversation_embeddings USING vec0(embedding float[384])');
-      this.bridge.exec(db, 'DELETE FROM conversation_embedding_metadata');
-      this.bridge.exec(db, 'DELETE FROM embedding_backfill_state');
-      return Promise.resolve();
+      await this.exec('DROP TABLE IF EXISTS conversation_embeddings');
+      await this.exec('CREATE VIRTUAL TABLE IF NOT EXISTS conversation_embeddings USING vec0(embedding float[384])');
+      await this.exec('DELETE FROM conversation_embedding_metadata');
+      await this.exec('DELETE FROM embedding_backfill_state');
     });
   }
 
@@ -149,39 +146,34 @@ export class SQLiteMaintenanceService {
    * adapter (a file, not a table) are untouched.
    */
   async clearEmbeddingIndex(): Promise<void> {
-    await this.transaction(() => {
-      const db = this.getDb();
+    await this.transaction(async () => {
       for (const table of EMBEDDING_VECTOR_TABLES) {
-        this.bridge.exec(db, `DROP TABLE IF EXISTS ${table}`);
-        this.bridge.exec(db, `CREATE VIRTUAL TABLE IF NOT EXISTS ${table} USING vec0(embedding float[384])`);
+        await this.exec(`DROP TABLE IF EXISTS ${table}`);
+        await this.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS ${table} USING vec0(embedding float[384])`);
       }
       for (const table of EMBEDDING_METADATA_TABLES) {
-        this.bridge.exec(db, `DELETE FROM ${table}`);
+        await this.exec(`DELETE FROM ${table}`);
       }
-      return Promise.resolve();
     });
   }
 
   async rebuildFTSIndexes(): Promise<void> {
-    await this.transaction(() => {
-      const db = this.getDb();
-      this.bridge.exec(db, `
+    await this.transaction(async () => {
+      await this.exec(`
         INSERT INTO workspace_fts(workspace_fts) VALUES ('rebuild');
       `);
-      this.bridge.exec(db, `
+      await this.exec(`
         INSERT INTO conversation_fts(conversation_fts) VALUES ('rebuild');
       `);
-      this.bridge.exec(db, `
+      await this.exec(`
         INSERT INTO message_fts(message_fts) VALUES ('rebuild');
       `);
-      return Promise.resolve();
     });
   }
 
-  vacuum(): Promise<void> {
+  async vacuum(): Promise<void> {
     try {
-      this.bridge.exec(this.getDb(), 'VACUUM');
-      return Promise.resolve();
+      await this.exec('VACUUM');
     } catch (error) {
       console.error('[SQLiteCacheManager] Vacuum failed:', error);
       throw error;
@@ -313,8 +305,7 @@ export class SQLiteMaintenanceService {
   async getObjectPageUsage(): Promise<SQLiteObjectPageUsage[] | null> {
     try {
       const pageSizeBytes = await this.readPragmaNumber('page_size');
-      const rows = this.bridge.query<{ name: string; pages: number; bytes: number }>(
-        this.getDb(),
+      const rows = await this.query<{ name: string; pages: number; bytes: number }>(
         'SELECT name, COUNT(*) AS pages, SUM(pgsize) AS bytes FROM dbstat GROUP BY name ORDER BY bytes DESC'
       );
       return rows.map(row => ({

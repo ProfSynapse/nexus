@@ -57,22 +57,21 @@ const sqliteModuleFactory = sqlite3InitModule as unknown as SQLiteModuleFactory;
 
 export class SQLiteWasmBridge {
   async initializeModule(wasmBinary: ArrayBuffer): Promise<SQLiteWasmModule> {
-    const initOptions: SQLiteInitOptions = {
-      instantiateWasm: (imports, successCallback) => {
-        WebAssembly.instantiate(wasmBinary, imports)
-          .then(result => {
-            successCallback(result.instance);
-          })
-          .catch(err => {
-            console.error('[SQLiteCacheManager] WASM instantiation failed:', err);
-          });
-        return {};
-      },
-      print: () => undefined,
-      printErr: (msg: string) => console.error('[SQLite]', msg)
-    };
-
-    return sqliteModuleFactory(initOptions);
+    return new Promise<SQLiteWasmModule>((resolve, reject) => {
+      const initOptions: SQLiteInitOptions = {
+        instantiateWasm: (imports, successCallback) => {
+          // A rejected instantiate must settle open(), including when running
+          // in a worker with a vault lock that close() is waiting to release.
+          WebAssembly.instantiate(wasmBinary, imports)
+            .then(result => successCallback(result.instance))
+            .catch(reject);
+          return {};
+        },
+        print: () => undefined,
+        printErr: (msg: string) => console.error('[SQLite]', msg)
+      };
+      void sqliteModuleFactory(initOptions).then(resolve, reject);
+    });
   }
 
   createMemoryDatabase(module: SQLiteWasmModule): SQLiteDatabaseHandle {

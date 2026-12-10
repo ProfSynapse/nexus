@@ -1,4 +1,5 @@
 import esbuild from "esbuild";
+import { sqliteWorkerPlugin } from "./scripts/sqlite-worker-build.mjs";
 import process from "process";
 import { builtinModules, createRequire } from "node:module";
 import { copyFileSync, existsSync, mkdirSync } from "fs";
@@ -79,7 +80,7 @@ const context = await esbuild.context({
   outfile: "main.js",
   platform: "node",
   mainFields: ["browser", "module", "main"],
-  plugins: [copyWasmPlugin],
+  plugins: [copyWasmPlugin, sqliteWorkerPlugin],
   alias: {
     // Force browser/WASM version of sqlite3-vec (avoids native better-sqlite3)
     // Use the raw WASM module to get access to sqlite3.capi for serialize/deserialize

@@ -126,6 +126,14 @@ export class CacheBackendMigration {
       );
     }
 
+    // Synced settings may be stale. A published device-local file always
+    // wins over a legacy vault cache, even if another device reset the flag.
+    if (persisted?.migrationState !== 'verified' || persisted.backend !== 'idb') {
+      if ((await this.opts.blobStore.getMetadata())?.backend === 'opfs') {
+        await this.opts.stateAccessor.write({ backend: 'idb', migrationState: 'verified' });
+        return { outcome: 'verified' };
+      }
+    }
     const legacyExists = await this.adapterExists(this.opts.legacyDbPath);
     if (!legacyExists) {
       // Fresh desktop install — no legacy file to migrate. Mark verified

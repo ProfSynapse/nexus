@@ -54,10 +54,7 @@ filename per device and must not be collapsed by shard index.
 
 ## Cache backends, and the cloud-sync rule
 
-`createCacheBlobStore` (src/database/storage/CacheBlobStoreFactory.ts) picks the
-backend by platform: **IndexedDB on desktop, the vault adapter file on mobile**.
-The IDB record key comes from `computeIdbKey`, which prefers Obsidian's runtime
-`app.appId` and falls back to a hash of the vault base path.
+On desktop, SQLite runs in a dedicated worker using the origin-private file system (OPFS). SQLite commits flush changed pages. IndexedDB holds the migration marker and cache size. The worker imports the previous IndexedDB image before publishing the marker. Both stores use the install identity from `computeIdbKey`. Mobile uses the vault adapter file. Desktop hosts missing the required file APIs can still open their legacy blob cache.
 
 This split is not a preference. The desktop cache moved out of the vault because a
 large `cache.db` inside a cloud-synced folder conflict-copies mid-write and hangs

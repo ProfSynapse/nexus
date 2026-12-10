@@ -93,3 +93,17 @@ describe('IndexedDBCacheBlobStore', () => {
     }
   });
 });
+
+it('publishes a small file marker and distinguishes an explicit rebuild from a missing record', async () => {
+  const store = new IndexedDBCacheBlobStore({ idbKey: 'migration', factory: new IDBFactory() });
+  await expect(store.readRecord()).resolves.toBeNull();
+  await store.write(new Uint8Array([1, 2]).buffer);
+  await expect(store.read()).resolves.toHaveProperty('byteLength', 2);
+  await store.markFileSaved(3_000_000_000);
+  await store.write(new Uint8Array([3]).buffer); // Late legacy migration or older plugin.
+  await expect(store.readRecord()).resolves.toEqual({ backend: 'opfs', size: 3_000_000_000, mtime: expect.any(Number) });
+  await expect(store.read()).resolves.toBeNull();
+  await store.remove();
+  await expect(store.getMetadata()).resolves.toBeNull();
+  await expect(store.readRecord()).resolves.toHaveProperty('backend', 'reset');
+});
