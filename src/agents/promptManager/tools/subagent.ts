@@ -18,6 +18,20 @@ import type { RemoteAgentJobService } from '../../../services/remoteAgents/Remot
 import type { SubagentExecutor } from '../../../services/chat/SubagentExecutor';
 import type { ConversationAgentSettings } from '../../../services/llm/utils/SubagentModelResolver';
 import { ExternalSubagentPreflightError, type ExternalSubagentService } from '../../../services/chat/ExternalSubagentService';
+import type { ThinkingEffort } from '../../../types/llm/ProviderTypes';
+import { THINKING_EFFORTS } from '../../../services/llm/utils/thinkingLevels';
+
+/** Shared by external start and continuation so their CLI flags cannot drift. */
+export const SUBAGENT_THINKING_SCHEMA_PROPERTIES = {
+  thinkingEnabled: {
+    type: 'boolean',
+    description: 'Optional per-turn thinking override for external API jobs. Omit to inherit saved chat thinking, or vault agent defaults for new/legacy chats. Unsupported explicit requests fail before launch.',
+  },
+  thinkingEffort: {
+    type: 'string', enum: [...THINKING_EFFORTS],
+    description: 'Optional external API thinking effort. Implies thinkingEnabled true; the exact effort must be supported by the selected model. Does not change vault defaults.',
+  },
+};
 
 export interface SubagentToolParams extends CommonParameters {
   /** Clear description of what the subagent should accomplish */
@@ -27,6 +41,8 @@ export interface SubagentToolParams extends CommonParameters {
   model?: string;
   /** Enable provider-native web search for an external API turn. */
   webSearch?: boolean;
+  thinkingEnabled?: boolean;
+  thinkingEffort?: ThinkingEffort;
   /** Connected remote agent ID; omit for a local Nexus subagent. */
   target?: string;
   /** Self-contained context to send with a delegated task. */
@@ -302,6 +318,7 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
     const toolSchema = {
       type: 'object',
       properties: {
+        ...SUBAGENT_THINKING_SCHEMA_PROPERTIES,
         provider: {
           type: 'string',
           enum: ['openai', 'anthropic'],

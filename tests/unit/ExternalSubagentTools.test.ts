@@ -25,10 +25,10 @@ describe('external subagent tools', () => {
     const tool = new SubagentTool();
     tool.setExternalSubagentService(getService);
     tool.setContextProvider(() => { throw new Error('Must not read the open chat'); });
-    const result = await tool.execute({ task: 'Read a fixture', provider: 'anthropic', model: 'exact-model' }, externalContext);
+    const result = await tool.execute({ task: 'Read a fixture', provider: 'anthropic', model: 'exact-model', thinkingEnabled: true, thinkingEffort: 'high' }, externalContext);
     expect(result.success).toBe(true);
     expect(service.start).toHaveBeenCalledWith(
-      expect.objectContaining({ task: 'Read a fixture', provider: 'anthropic', model: 'exact-model' }),
+      expect.objectContaining({ task: 'Read a fixture', provider: 'anthropic', model: 'exact-model', thinkingEnabled: true, thinkingEffort: 'high' }),
       { workspaceId: 'workspace-A', sessionId: 'session-A' },
     );
   });
@@ -52,7 +52,7 @@ describe('external subagent tools', () => {
 
   it('forwards explicit continuation and transcript selection with authoritative scope', async () => {
     const { service, getService } = setup();
-    const params = { branchId: 'branch-1', task: 'Follow up', provider: 'openai', model: 'exact', webSearch: true };
+    const params = { branchId: 'branch-1', task: 'Follow up', provider: 'openai', model: 'exact', webSearch: true, thinkingEffort: 'high' as const };
     expect((await new SubagentContinueTool(getService).execute(params, externalContext)).success).toBe(true);
     expect(service.continue).toHaveBeenCalledWith('branch-1', params, { workspaceId: 'workspace-A', sessionId: 'session-A' });
     await new SubagentJobTool('status', getService).execute({ branchId: 'branch-1', includeMessages: true }, externalContext);

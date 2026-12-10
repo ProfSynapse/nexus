@@ -84,6 +84,16 @@ External runs do not support `--continue-branch-id` or remote `--target`.
 They cannot spawn or manage other subagents. With `nexus acp`, an ACP client
 can manage prompts, cancellation and completion as a provider session.
 
+For an external API turn, `--thinking-effort high` enables that exact reasoning
+level without changing vault defaults. Accepted names are low, medium, high,
+xhigh and max; the selected model must support the exact level. The same flag
+works on `prompt sub-continue`. Alternatively, `--thinking-enabled true` uses
+the inherited effort, while false disables thinking for the turn; never combine
+false with an effort. Omit both on start to inherit vault agent defaults;
+continuation retains saved chat thinking, falling back to defaults for legacy
+chats. Unsupported
+explicit requests fail before generation; status reports the saved `thinking`.
+
 `--max-iterations` limits individual model-requested tool calls from 1 to 50
 (default 10). It does not limit dollars, output tokens, or the work an inner
 tool command can perform. Ask the user before materially expanding an

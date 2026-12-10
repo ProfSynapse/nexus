@@ -207,7 +207,7 @@ it('negotiates honest v1 capabilities and creates a persistent session without c
 });
 
 it('keeps prompt pending, buffers revised drafts, and follows up on the same branch', async () => {
-    const client = peer.client({ webSearch: true, maxIterations: 7 });
+    const client = peer.client({ webSearch: true, maxIterations: 7, thinkingEffort: 'high' });
     const sessionId = await client.session();
     const prompt = client.send('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'First task with "quotes"\nand C:\\source.' }] });
     await until(() => peer.calls.some(call => call.command === 'prompt sub-status'), 'first status');
@@ -225,15 +225,31 @@ it('keeps prompt pending, buffers revised drafts, and follows up on the same bra
     const updates = client.messages.filter(message => message.method === 'session/update');
     expect(updates.map(message => ((message.params!.update as Json).content as Json).text)).toEqual(['Authoritative revised final answer']);
     const start = peer.calls.find(call => call.command === 'prompt sub')!;
-    expect(start.flags).toMatchObject({ provider: 'openai', model: 'exact-model', 'web-search': 'true', 'max-iterations': '7', task: 'First task with "quotes"\nand C:\\source.' });
+    expect(start.flags).toMatchObject({ provider: 'openai', model: 'exact-model', 'web-search': 'true', 'max-iterations': '7', 'thinking-enabled': 'true', 'thinking-effort': 'high', task: 'First task with "quotes"\nand C:\\source.' });
     const followup = client.send('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'Continue this chat' }] });
     await until(() => peer.calls.some(call => call.command === 'prompt sub-continue'), 'saved continuation');
     const continued = peer.calls.find(call => call.command === 'prompt sub-continue')!;
     expect(continued.flags['branch-id']).toBe('saved-branch-1');
+    expect(continued.flags).toMatchObject({ 'thinking-enabled': 'true', 'thinking-effort': 'high' });
     expect(continued.envelope).toMatchObject(peer.canonical);
     expect(peer.starts).toBe(1);
     peer.terminal('saved-branch-1');
     expect((await client.reply(followup)).result).toEqual({ stopReason: 'end_turn' });
+});
+
+it('persists a fixed thinking override and rejects loading it with a different or omitted effort', async () => {
+    const original = peer.client({ thinkingEffort: 'high' });
+    const sessionId = await original.session();
+    expect(JSON.parse(readFileSync(join(peer.registryDir, `${sessionId}.json`), 'utf8'))).toMatchObject({ thinkingEffort: 'high' });
+    await original.close();
+    for (const override of [{ thinkingEffort: 'low' }, {}]) {
+        const changed = peer.client(override); await changed.initialize();
+        expect((await changed.request('session/load', { sessionId, cwd: '/client/project', mcpServers: [] })).error?.message).toContain('belongs to thinkingEffort');
+        await changed.close();
+    }
+    const matching = peer.client({ thinkingEffort: 'high' }); await matching.initialize();
+    expect((await matching.request('session/load', { sessionId, cwd: '/client/project', mcpServers: [] })).error).toBeUndefined();
+    expect(peer.calls).toHaveLength(0);
 });
 
 it('handles cancel while acceptance is pending and only finishes after Nexus saves cancelled state', async () => {

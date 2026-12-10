@@ -1,4 +1,7 @@
 /** ACP has its own flags and must not consume any text from `nexus use`. */
+import type { ThinkingEffort } from '../src/types/llm/ProviderTypes';
+import { THINKING_EFFORTS } from '../src/services/llm/utils/thinkingLevels';
+
 export interface AcpArguments {
     vault: string;
     workspace: string;
@@ -7,9 +10,10 @@ export interface AcpArguments {
     webSearch: boolean;
     registryDir?: string;
     maxIterations?: number;
+    thinkingEffort?: ThinkingEffort;
 }
 
-const VALUES = new Set(['vault', 'workspace', 'provider', 'model', 'registry-dir', 'max-iterations']);
+const VALUES = new Set(['vault', 'workspace', 'provider', 'model', 'registry-dir', 'max-iterations', 'thinking-effort']);
 const SWITCHES = new Set(['help', 'web-search']);
 
 export const ACP_USAGE = `nexus acp — expose Nexus as a local ACP provider
@@ -24,6 +28,7 @@ Options:
   --model <exact-id>       Required exact API model; no automatic fallback
   --web-search            Enable the provider's native web search for these sessions
   --max-iterations <1-50>  Optional model-requested tool-call allowance per turn
+  --thinking-effort <effort> Enable per-turn thinking: low, medium, high, xhigh, max
   --registry-dir <path>    Optional private local session-registry directory
   --help                  Show this help without connecting to Obsidian
 
@@ -71,8 +76,12 @@ export function parseAcpInvocation(argv: string[]): { help: true } | { options: 
     if (maxIterations !== undefined && (!Number.isInteger(maxIterations) || maxIterations < 1 || maxIterations > 50)) {
         throw new Error('ACP --max-iterations must be an integer from 1 to 50.');
     }
+    const rawEffort = values['thinking-effort'];
+    function isThinkingEffort(value: string): value is ThinkingEffort { return THINKING_EFFORTS.some(effort => effort === value); }
+    if (rawEffort !== undefined && !isThinkingEffort(rawEffort)) throw new Error(`ACP --thinking-effort must be one of ${THINKING_EFFORTS.join(', ')}.`);
     return { options: {
         vault: values.vault, workspace: values.workspace, provider: values.provider,
         model: values.model, webSearch, registryDir: values['registry-dir'], maxIterations,
+        ...(rawEffort !== undefined ? { thinkingEffort: rawEffort } : {}),
     } };
 }

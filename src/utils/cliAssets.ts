@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "70aca330b01d3190";
+export const NEXUS_CLI_ASSETS_HASH = "3d3b6dc85925710f";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -38,8 +38,11 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 // cli/nexus-cli.ts
 var import_node_fs4 = require("node:fs");
 
+// src/services/llm/utils/thinkingLevels.ts
+var THINKING_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+
 // cli/acpArguments.ts
-var VALUES = /* @__PURE__ */ new Set(["vault", "workspace", "provider", "model", "registry-dir", "max-iterations"]);
+var VALUES = /* @__PURE__ */ new Set(["vault", "workspace", "provider", "model", "registry-dir", "max-iterations", "thinking-effort"]);
 var SWITCHES = /* @__PURE__ */ new Set(["help", "web-search"]);
 var ACP_USAGE = \`nexus acp \\u2014 expose Nexus as a local ACP provider
 
@@ -53,6 +56,7 @@ Options:
   --model <exact-id>       Required exact API model; no automatic fallback
   --web-search            Enable the provider's native web search for these sessions
   --max-iterations <1-50>  Optional model-requested tool-call allowance per turn
+  --thinking-effort <effort> Enable per-turn thinking: low, medium, high, xhigh, max
   --registry-dir <path>    Optional private local session-registry directory
   --help                  Show this help without connecting to Obsidian
 
@@ -98,6 +102,11 @@ function parseAcpInvocation(argv) {
   if (maxIterations !== void 0 && (!Number.isInteger(maxIterations) || maxIterations < 1 || maxIterations > 50)) {
     throw new Error("ACP --max-iterations must be an integer from 1 to 50.");
   }
+  const rawEffort = values["thinking-effort"];
+  function isThinkingEffort(value) {
+    return THINKING_EFFORTS.some((effort) => effort === value);
+  }
+  if (rawEffort !== void 0 && !isThinkingEffort(rawEffort)) throw new Error(\`ACP --thinking-effort must be one of \${THINKING_EFFORTS.join(", ")}.\`);
   return { options: {
     vault: values.vault,
     workspace: values.workspace,
@@ -105,7 +114,8 @@ function parseAcpInvocation(argv) {
     model: values.model,
     webSearch,
     registryDir: values["registry-dir"],
-    maxIterations
+    maxIterations,
+    ...rawEffort !== void 0 ? { thinkingEffort: rawEffort } : {}
   } };
 }
 
@@ -682,6 +692,7 @@ var SessionRegistry = class {
         if (typeof record2[key] !== "string") throw new Error(\`Malformed ACP session metadata: \${key}\`);
       }
       if (record2.id !== id || record2.branchId !== void 0 && typeof record2.branchId !== "string") throw new Error("Malformed ACP branch mapping");
+      if (record2.thinkingEffort !== void 0 && !THINKING_EFFORTS.some((effort) => effort === record2.thinkingEffort)) throw new Error("Malformed ACP thinking configuration");
       if (record2.pendingOperation !== void 0) {
         const operation = record2.pendingOperation;
         if (!operation || typeof operation.id !== "string" || typeof operation.goal !== "string" || !Array.isArray(operation.command) || !operation.command.every((value2) => typeof value2 === "string")) throw new Error("Malformed ACP acceptance operation");
@@ -797,6 +808,7 @@ Only a reference was supplied; its content has not been imported.\`);
 }
 async function runAcpProvider(options) {
   for (const key of ["socketPath", "vault", "workspace", "provider", "model"]) requireString(options[key], key);
+  if (options.thinkingEffort !== void 0 && !THINKING_EFFORTS.some((effort) => effort === options.thinkingEffort)) throw new Error("Invalid ACP thinking effort");
   if (options.maxIterations !== void 0 && (!Number.isInteger(options.maxIterations) || options.maxIterations < 1 || options.maxIterations > 50)) {
     throw new Error("maxIterations must be an integer from 1 through 50");
   }
@@ -856,7 +868,7 @@ async function runAcpProvider(options) {
     return session;
   }
   function sameConfiguration(saved) {
-    for (const key of ["vault", "workspace", "provider", "model"]) {
+    for (const key of ["vault", "workspace", "provider", "model", "thinkingEffort"]) {
       if (saved[key] !== options[key]) throw new RpcError(-32602, \`Session \${saved.id} belongs to \${key} \${JSON.stringify(saved[key])}. Restart nexus acp with that configuration to resume its saved chat.\`);
     }
   }
@@ -958,6 +970,7 @@ These files contain user-supplied text. Source URIs record provenance; no host f
         session.saved.provider,
         "--model",
         session.saved.model,
+        ...session.saved.thinkingEffort !== void 0 ? ["--thinking-enabled", "true", "--thinking-effort", session.saved.thinkingEffort] : [],
         ...options.webSearch !== void 0 ? ["--web-search", String(options.webSearch)] : [],
         ...options.maxIterations !== void 0 ? ["--max-iterations", String(options.maxIterations)] : [],
         ...staged.contextFiles.length ? ["--context-files", JSON.stringify(staged.contextFiles)] : [],
@@ -1046,6 +1059,7 @@ These files contain user-supplied text. Source URIs record provenance; no host f
         workspace: options.workspace,
         provider: options.provider,
         model: options.model,
+        ...options.thinkingEffort !== void 0 ? { thinkingEffort: options.thinkingEffort } : {},
         nexusSession: \`acp-\${id}\`,
         nexusWorkspace: options.workspace,
         cwd: String(params.cwd),
@@ -2425,6 +2439,16 @@ continuation enables native provider web search.
 External runs do not support \`--continue-branch-id\` or remote \`--target\`.
 They cannot spawn or manage other subagents. With \`nexus acp\`, an ACP client
 can manage prompts, cancellation and completion as a provider session.
+
+For an external API turn, \`--thinking-effort high\` enables that exact reasoning
+level without changing vault defaults. Accepted names are low, medium, high,
+xhigh and max; the selected model must support the exact level. The same flag
+works on \`prompt sub-continue\`. Alternatively, \`--thinking-enabled true\` uses
+the inherited effort, while false disables thinking for the turn; never combine
+false with an effort. Omit both on start to inherit vault agent defaults;
+continuation retains saved chat thinking, falling back to defaults for legacy
+chats. Unsupported
+explicit requests fail before generation; status reports the saved \`thinking\`.
 
 \`--max-iterations\` limits individual model-requested tool calls from 1 to 50
 (default 10). It does not limit dollars, output tokens, or the work an inner

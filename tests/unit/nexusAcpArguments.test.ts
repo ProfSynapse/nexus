@@ -18,6 +18,12 @@ describe('Nexus ACP invocation', () => {
         expect(parseAcpInvocation(['--vault', 'practice', 'acp', ...flags.slice(2)])).toMatchObject({ options: { vault: 'practice' } });
     });
 
+    it('accepts exact thinking effort flags and rejects unsupported effort before connecting', () => {
+        expect(parseAcpInvocation(['acp', ...flags, '--thinking-effort', 'high'])).toMatchObject({ options: { thinkingEffort: 'high' } });
+        expect(() => parseAcpInvocation(['acp', ...flags, '--thinking-effort', 'ultra'])).toThrow('thinking-effort must be one of');
+        expect(() => parseAcpInvocation(['acp', ...flags, '--thinking-effort', 'high', '--thinking-effort', 'low'])).toThrow('Duplicate');
+    });
+
     it('offers offline help and rejects typo, duplicate and unsupported flags', () => {
         expect(parseAcpInvocation(['acp', '--help'])).toEqual({ help: true });
         expect(() => parseAcpInvocation(['acp', ...flags, '--web-seach'])).toThrow('Unknown ACP');

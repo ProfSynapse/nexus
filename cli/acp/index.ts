@@ -5,6 +5,8 @@ import { StringDecoder } from 'node:string_decoder';
 import { McpLineClient } from '../mcpLineClient';
 import { NexusBackend, NexusToolError, record } from './backend';
 import { defaultRegistryDir, SavedSession, SessionRegistry } from './registry';
+import type { ThinkingEffort } from '../../src/types/llm/ProviderTypes';
+import { THINKING_EFFORTS } from '../../src/services/llm/utils/thinkingLevels';
 
 export interface AcpProviderOptions {
     socketPath: string;
@@ -12,6 +14,7 @@ export interface AcpProviderOptions {
     workspace: string;
     provider: string;
     model: string;
+    thinkingEffort?: ThinkingEffort;
     webSearch?: boolean;
     maxIterations?: number;
     registryDir?: string;
@@ -66,6 +69,7 @@ export function parsePrompt(prompt: unknown): PromptMaterial {
 /** Starts no model job until a session/prompt request arrives. */
 export async function runAcpProvider(options: AcpProviderOptions): Promise<void> {
     for (const key of ['socketPath', 'vault', 'workspace', 'provider', 'model'] as const) requireString(options[key], key);
+    if (options.thinkingEffort !== undefined && !THINKING_EFFORTS.some(effort => effort === options.thinkingEffort)) throw new Error('Invalid ACP thinking effort');
     if (options.maxIterations !== undefined && (!Number.isInteger(options.maxIterations) || options.maxIterations < 1 || options.maxIterations > 50)) {
         throw new Error('maxIterations must be an integer from 1 through 50');
     }
@@ -110,7 +114,7 @@ export async function runAcpProvider(options: AcpProviderOptions): Promise<void>
         return session;
     }
     function sameConfiguration(saved: SavedSession): void {
-        for (const key of ['vault', 'workspace', 'provider', 'model'] as const) {
+        for (const key of ['vault', 'workspace', 'provider', 'model', 'thinkingEffort'] as const) {
             if (saved[key] !== options[key]) throw new RpcError(-32602, `Session ${saved.id} belongs to ${key} ${JSON.stringify(saved[key])}. Restart nexus acp with that configuration to resume its saved chat.`);
         }
     }
@@ -184,6 +188,7 @@ export async function runAcpProvider(options: AcpProviderOptions): Promise<void>
             const command = ['prompt', session.saved.branchId ? 'sub-continue' : 'sub',
                 ...(session.saved.branchId ? ['--branch-id', session.saved.branchId] : []),
                 '--task', staged.task, '--provider', session.saved.provider, '--model', session.saved.model,
+                ...(session.saved.thinkingEffort !== undefined ? ['--thinking-enabled', 'true', '--thinking-effort', session.saved.thinkingEffort] : []),
                 ...(options.webSearch !== undefined ? ['--web-search', String(options.webSearch)] : []),
                 ...(options.maxIterations !== undefined ? ['--max-iterations', String(options.maxIterations)] : []),
                 ...(staged.contextFiles.length ? ['--context-files', JSON.stringify(staged.contextFiles)] : []),
@@ -254,6 +259,7 @@ export async function runAcpProvider(options: AcpProviderOptions): Promise<void>
             checkClientImports(params);
             const id = 'nexus-' + randomUUID();
             const saved: SavedSession = { id, vault: options.vault, workspace: options.workspace, provider: options.provider, model: options.model,
+                ...(options.thinkingEffort !== undefined ? { thinkingEffort: options.thinkingEffort } : {}),
                 nexusSession: `acp-${id}`, nexusWorkspace: options.workspace, cwd: String(params.cwd), createdAt: new Date().toISOString() };
             const release = await registry.acquire(id);
             try { await registry.save(saved); } catch (error) { await release(); throw error; }

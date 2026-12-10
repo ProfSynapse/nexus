@@ -2,6 +2,7 @@ import { BaseTool } from '../../baseTool';
 import type { CommonParameters, CommonResult } from '../../../types';
 import type { ToolRuntimeContext } from '../../../types/tools/ToolRuntimeContext';
 import { ExternalSubagentPreflightError, type ExternalSubagentParams, type ExternalSubagentService } from '../../../services/chat/ExternalSubagentService';
+import { SUBAGENT_THINKING_SCHEMA_PROPERTIES } from './subagent';
 
 interface SubagentContinueParams extends CommonParameters, ExternalSubagentParams {
   branchId: string;
@@ -35,6 +36,7 @@ export class SubagentContinueTool extends BaseTool<SubagentContinueParams, Commo
     return this.getMergedSchema({
       type: 'object',
       properties: {
+        ...SUBAGENT_THINKING_SCHEMA_PROPERTIES,
         branchId: { type: 'string', description: 'Saved branch ID returned by prompt sub.' },
         task: { type: 'string', description: 'The next task or message to append to the saved chat.' },
         provider: { type: 'string', enum: ['openai', 'anthropic'], description: 'Explicit direct API provider. No fallback.' },

@@ -314,3 +314,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-10: ACP provider validation combined real stdio/MCP-peer tests with live source staging, saved-chat follow-ups, restart/load, native web search, cancellation and T3 delegation on both API providers. Mutation checks exposed lost citations/accounting, stale result leakage, readiness and acceptance-envelope defects. Existing protocols covered the work; no procedure change.
 
 - 2026-12-10: Linux deployment exposed an ACP CLI environment handoff gap for slow acceptance. A bundled production CLI dispatch with an ACP-boundary recorder failed when the handoff was removed and passed with it restored; the recorder never supplied the asserted timeout. Existing testing guidance covered the regression; no procedure change.
+
+- 2026-12-10: Per-job thinking overrides were checked through the real shared settings resolver and subagent executor, including saved continuation and fixed ACP session reloads. Removing the resolver override or session configuration guard made the targeted tests fail. Existing guidance covered the checks; no procedure change.

@@ -3,7 +3,10 @@ import type { LLMService } from '../llm/core/LLMService';
 import type { StreamingOptions } from '../llm/core/ProviderMessageBuilder';
 import type { Tool } from '../llm/adapters/types';
 import { getRetiredChatModel } from '../llm/types/RetiredChatModels';
-import { resolveAgentRunSettings } from '../llm/utils/SubagentModelResolver';
+import { resolveAgentRunSettings, type AgentRunSettings } from '../llm/utils/SubagentModelResolver';
+import { registryModelSupportsThinking } from '../llm/utils/modelCapabilityLookup';
+import { getSupportedThinkingEfforts, THINKING_EFFORTS } from '../llm/utils/thinkingLevels';
+import type { ThinkingEffort, ThinkingSettings } from '../../types/llm/ProviderTypes';
 import type { DirectToolExecutor } from './DirectToolExecutor';
 import { BranchService } from './BranchService';
 import { MessageQueueService } from './MessageQueueService';
@@ -30,6 +33,8 @@ export interface ExternalSubagentParams {
   provider: string;
   model: string;
   webSearch?: boolean;
+  thinkingEnabled?: boolean;
+  thinkingEffort?: ThinkingEffort;
 }
 
 export interface ExternalSubagentStatus extends ExternalSubagentScope {
@@ -41,6 +46,7 @@ export interface ExternalSubagentStatus extends ExternalSubagentScope {
   iterations: number;
   provider: string;
   model: string;
+  thinking?: ThinkingSettings;
   result?: string;
   error?: string;
   messages?: { role: 'user' | 'assistant'; content: string; id?: string; timestamp?: number }[];
@@ -90,8 +96,9 @@ export class ExternalSubagentService {
   async start(params: ExternalSubagentParams, scope: ExternalSubagentScope): Promise<{
     subagentId: string; branchId: string; conversationId: string; parentConversationId: string; status: 'started'; workspaceId: string; sessionId: string;
   }> {
+    let settings: AgentRunSettings;
     try {
-      await this.validateParams(params, scope);
+      settings = await this.validateParams(params, scope);
     } catch (error) {
       throw new ExternalSubagentPreflightError(error instanceof Error ? error.message : String(error));
     }
@@ -102,6 +109,7 @@ export class ExternalSubagentService {
         chatSettings: {
           workspaceId: scope.workspaceId, sessionId: scope.sessionId,
           providerId: params.provider, modelId: params.model, webSearch: params.webSearch ?? false,
+          thinking: settings.thinking,
         },
       },
     });
@@ -112,7 +120,7 @@ export class ExternalSubagentService {
     if (!message.success || !message.messageId) throw new Error(message.error || 'Could not save external task');
     if (this.disposed) throw new Error('External subagent service is closed');
 
-    const ids = await this.launch(params, scope, parent, message.messageId);
+    const ids = await this.launch(params, scope, parent, message.messageId, settings);
     return { ...ids, conversationId: ids.branchId, parentConversationId: parent.id, ...scope, status: 'started' };
   }
 
@@ -139,12 +147,12 @@ export class ExternalSubagentService {
       if (lastAssistant?.state === 'streaming' || lastAssistant?.state === 'draft') {
         throw new Error('The previous branch generation has not settled');
       }
-      await this.validateParams(params, scope);
+      const settings = await this.validateParams(params, scope, branch.metadata?.chatSettings?.thinking);
       const parentMessageId = branch.metadata?.parentMessageId;
       if (!parentMessageId) throw new Error('The branch has no parent message');
       this.deps.assertBranchSettled?.(branchId);
       launchAttempted = true;
-      const ids = await this.launch(params, scope, parent, parentMessageId, branchId);
+      const ids = await this.launch(params, scope, parent, parentMessageId, settings, branchId);
       launched = true;
       return { ...ids, conversationId: branchId, parentConversationId: parent.id, ...scope, status: 'continued' };
     } catch (error) {
@@ -155,7 +163,7 @@ export class ExternalSubagentService {
     }
   }
 
-  private async validateParams(params: ExternalSubagentParams, scope: ExternalSubagentScope): Promise<void> {
+  private async validateParams(params: ExternalSubagentParams, scope: ExternalSubagentScope, conversationThinking?: ThinkingSettings): Promise<AgentRunSettings> {
     if (this.disposed) throw new Error('External subagent service is closed');
     this.validateScope(scope);
     if (typeof params.task !== 'string' || !params.task.trim()) throw new Error('Task is required');
@@ -164,21 +172,47 @@ export class ExternalSubagentService {
     }
     if (typeof params.model !== 'string' || !params.model.trim()) throw new Error('An explicit model is required');
     if (params.webSearch !== undefined && typeof params.webSearch !== 'boolean') throw new Error('webSearch must be a boolean');
+    if (params.thinkingEnabled !== undefined && typeof params.thinkingEnabled !== 'boolean') throw new Error('thinkingEnabled must be a boolean');
+    if (params.thinkingEffort !== undefined && !THINKING_EFFORTS.some(effort => effort === params.thinkingEffort)) {
+      throw new Error(`thinkingEffort must be one of ${THINKING_EFFORTS.join(', ')}`);
+    }
+    if (params.thinkingEnabled === false && params.thinkingEffort !== undefined) throw new Error('thinkingEffort enables thinking; do not combine it with thinkingEnabled false');
     const cap = params.maxIterations ?? 10;
     if (!Number.isInteger(cap) || cap < 1 || cap > 50) throw new Error('maxIterations must be an integer from 1 to 50');
     await this.deps.llmService.waitForInit();
     const adapter = this.deps.llmService.getAdapter(params.provider);
     if (!adapter) throw new Error(`Provider not available: ${params.provider}`);
     const models = await adapter.listModels();
-    if (!models.some(model => model.id === params.model) || getRetiredChatModel(params.provider, params.model)) {
+    const selectedModel = models.find(model => model.id === params.model);
+    if (!selectedModel || getRetiredChatModel(params.provider, params.model)) {
       throw new Error(`Model '${params.model}' is not available for provider '${params.provider}'. Use an exact current model ID; no fallback is allowed.`);
     }
+    const defaults = this.deps.llmService.getAgentDefaults();
+    const hasOverride = params.thinkingEnabled !== undefined || params.thinkingEffort !== undefined;
+    const enabled = params.thinkingEnabled ?? (params.thinkingEffort !== undefined);
+    const effort = params.thinkingEffort ?? conversationThinking?.effort ?? defaults.thinking?.effort ?? 'medium';
+    if (hasOverride && enabled) {
+      const supportsThinking = selectedModel.supportsThinking ?? registryModelSupportsThinking(params.provider, params.model);
+      if (supportsThinking !== true) throw new Error(`Model '${params.model}' does not advertise thinking support; no thinking override was launched`);
+      const supportedEfforts = getSupportedThinkingEfforts(params.provider, params.model);
+      if (!supportedEfforts.includes(effort)) {
+        throw new Error(`Thinking effort '${effort}' is not supported by '${params.model}'; supported efforts: ${supportedEfforts.join(', ')}`);
+      }
+    }
+    const settings = resolveAgentRunSettings({
+      provider: params.provider, model: params.model, defaults,
+      ...(hasOverride ? { conversation: { thinking: { enabled, effort } } }
+        : conversationThinking ? { conversation: { thinking: conversationThinking } } : {}),
+    });
+    if (hasOverride && enabled && !settings.thinking.enabled) throw new Error(`Model '${params.model}' cannot enable thinking under the shared model capability rules`);
+    if (hasOverride && enabled && settings.thinking.effort !== effort) throw new Error(`Model '${params.model}' changed the requested thinking effort; no generation was launched`);
     if (this.disposed) throw new Error('External subagent service is closed');
+    return settings;
   }
 
   private async launch(
     params: ExternalSubagentParams, scope: ExternalSubagentScope, parent: IndividualConversation,
-    parentMessageId: string, existingBranchId?: string,
+    parentMessageId: string, settings: AgentRunSettings, existingBranchId?: string,
   ): Promise<{ subagentId: string; branchId: string }> {
     const maxIterations = params.maxIterations ?? 10;
     const queue = new MessageQueueService();
@@ -235,6 +269,7 @@ export class ExternalSubagentService {
             chatSettings: {
               ...parent.metadata?.chatSettings, ...scope,
               providerId: params.provider, modelId: params.model, webSearch: params.webSearch ?? false,
+              thinking: settings.thinking,
             },
             subagent: {
               task: params.task, subagentId, state: 'running', externalStatus: 'running',
@@ -262,9 +297,6 @@ export class ExternalSubagentService {
           .then(() => { this.runs.delete(entry[0]); this.reservedBranches.delete(entry[0]); });
         void entry[1].terminalWrite.catch(saveError => console.error('[External subagent] Could not save failure', saveError));
       },
-    });
-    const settings = resolveAgentRunSettings({
-      provider: params.provider, model: params.model, defaults: this.deps.llmService.getAgentDefaults(),
     });
     const turnParams = {
       task: params.task, context: params.taskContext, agent: params.persona,
@@ -310,6 +342,7 @@ export class ExternalSubagentService {
       iterations: typeof metadata.iterations === 'number' ? metadata.iterations : 0,
       provider: settings?.providerId ?? '',
       model: settings?.modelId ?? '',
+      thinking: settings?.thinking,
       result: status === 'running' ? liveAssistant?.content ?? assistant?.content
         : typeof metadata.externalResult === 'string' ? metadata.externalResult : assistant?.content,
       ...(includeMessages ? { messages: branch.messages.flatMap(message => message.role === 'user' || message.role === 'assistant'

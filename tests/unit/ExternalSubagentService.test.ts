@@ -47,7 +47,7 @@ function fixture(stream?: (options: StreamingOptions) => AsyncGenerator<ChatRunt
   const generateResponseStream = jest.fn((_messages: unknown, options: StreamingOptions) => stream
     ? stream(options)
     : (async function* (): AsyncGenerator<ChatRuntimeEvent> {
-      yield { type: 'response.resolved', provider: params.provider, model: params.model };
+      yield { type: 'response.resolved', provider: options.provider ?? params.provider, model: options.model ?? params.model };
       yield { type: 'assistant.delta', text: 'Synthetic result: reviewed.' };
       yield { type: 'turn.completed' };
     })());
@@ -67,6 +67,90 @@ function fixture(stream?: (options: StreamingOptions) => AsyncGenerator<ChatRunt
 }
 
 describe('ExternalSubagentService', () => {
+  it.each([
+    ['anthropic', 'claude-sonnet-5-5:1m'],
+    ['anthropic', 'claude-opus-5-5:1m'],
+    ['openai', 'gpt-6.1-sol'],
+  ])('applies per-job high thinking through the shared resolver and executor for %s/%s without changing defaults', async (provider, model) => {
+    const f = fixture();
+    const defaults = Object.freeze({ thinking: Object.freeze({ enabled: false, effort: 'medium' as const }) });
+    (f.deps.llmService.getAgentDefaults as jest.Mock).mockReturnValue(defaults);
+    (f.deps.llmService.getAdapter as jest.Mock).mockReturnValue({ listModels: async () => [{ id: model, supportsThinking: true }] });
+    const tool = new SubagentTool();
+    tool.setExternalSubagentService(async () => f.service);
+    const result = await tool.execute({ ...params, provider, model, thinkingEnabled: true, thinkingEffort: 'high' }, {
+      ...scope, source: 'mcp', conversationId: '', messageId: '',
+    });
+    expect(result.success).toBe(true);
+    if (!result.data || !('branchId' in result.data)) throw new Error('Missing accepted branch');
+    await flush();
+    expect(f.generateResponseStream.mock.calls[0][1]).toMatchObject({ provider, model, enableThinking: true, thinkingEffort: 'high' });
+    expect((await f.service.status(result.data.branchId, scope)).thinking).toEqual({ enabled: true, effort: 'high' });
+    const recreated = new ExternalSubagentService(f.deps);
+    await recreated.continue(result.data.branchId, { ...params, provider, model }, scope);
+    await flush();
+    expect(f.generateResponseStream.mock.calls.map(call => [call[1].enableThinking, call[1].thinkingEffort])).toEqual([[true, 'high'], [true, 'high']]);
+    expect(defaults).toEqual({ thinking: { enabled: false, effort: 'medium' } });
+    expect(f.createConversation).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to current vault defaults for a legacy branch without saved thinking metadata', async () => {
+    const f = fixture();
+    (f.deps.llmService.getAgentDefaults as jest.Mock).mockReturnValue({ thinking: { enabled: false, effort: 'low' } });
+    const started = await f.service.start({ ...params, thinkingEffort: 'high' }, scope);
+    await flush();
+    const settings = f.conversations.get(started.branchId)?.metadata?.chatSettings;
+    if (!settings) throw new Error('Missing saved branch settings');
+    delete settings.thinking;
+    await new ExternalSubagentService(f.deps).continue(started.branchId, params, scope);
+    await flush();
+    expect(f.generateResponseStream.mock.calls.map(call => [call[1].enableThinking, call[1].thinkingEffort])).toEqual([[true, 'high'], [false, 'low']]);
+  });
+
+  it('retains inherited defaults when thinking overrides are omitted and permits an explicit per-turn disable', async () => {
+    const f = fixture();
+    const defaults = { thinking: { enabled: true, effort: 'low' } };
+    (f.deps.llmService.getAgentDefaults as jest.Mock).mockReturnValue(defaults);
+    const started = await f.service.start(params, scope);
+    await flush();
+    await f.service.continue(started.branchId, { ...params, thinkingEnabled: false }, scope);
+    await flush();
+    expect(f.generateResponseStream.mock.calls.map(call => [call[1].enableThinking, call[1].thinkingEffort])).toEqual([[true, 'low'], [false, 'low']]);
+    expect(defaults).toEqual({ thinking: { enabled: true, effort: 'low' } });
+  });
+
+  it.each([
+    { thinkingEnabled: 'true', thinkingEffort: undefined },
+    { thinkingEnabled: true, thinkingEffort: 'ultra' },
+    { thinkingEnabled: false, thinkingEffort: 'high' },
+  ])('rejects malformed or contradictory thinking override before creating a chat: %p', async override => {
+    const f = fixture();
+    const tool = new SubagentTool();
+    tool.setExternalSubagentService(async () => f.service);
+    const result = await tool.execute({ ...params, ...override } as unknown as Parameters<SubagentTool['execute']>[0], {
+      ...scope, source: 'mcp', conversationId: '', messageId: '',
+    });
+    expect(result).toMatchObject({ success: false, data: { notStarted: true } });
+    expect(f.createConversation).not.toHaveBeenCalled();
+    expect(f.generateResponseStream).not.toHaveBeenCalled();
+  });
+
+  it.each([false, undefined])('rejects explicit reasoning on a model without advertised support (%s) before launch', async supportsThinking => {
+    const f = fixture();
+    (f.deps.llmService.getAdapter as jest.Mock).mockReturnValue({ listModels: async () => [{ id: 'custom-non-reasoning', supportsThinking }] });
+    await expect(f.service.start({ ...params, model: 'custom-non-reasoning', thinkingEffort: 'high' }, scope)).rejects.toMatchObject({ notStarted: true });
+    expect(f.createConversation).not.toHaveBeenCalled();
+    expect(f.generateResponseStream).not.toHaveBeenCalled();
+  });
+
+  it('rejects a model-specific effort that the existing adapter mapping would silently lower', async () => {
+    const f = fixture();
+    (f.deps.llmService.getAdapter as jest.Mock).mockReturnValue({ listModels: async () => [{ id: 'claude-opus-4-6:1m', supportsThinking: true }] });
+    await expect(f.service.start({ ...params, model: 'claude-opus-4-6:1m', thinkingEffort: 'xhigh' }, scope)).rejects.toThrow("effort 'xhigh' is not supported");
+    expect(f.createConversation).not.toHaveBeenCalled();
+    expect(f.generateResponseStream).not.toHaveBeenCalled();
+  });
+
   it('waits for provider initialization before validating a cold-start adapter', async () => {
     const f = fixture();
     let release!: () => void;

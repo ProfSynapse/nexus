@@ -4,6 +4,8 @@ import * as fs from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import type { ThinkingEffort } from '../../src/types/llm/ProviderTypes';
+import { THINKING_EFFORTS } from '../../src/services/llm/utils/thinkingLevels';
 
 export interface SavedSession {
     id: string;
@@ -11,6 +13,7 @@ export interface SavedSession {
     workspace: string;
     provider: string;
     model: string;
+    thinkingEffort?: ThinkingEffort;
     nexusSession: string;
     nexusWorkspace: string;
     cwd: string;
@@ -60,6 +63,7 @@ export class SessionRegistry {
                 if (typeof record[key] !== 'string') throw new Error(`Malformed ACP session metadata: ${key}`);
             }
             if (record.id !== id || (record.branchId !== undefined && typeof record.branchId !== 'string')) throw new Error('Malformed ACP branch mapping');
+            if (record.thinkingEffort !== undefined && !THINKING_EFFORTS.some(effort => effort === record.thinkingEffort)) throw new Error('Malformed ACP thinking configuration');
             if (record.pendingOperation !== undefined) {
                 const operation = record.pendingOperation as { id?: unknown; command?: unknown; goal?: unknown };
                 if (!operation || typeof operation.id !== 'string' || typeof operation.goal !== 'string' || !Array.isArray(operation.command) || !operation.command.every(value => typeof value === 'string')) throw new Error('Malformed ACP acceptance operation');

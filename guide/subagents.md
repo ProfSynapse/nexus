@@ -134,6 +134,17 @@ nexus use --session research-api --workspace Research \
 An overlapping or unsettled turn is rejected. `prompt sub-status` with
 `--include-messages true` also returns the saved user/assistant transcript.
 `--web-search true` on start or continuation enables native provider web search.
+
+For external API jobs, `--thinking-effort high` enables that exact reasoning
+level for the turn without changing vault defaults. Supported names are `low`,
+`medium`, `high`, `xhigh` and `max`, subject to the selected model's capabilities.
+`--thinking-enabled true` enables thinking with the inherited effort;
+`--thinking-enabled false` disables it for that turn. Do not combine false with
+an effort. Omit both on a new job to inherit vault agent defaults; continuation
+retains the saved chat setting, with defaults as the fallback for legacy chats.
+Unsupported
+explicit requests fail before generation, and `prompt sub-status` reports the
+effective saved `thinking` setting. The same flags apply to `prompt sub-continue`.
 These additions are not in the original 5.23.0 release.
 
 External jobs do not accept `--target` or the native-chat parameter

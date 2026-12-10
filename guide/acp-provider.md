@@ -32,6 +32,16 @@ The vault, workspace and model above are examples. Use values discovered in
 your own vault. The command requires an explicit vault, workspace, provider
 and model. `nexus acp --help` works without a running vault.
 
+Add `--thinking-effort high` to enable a per-turn thinking override for a
+model that supports it. Accepted effort names are `low`, `medium`, `high`,
+`xhigh` and `max`; the selected model must support the exact level. Unsupported
+explicit requests fail before generation rather than silently lowering effort.
+Without this flag, the vault's existing agent defaults apply. The override
+travels on both the first turn and follow-ups and does not change those defaults.
+It is part of the saved ACP configuration: reopening a chat requires the same
+override, while older sessions without one still load without the flag. Create
+a separate provider instance when adding an override to an existing setup.
+
 T3 supports local ACP commands through its existing
 [ACP provider integration](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-acp.md).
 No T3 source patch or separate copy of your API keys is required.

@@ -33,13 +33,13 @@ beforeAll(async () => {
 });
 afterAll(() => rmSync(bundleDir, { recursive: true, force: true }));
 
-function dispatch(timeout: string | undefined): Record<string, unknown> {
+function dispatch(timeout: string | undefined, extra: string[] = []): Record<string, unknown> {
     const env = { ...process.env };
     if (timeout === undefined) delete env.NEXUS_CLI_TOOL_TIMEOUT_MS;
     else env.NEXUS_CLI_TOOL_TIMEOUT_MS = timeout;
     const output = execFileSync(process.execPath, [bundle, 'acp',
         '--vault', 'timeout-dispatch-test', '--workspace', 'test-workspace',
-        '--provider', 'openai', '--model', 'exact-test-model'], { env, encoding: 'utf8' });
+        '--provider', 'openai', '--model', 'exact-test-model', ...extra], { env, encoding: 'utf8' });
     return JSON.parse(output) as Record<string, unknown>;
 }
 
@@ -52,6 +52,11 @@ it('passes the configured tool-call timeout through the production ACP CLI dispa
 
 it('uses the shared timeout parser rather than passing a raw environment string', () => {
     expect(dispatch('1234.9').toolCallTimeoutMs).toBe(1234);
+});
+
+it('passes explicit thinking effort through the real CLI parser and ACP dispatch', () => {
+    expect(dispatch(undefined, ['--thinking-effort', 'high']).thinkingEffort).toBe('high');
+    expect(dispatch(undefined)).not.toHaveProperty('thinkingEffort');
 });
 
 it.each([undefined, '', '0', '-1', 'invalid'])('leaves the ACP default intact for timeout %p', value => {

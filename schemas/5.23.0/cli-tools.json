@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T14:15:15.104Z",
+  "generatedAt": "2026-12-10T15:47:08.745Z",
   "selector": "--help",
   "toolCount": 81,
   "agentCount": 13,
@@ -2037,8 +2037,24 @@
       "tool": "subagent",
       "description": "Spawn an autonomous subagent to work on a task in the background.\n\nThe subagent runs independently, using tools as needed, until it completes.\nResults are delivered into the originating chat when the subagent finishes.\nExternal CLI/MCP callers must supply provider and model (direct openai or anthropic).\nExternal runs return a branch ID immediately; retrieve results with prompt sub-status\nor stop the run with prompt sub-cancel. Keep the same session and workspace.\n\nUse for:\n- Deep research tasks requiring multiple searches\n- Analysis tasks that need file reading and processing\n- Complex operations you want to run in parallel\n\nLocal subagents have access to Nexus tools via getTools.\nFor a connected remote agent, supply its target ID and a self-contained task and context.\nRemote agents use their own tools and environment; they do not automatically have access\nto Nexus tools, this conversation, or the vault. Do not resubmit a task while it is running.\nRemote targets do not accept local persona, toolset, contextFiles, maxIterations, or continueBranchId.\n\nTo continue a subagent that hit max iterations, provide continueBranchId.",
       "command": "prompt sub",
-      "usage": "prompt sub [--provider <provider>] [--web-search] [--model <model>] <task> [--target <target>] [--task-context <taskContext>] [--persona <persona>] [--toolset <toolset>] [--context-files <contextFiles>] [--max-iterations <maxIterations>] [--continue-branch-id <continueBranchId>]",
+      "usage": "prompt sub [--thinking-enabled] [--thinking-effort <thinkingEffort>] [--provider <provider>] [--web-search] [--model <model>] <task> [--target <target>] [--task-context <taskContext>] [--persona <persona>] [--toolset <toolset>] [--context-files <contextFiles>] [--max-iterations <maxIterations>] [--continue-branch-id <continueBranchId>]",
       "arguments": [
+        {
+          "name": "thinkingEnabled",
+          "flag": "--thinking-enabled",
+          "type": "boolean",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Optional per-turn thinking override for external API jobs. Omit to inherit saved chat thinking, or vault agent defaults for new/legacy chats. Unsupported explicit requests fail before launch. (boolean)"
+        },
+        {
+          "name": "thinkingEffort",
+          "flag": "--thinking-effort",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Optional external API thinking effort. Implies thinkingEnabled true; the exact effort must be supported by the selected model. Does not change vault defaults. (One of: [\"low\", \"medium\", \"high\", \"xhigh\", \"max\"])"
+        },
         {
           "name": "provider",
           "flag": "--provider",
@@ -2129,7 +2145,7 @@
         }
       ],
       "examples": [
-        "prompt sub --provider \"provider-value\" --model \"model-value\" \"task-value\" --target \"target-value\" --task-context \"taskContext-value\" --persona \"persona-value\" --toolset '{\"key\":\"value\"}' --context-files \"value-1,value-2\" --max-iterations 1 --continue-branch-id \"continueBranchId-value\""
+        "prompt sub --thinking-effort \"thinkingEffort-value\" --provider \"provider-value\" --model \"model-value\" \"task-value\" --target \"target-value\" --task-context \"taskContext-value\" --persona \"persona-value\" --toolset '{\"key\":\"value\"}' --context-files \"value-1,value-2\" --max-iterations 1 --continue-branch-id \"continueBranchId-value\""
       ]
     },
     {
@@ -2157,8 +2173,24 @@
       "tool": "subContinue",
       "description": "Append a new task to the same saved external API subagent chat. Supply the branch ID, explicit direct openai or anthropic provider and exact model. Use the same workspace and session. Wait for the previous turn to settle; never retry an uncertain submission. Retrieve the saved transcript with prompt sub-status --include-messages.",
       "command": "prompt sub-continue",
-      "usage": "prompt sub-continue <branchId> <task> <provider> <model> [--task-context <taskContext>] [--context-files <contextFiles>] [--web-search] [--max-iterations <maxIterations>]",
+      "usage": "prompt sub-continue [--thinking-enabled] [--thinking-effort <thinkingEffort>] <branchId> <task> <provider> <model> [--task-context <taskContext>] [--context-files <contextFiles>] [--web-search] [--max-iterations <maxIterations>]",
       "arguments": [
+        {
+          "name": "thinkingEnabled",
+          "flag": "--thinking-enabled",
+          "type": "boolean",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Optional per-turn thinking override for external API jobs. Omit to inherit saved chat thinking, or vault agent defaults for new/legacy chats. Unsupported explicit requests fail before launch. (boolean)"
+        },
+        {
+          "name": "thinkingEffort",
+          "flag": "--thinking-effort",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Optional external API thinking effort. Implies thinkingEnabled true; the exact effort must be supported by the selected model. Does not change vault defaults. (One of: [\"low\", \"medium\", \"high\", \"xhigh\", \"max\"])"
+        },
         {
           "name": "branchId",
           "flag": "--branch-id",
@@ -2225,7 +2257,7 @@
         }
       ],
       "examples": [
-        "prompt sub-continue \"branchId-value\" \"task-value\" \"provider-value\" \"model-value\" --task-context \"taskContext-value\" --context-files \"value-1,value-2\" --max-iterations 1"
+        "prompt sub-continue --thinking-effort \"thinkingEffort-value\" \"branchId-value\" \"task-value\" \"provider-value\" \"model-value\" --task-context \"taskContext-value\" --context-files \"value-1,value-2\" --max-iterations 1"
       ]
     },
     {

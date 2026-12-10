@@ -36,6 +36,7 @@ export interface IndividualConversation {
       promptId?: string;
       temperature?: number; // 0.0-1.0, per-conversation override
       webSearch?: boolean;
+      thinking?: import('../llm/ProviderTypes').ThinkingSettings;
     };
     // Conversation-level cost aggregation (legacy)
     cost?: {
