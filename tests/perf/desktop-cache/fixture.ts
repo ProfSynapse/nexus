@@ -11,6 +11,12 @@ function check(value: unknown, message: string): asserts value {
 }
 
 async function exercise() {
+  // Match Obsidian's Electron worker host. Vanilla Chromium otherwise
+  // misses the WASM glue selecting an unsupported Node environment.
+  const createObjectURL = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = blob => createObjectURL(blob instanceof Blob && blob.type === 'text/javascript'
+    ? new Blob(["self.process = { versions: { node: '22' }, type: 'worker' };\n", blob], { type: blob.type })
+    : blob);
   const full = location.search === '?scale';
   const wasm = await (await fetch('/sqlite3.wasm')).arrayBuffer();
   const app = { vault: { configDir: '.test', adapter: {

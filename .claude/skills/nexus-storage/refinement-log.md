@@ -183,3 +183,5 @@ Targeted chat message writes continue through the existing adapter/repository ev
 ## 2026-12-10 — Desktop SQLite cache persistence
 
 Updated the backend layout, save and close rules, and allocation diagnostics after reproducing a whole-image WASM export failure and verifying a file-backed cache above 2 GiB.
+
+The in-app upgrade caught a worker host-detection failure specific to Electron. Added the error and its regression test to `references/failure-modes.md`.

@@ -245,6 +245,10 @@ signal and rebuild, or the index silently answers "nothing" until the next load.
 Reproduce it in the running app — no Jest lane covers this seam:
 `adapter.rebuildCache()`, then touch a note, then read `dev:errors`.
 
+## SQLite worker reports “node environment detected but not enabled at build time”
+
+Obsidian on Electron can expose a Node `process` inside a dedicated Web Worker. The browser-only SQLite WASM loader then rejects the host before opening the database. Keep the `process` build definition scoped to the SQLite worker in `scripts/sqlite-worker-build.mjs`. The desktop cache fixture simulates this worker environment. Verify an upgrade in the Obsidian test vault by carrying a cache-only row through migration and a vault window reload.
+
 ## "Database not initialized", in a burst, after a reload
 
 The database is *fine*. Something that belongs to the PREVIOUS plugin instance is

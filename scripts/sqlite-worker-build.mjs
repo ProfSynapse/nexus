@@ -34,6 +34,9 @@ export const sqliteWorkerPlugin = {
       const result = await build({
         entryPoints: ['src/database/storage/DesktopCacheWorker.ts'],
         bundle: true, platform: 'browser', format: 'iife', target: 'es2020',
+        // Electron exposes a Node process inside Obsidian's Web Workers.
+        // The shipped WASM supports browser and worker hosts only.
+        define: { process: 'undefined' },
         minify: true, write: false, metafile: true, logLevel: 'silent', plugins: [recoverHotJournals],
       });
       const source = await readFile(path, 'utf8');
