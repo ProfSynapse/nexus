@@ -194,6 +194,10 @@ one-shot response or a prompt chain that does not need an autonomous tool loop.
 
 ## Platform notes
 
+Development builds with `nexus acp` can also expose Nexus as a custom ACP
+provider in T3 Code. See [Nexus ACP provider](acp-provider.md) for configuration,
+saved-chat continuation, completion, web search and tool-access boundaries.
+
 | Platform | Transport | Install |
 |----------|-----------|---------|
 | macOS / Linux | unix socket `/tmp/nexus_mcp_<vault>.sock` | `~/.local/bin/nexus` symlink; `~/.claude/skills/nexus` symlink |

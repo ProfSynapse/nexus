@@ -96,6 +96,8 @@ export interface SubagentParams {
   sessionId?: string;
   maxIterations?: number;
   continueBranchId?: string;
+  /** Explicit provider web search selection for this turn. */
+  webSearch?: boolean;
   // Model settings, resolved with the agent precedence (subagent model, then a cloud chat model)
   provider?: string;  // LLM provider for the subagent run
   model?: string;     // LLM model for the subagent run

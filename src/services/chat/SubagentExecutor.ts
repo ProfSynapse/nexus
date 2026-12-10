@@ -63,6 +63,7 @@ export interface SubagentExecutorDependencies {
       enableThinking?: boolean;
       thinkingEffort?: ThinkingEffort;
       temperature?: number;
+      webSearch?: boolean;
     }
   ) => AsyncGenerator<ChatRuntimeEvent, void, unknown>;
   // Tool list service for pre-fetching schemas
@@ -74,6 +75,7 @@ export class SubagentExecutor {
   private agentStatus: Map<string, AgentStatusItem> = new Map();
   private subagentBranches: Map<string, string> = new Map(); // subagentId -> branchId
   private events: Partial<SubagentExecutorEvents> = {};
+  private readonly settlements = new Map<string, Promise<void>>();
 
   // In-memory streaming state for active branches
   // This allows UI to render directly from memory without storage
@@ -117,10 +119,27 @@ export class SubagentExecutor {
         params.maxIterations ?? 10
       );
     } catch (error) {
+      this.activeSubagents.delete(subagentId);
       console.error('[SubagentExecutor] Failed to create branch:', error);
       throw error;
     }
 
+    return this.startBranchTurn(subagentId, branchId, params, abortController);
+  }
+
+  /** Continue a saved external branch; native executeSubagent semantics stay unchanged. */
+  async continueExternalBranch(branchId: string, params: SubagentParams): Promise<{ subagentId: string; branchId: string }> {
+    const branch = await this.dependencies.branchService.getBranch(params.parentConversationId, branchId);
+    if (!branch || branch.branch.type !== 'subagent') throw new Error('Subagent branch not found');
+    const subagentId = `subagent_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+    const abortController = new AbortController();
+    this.activeSubagents.set(subagentId, abortController);
+    return this.startBranchTurn(subagentId, branchId, params, abortController, true);
+  }
+
+  private startBranchTurn(
+    subagentId: string, branchId: string, params: SubagentParams, abortController: AbortController, continuing = false,
+  ): { subagentId: string; branchId: string } {
     this.subagentBranches.set(subagentId, branchId);
 
     // Initialize status tracking
@@ -141,7 +160,7 @@ export class SubagentExecutor {
     this.events.onSubagentStarted?.(subagentId, params.task, branchId);
 
     // Fire and forget - don't await
-    void this.runSubagentLoop(subagentId, branchId, params, abortController.signal)
+    const settlement = this.runSubagentLoop(subagentId, branchId, params, abortController.signal, continuing)
       .then(result => {
         this.activeSubagents.delete(subagentId);
         this.updateStatus(subagentId, { state: result.success ? 'complete' : 'max_iterations' });
@@ -155,8 +174,15 @@ export class SubagentExecutor {
         this.updateStatus(subagentId, { state: 'cancelled' });
         this.events.onSubagentError?.(subagentId, errorMessage);
       });
+    this.settlements.set(subagentId, settlement);
+    void settlement.finally(() => this.settlements.delete(subagentId));
 
     return { subagentId, branchId };
+  }
+
+  /** Generation settlement differs from a cancellation request, which only aborts the signal. */
+  async waitForSettlement(subagentId: string): Promise<void> {
+    await this.settlements.get(subagentId);
   }
 
   /**
@@ -255,7 +281,8 @@ export class SubagentExecutor {
     subagentId: string,
     branchId: string,
     params: SubagentParams,
-    abortSignal: AbortSignal
+    abortSignal: AbortSignal,
+    continuing = false,
   ): Promise<SubagentResult> {
     // 1. Pre-fetch tool schemas FIRST (if parent specified tools to hand off)
     let toolSchemasText = '';
@@ -280,11 +307,12 @@ export class SubagentExecutor {
     const systemPrompt = this.buildSystemPrompt(params, toolSchemasText, inheritedContext);
 
     // 5. Build initial user message (just task + any additional context string)
-    const initialMessage = this.buildInitialMessage(params.task, params.context || '');
+    const turnContext = [params.context, continuing ? inheritedContext.contextFilesContent : undefined].filter(Boolean).join('\n\n');
+    const initialMessage = this.buildInitialMessage(params.task, turnContext);
 
     // 5. Add initial messages to branch
     const systemMessage: ChatMessage = {
-      id: `msg_${Date.now()}_system`,
+      id: `msg_${subagentId}_system`,
       role: 'system',
       content: systemPrompt,
       timestamp: Date.now(),
@@ -293,7 +321,7 @@ export class SubagentExecutor {
     };
 
     const userMessage: ChatMessage = {
-      id: `msg_${Date.now()}_user`,
+      id: `msg_${subagentId}_user`,
       role: 'user',
       content: initialMessage,
       timestamp: Date.now(),
@@ -301,7 +329,7 @@ export class SubagentExecutor {
       state: 'complete',
     };
 
-    await this.dependencies.branchService.addMessageToBranch(branchId, systemMessage);
+    if (!continuing) await this.dependencies.branchService.addMessageToBranch(branchId, systemMessage);
     await this.dependencies.branchService.addMessageToBranch(branchId, userMessage);
 
     // 6. Stream response - LLMService handles ALL tool pingpong internally
@@ -353,7 +381,7 @@ export class SubagentExecutor {
     const streamMessages = branchInfo.branch.messages;
 
     // Create streaming placeholder assistant message
-    const assistantMessageId = `msg_${Date.now()}_assistant`;
+    const assistantMessageId = `msg_${subagentId}_assistant`;
     const streamingAssistantMessage: ChatMessage = {
       id: assistantMessageId,
       role: 'assistant',
@@ -376,129 +404,148 @@ export class SubagentExecutor {
     // Store in map so UI can access when navigating to this branch
     this.streamingBranchMessages.set(branchId, inMemoryMessages);
 
-    for await (const event of this.dependencies.streamingGenerator(streamMessages, {
-      abortSignal,
-      workspaceId: params.workspaceId,
-      sessionId: params.sessionId,
-      provider: params.provider,
-      model: params.model,
-      enableThinking: params.thinkingEnabled,
-      thinkingEffort: params.thinkingEffort,
-      temperature: params.temperature,
-      operationOrigin: 'subagent',
-      operationScopeId: branchId,
-    })) {
-      // Check abort during streaming
-      if (abortSignal.aborted) {
-        await this.dependencies.branchService.updateBranchState(branchId, 'cancelled', toolIterations);
-        // Clear from in-memory map on cancellation
-        this.streamingBranchMessages.delete(branchId);
-        return {
-          success: false,
-          content: responseContent,
-          branchId,
-          conversationId: params.parentConversationId,
-          iterations: toolIterations,
-          error: 'Cancelled by user',
-        };
-      }
+    const saveAssistant = (state: ChatMessage['state']): Promise<void> =>
+      this.dependencies.branchService.updateMessageInBranch(branchId, assistantMessageId, {
+        content: responseContent,
+        state,
+        toolCalls,
+        reasoning: reasoning || undefined,
+        reasoningSegments,
+        metadata: turnState.error ? { ...turnState.metadata, runtimeError: turnState.error } : turnState.metadata,
+        provider: turnState.provider ?? params.provider,
+        model: turnState.model ?? params.model,
+        usage: turnState.usage,
+        cost: turnState.cost,
+      });
 
-      // This loop does not break on turn.completed -- it falls through to emit
-      // the final streaming update -- so stop folding once the turn has settled.
-      // Feeding the reducer a second terminal event is an error by design.
-      if (!turnState.terminalEvent) {
-        turnState = reduceChatTurn(turnState, event);
-        responseContent = turnState.content;
-        reasoning = turnState.reasoning.text;
-        reasoningSegments = turnState.reasoning.segments.length > 0
-          ? turnState.reasoning.segments
-          : undefined;
-        toolCalls = turnState.toolCalls.length > 0 ? turnState.toolCalls : undefined;
-      }
-
-      let incrementalText = '';
-      let isComplete = false;
-
-      if (event.type === 'assistant.delta') {
-        incrementalText = event.text;
-      }
-      if (event.type === 'tool.snapshot') {
-        // These are ALREADY-EXECUTED tool calls (with results). The reducer
-        // merges successive snapshots by stable id, so the count is the number
-        // of distinct calls rather than the size of the latest snapshot.
-        toolIterations = turnState.toolCalls.length; // Approximate iteration count
-
-        // Track the last tool used for UI display
-        const latestTool = turnState.toolCalls[turnState.toolCalls.length - 1];
-        if (latestTool?.function?.name) {
-          lastToolUsed = latestTool.function.name;
-          this.updateStatus(subagentId, { iterations: toolIterations, lastToolUsed });
+    try {
+      for await (const event of this.dependencies.streamingGenerator(streamMessages, {
+        abortSignal,
+        workspaceId: params.workspaceId,
+        sessionId: params.sessionId,
+        provider: params.provider,
+        model: params.model,
+        enableThinking: params.thinkingEnabled,
+        thinkingEffort: params.thinkingEffort,
+        temperature: params.temperature,
+        webSearch: params.webSearch,
+        operationOrigin: 'subagent',
+        operationScopeId: branchId,
+      })) {
+        // Check abort during streaming
+        if (abortSignal.aborted) {
+          await saveAssistant('aborted');
+          await this.dependencies.branchService.updateBranchState(branchId, 'cancelled', toolIterations);
+          // Clear from in-memory map on cancellation
+          this.streamingBranchMessages.delete(branchId);
+          return {
+            success: false,
+            content: responseContent,
+            branchId,
+            conversationId: params.parentConversationId,
+            iterations: toolIterations,
+            error: 'Cancelled by user',
+          };
         }
-      }
-      if (event.type === 'turn.failed') {
-        throw new Error(event.error.message);
-      }
-      if (event.type === 'turn.aborted') {
-        await this.dependencies.branchService.updateBranchState(branchId, 'cancelled', toolIterations);
-        this.streamingBranchMessages.delete(branchId);
-        return {
-          success: false,
-          content: responseContent,
+
+        // This loop does not break on turn.completed -- it falls through to emit
+        // the final streaming update -- so stop folding once the turn has settled.
+        // Feeding the reducer a second terminal event is an error by design.
+        if (!turnState.terminalEvent) {
+          turnState = reduceChatTurn(turnState, event);
+          responseContent = turnState.content;
+          reasoning = turnState.reasoning.text;
+          reasoningSegments = turnState.reasoning.segments.length > 0
+            ? turnState.reasoning.segments
+            : undefined;
+          toolCalls = turnState.toolCalls.length > 0 ? turnState.toolCalls : undefined;
+        }
+
+        let incrementalText = '';
+        let isComplete = false;
+
+        if (event.type === 'assistant.delta') {
+          incrementalText = event.text;
+        }
+        if (event.type === 'tool.snapshot') {
+          // These are ALREADY-EXECUTED tool calls (with results). The reducer
+          // merges successive snapshots by stable id, so the count is the number
+          // of distinct calls rather than the size of the latest snapshot.
+          toolIterations = turnState.toolCalls.length; // Approximate iteration count
+
+          // Track the last tool used for UI display
+          const latestTool = turnState.toolCalls[turnState.toolCalls.length - 1];
+          if (latestTool?.function?.name) {
+            lastToolUsed = latestTool.function.name;
+            this.updateStatus(subagentId, { iterations: toolIterations, lastToolUsed });
+          }
+        }
+        // Update IN-MEMORY message (like parent chat does) - NO storage writes during streaming
+        streamingAssistantMessage.content = responseContent;
+        streamingAssistantMessage.toolCalls = toolCalls;
+        streamingAssistantMessage.reasoning = reasoning || undefined;
+        streamingAssistantMessage.reasoningSegments = reasoningSegments;
+
+        streamingAssistantMessage.metadata = turnState.metadata;
+        streamingAssistantMessage.provider = turnState.provider ?? params.provider;
+        streamingAssistantMessage.model = turnState.model ?? params.model;
+        streamingAssistantMessage.usage = turnState.usage;
+        streamingAssistantMessage.cost = turnState.cost;
+
+        if (event.type === 'turn.failed') {
+          throw new Error(event.error.message);
+        }
+        if (event.type === 'turn.aborted') {
+          await saveAssistant('aborted');
+          await this.dependencies.branchService.updateBranchState(branchId, 'cancelled', toolIterations);
+          this.streamingBranchMessages.delete(branchId);
+          return {
+            success: false,
+            content: responseContent,
+            branchId,
+            conversationId: params.parentConversationId,
+            iterations: toolIterations,
+            error: event.reason || 'Cancelled by user',
+          };
+        }
+        if (event.type === 'turn.completed') {
+          isComplete = true;
+          sawTerminalEvent = true;
+        }
+
+        // Emit tool calls event - SAME as parent chat does
+        // This allows ToolEventCoordinator to dynamically create/update tool bubbles
+        if (toolCalls && toolCalls.length > 0) {
+          this.events.onToolCallsDetected?.(branchId, assistantMessageId, toolCalls);
+        }
+
+        // Emit progress
+        this.events.onSubagentProgress?.(subagentId, responseContent, toolIterations);
+
+        // Emit only the new assistant delta so StreamingController can append
+        // efficiently without re-rendering the accumulated response.
+        this.events.onStreamingUpdate?.(
           branchId,
-          conversationId: params.parentConversationId,
-          iterations: toolIterations,
-          error: event.reason || 'Cancelled by user',
-        };
-      }
-      if (event.type === 'turn.completed') {
-        isComplete = true;
-        sawTerminalEvent = true;
+          assistantMessageId,
+          incrementalText,
+          isComplete,
+          responseContent  // Full content for finalization
+        );
       }
 
-      // Update IN-MEMORY message (like parent chat does) - NO storage writes during streaming
-      streamingAssistantMessage.content = responseContent;
-      streamingAssistantMessage.toolCalls = toolCalls;
-      streamingAssistantMessage.reasoning = reasoning || undefined;
-      streamingAssistantMessage.reasoningSegments = reasoningSegments;
-
-      // Emit tool calls event - SAME as parent chat does
-      // This allows ToolEventCoordinator to dynamically create/update tool bubbles
-      if (toolCalls && toolCalls.length > 0) {
-        this.events.onToolCallsDetected?.(branchId, assistantMessageId, toolCalls);
+      if (!sawTerminalEvent) {
+        throw new Error('Subagent runtime stream ended without a terminal turn event.');
       }
-
-      // Emit progress
-      this.events.onSubagentProgress?.(subagentId, responseContent, toolIterations);
-
-      // Emit only the new assistant delta so StreamingController can append
-      // efficiently without re-rendering the accumulated response.
-      this.events.onStreamingUpdate?.(
-        branchId,
-        assistantMessageId,
-        incrementalText,
-        isComplete,
-        responseContent  // Full content for finalization
-      );
-    }
-
-    if (!sawTerminalEvent) {
-      throw new Error('Subagent runtime stream ended without a terminal turn event.');
+    } catch (error) {
+      await saveAssistant(abortSignal.aborted ? 'aborted' : 'invalid');
+      throw error;
     }
 
     // Update status with final count
     this.updateStatus(subagentId, { iterations: toolIterations || 1, lastToolUsed });
 
-    // Convert tool calls for storage
-    const finalToolCalls = toolCalls;
-
-    // Update the placeholder message in storage with final content
-    await this.dependencies.branchService.updateMessageInBranch(branchId, assistantMessageId, {
-      content: responseContent,
-      state: 'complete',
-      toolCalls: finalToolCalls,
-      reasoning: reasoning || undefined,
-      reasoningSegments,
-    });
+    // Save the complete reducer projection, including web sources and usage.
+    await saveAssistant('complete');
 
     // Streaming completed = LLM is done (all tool calls already handled internally)
     await this.dependencies.branchService.updateBranchState(branchId, 'complete', toolIterations || 1);

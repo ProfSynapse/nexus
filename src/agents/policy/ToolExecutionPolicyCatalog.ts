@@ -79,6 +79,7 @@ export const TOOL_EXECUTION_POLICY_CATALOG: Readonly<Record<string, Readonly<Too
   'promptManager/list': readParallel,
   'promptManager/listModels': readParallel,
   'promptManager/subagent': destructive,
+  'promptManager/subContinue': destructive,
   'promptManager/subStatus': readParallel,
   'promptManager/subCancel': externalWrite,
   'promptManager/update': vaultWrite,

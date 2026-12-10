@@ -1,7 +1,7 @@
 ---
 name: subagent
 intent: Start an explicitly selected API subagent, retrieve its saved result, or cancel its work
-tools: [prompt sub, prompt sub-status, prompt sub-cancel, prompt list-models, memory list-workspaces]
+tools: [prompt sub, prompt sub-continue, prompt sub-status, prompt sub-cancel, prompt list-models, memory list-workspaces]
 ---
 
 # Playbook: subagent
@@ -73,8 +73,26 @@ Read the job's `status`, `result` and `error`:
 
 Open the `External task:` parent in Nexus history, then use the task message's
 branch arrow to open the saved subagent chat and continue the conversation.
-External runs do not support `--continue-branch-id` or remote
-`--target`. They cannot spawn or manage other subagents.
+To append a new turn programmatically, use `prompt sub-continue` with the
+branch ID, new task and explicit provider/model under the original scope.
+Rejecting an overlapping or interrupted turn is deliberate; inspect its saved
+work before deciding what to do next. `prompt sub-status --include-messages true`
+returns the saved user/assistant transcript. `--web-search true` on start or
+continuation enables native provider web search.
+
+External runs do not support `--continue-branch-id` or remote `--target`.
+They cannot spawn or manage other subagents. With `nexus acp`, an ACP client
+can manage prompts, cancellation and completion as a provider session.
+
+For an external API turn, `--thinking-effort high` enables that exact reasoning
+level without changing vault defaults. Accepted names are low, medium, high,
+xhigh and max; the selected model must support the exact level. The same flag
+works on `prompt sub-continue`. Alternatively, `--thinking-enabled true` uses
+the inherited effort, while false disables thinking for the turn; never combine
+false with an effort. Omit both on start to inherit vault agent defaults;
+continuation retains saved chat thinking, falling back to defaults for legacy
+chats. Unsupported
+explicit requests fail before generation; status reports the saved `thinking`.
 
 `--max-iterations` limits individual model-requested tool calls from 1 to 50
 (default 10). It does not limit dollars, output tokens, or the work an inner

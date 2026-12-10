@@ -62,7 +62,7 @@ Obsidian (the headless container) to turn a skip into a failure.
 
    Because `obsidian`'s default follows window focus, an unattended run MUST
    pass `vault=<name>` explicitly. Immediately verify the target with
-   `obsidian vault vault=<name> info=name` before any write. On a multi-window
+   `obsidian vault=<name> vault info=name` before any write. On a multi-window
    macOS install the CLI has been observed silently ignoring a spaced vault name
    and continuing against the focused renderer; a successful command is not
    proof that targeting worked. If the reported name is wrong, stop rather than
@@ -113,10 +113,19 @@ Obsidian (the headless container) to turn a skip into a failure.
 3. **Reload the plugin.**
 
    ```bash
-   obsidian plugin:reload id=nexus vault=<name>
+   obsidian vault=<name> plugin:reload id=nexus
    ```
 
    The app must be running; this command launches it if it is not.
+
+   When staging a different manifest version, refresh Obsidian's cached
+   manifest before reloading: a fresh code instance can otherwise still report
+   the previous version. On desktop, the verified targeted `eval` is
+   `app.plugins.loadManifest(app.plugins.manifests.nexus.dir)`. Verify both the
+   loaded version and the changed behavior afterward. For a manual lifecycle
+   reload, await the old instance's shutdown before enabling the new one. Let
+   background registration settle and inspect `getServiceIfReady()` rather
+   than forcing an external-job factory before its agent is registered.
 
 4. **Escalate when a reload is not enough.** `plugin:reload` re-runs the
    plugin's load path. It does not reset anything that outlives the plugin
@@ -124,11 +133,11 @@ Obsidian (the headless container) to turn a skip into a failure.
    already has open, or a stale bundle Electron is still holding. Climb only as
    far as the symptom requires:
 
-   1. `obsidian plugin:reload id=nexus` — code changes.
+   1. `obsidian vault=<name> plugin:reload id=nexus` — code changes.
    2. Disable then enable the plugin, which runs the full unload path:
       ```bash
-      obsidian plugin:disable id=nexus vault=<name>
-      obsidian plugin:enable id=nexus vault=<name>
+      obsidian vault=<name> plugin:disable id=nexus
+      obsidian vault=<name> plugin:enable id=nexus
       ```
    3. Quit and relaunch Obsidian — for anything involving startup ordering,
       workspace layout, or a view that is wrong from the first paint.
@@ -160,7 +169,7 @@ Obsidian (the headless container) to turn a skip into a failure.
      internals, plugin singletons:
 
      ```bash
-     obsidian eval vault=<name> code="app.plugins.plugins.nexus.<...>"
+     obsidian vault=<name> eval code="app.plugins.plugins.nexus.<...>"
      ```
 
      The macOS 1.12.7 CLI does not support top-level `await` (`await is not
@@ -168,7 +177,7 @@ Obsidian (the headless container) to turn a skip into a failure.
      Promise chain when the service call is asynchronous:
 
      ```bash
-     obsidian eval vault=<name> code="app.plugins.plugins.nexus.getService('agentManager').then(x => JSON.stringify(x !== null))"
+     obsidian vault=<name> eval code="app.plugins.plugins.nexus.getService('agentManager').then(x => JSON.stringify(x !== null))"
      ```
 
      On macOS 1.14.4, a returned Promise can instead produce no CLI result.
@@ -238,12 +247,12 @@ Obsidian (the headless container) to turn a skip into a failure.
 6. **Observe. Assert on logs and DOM; screenshots are for humans.**
 
    ```bash
-   obsidian dev:debug on vault=<name>                     # enable console capture
-   obsidian dev:console clear vault=<name>                # clear before the reload under test
-   obsidian dev:errors vault=<name>                        # errors since load
-   obsidian dev:console level=error vault=<name>           # console output
-   obsidian dev:dom selector="<css>" text vault=<name>     # rendered state
-   obsidian dev:screenshot path=test-artifacts/<name>.png vault=<name>
+   obsidian vault=<name> dev:debug on                     # enable console capture
+   obsidian vault=<name> dev:console clear                # clear before the reload under test
+   obsidian vault=<name> dev:errors                       # errors since load
+   obsidian vault=<name> dev:console level=error          # console output
+   obsidian vault=<name> dev:dom selector="<css>" text    # rendered state
+   obsidian vault=<name> dev:screenshot path=test-artifacts/<name>.png
    ```
 
    Enable and clear console capture before the reload you intend to judge, or

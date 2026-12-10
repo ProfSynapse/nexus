@@ -137,21 +137,18 @@ export class BranchService {
   async updateMessageInBranch(
     branchId: string,
     messageId: string,
-    updates: {
-      content?: string;
-      state?: string;
-      toolCalls?: ChatMessage['toolCalls'];
-      reasoning?: string;
-      reasoningSegments?: ChatMessage['reasoningSegments'];
-    }
+    updates: Partial<Pick<ChatMessage,
+      'content' | 'state' | 'toolCalls' | 'reasoning' | 'reasoningSegments' | 'metadata' | 'usage' | 'cost' | 'provider' | 'model'
+    >>
   ): Promise<void> {
-    await this.conversationService.updateMessage(branchId, messageId, {
-      content: updates.content,
-      state: updates.state as ChatMessage['state'],
-      toolCalls: updates.toolCalls,
-      reasoning: updates.reasoning,
-      reasoningSegments: updates.reasoningSegments,
-    });
+    // The targeted chat writer persists provider metadata and accounting through the
+    // same storage representation as the main chat, including citation/source links.
+    if (this.conversationService.updateChatMessage) {
+      await this.conversationService.updateChatMessage(branchId, messageId, updates);
+    } else {
+      // Compatibility for older injected repositories.
+      await this.conversationService.updateMessage(branchId, messageId, updates);
+    }
   }
 
   /**

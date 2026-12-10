@@ -119,9 +119,37 @@ provider/model selection; the transcript and workspace/session settings are
 saved too. Keep the returned conversation IDs when coordinating the work from
 another agent.
 
-External jobs do not accept `--target` or `--continue-branch-id`. To continue,
-use the saved Nexus conversation or deliberately start a new job with the
-relevant saved context. A subagent cannot spawn or manage other subagents.
+In builds containing the ACP provider, external callers can append a turn to
+the same saved branch with `prompt sub-continue`. Supply the branch ID, new
+task and explicit provider/model under the original workspace/session:
+
+```sh
+nexus use --session research-api --workspace Research \
+  --memory 'The saved review is complete; preparing a follow-up.' --goal 'Continue the saved review' \
+  -- prompt sub-continue --branch-id RETURNED_BRANCH_ID \
+  --task 'Check the proposed edits against the same source note.' \
+  --provider openai --model EXACT_MODEL_ID
+```
+
+An overlapping or unsettled turn is rejected. `prompt sub-status` with
+`--include-messages true` also returns the saved user/assistant transcript.
+`--web-search true` on start or continuation enables native provider web search.
+
+For external API jobs, `--thinking-effort high` enables that exact reasoning
+level for the turn without changing vault defaults. Supported names are `low`,
+`medium`, `high`, `xhigh` and `max`, subject to the selected model's capabilities.
+`--thinking-enabled true` enables thinking with the inherited effort;
+`--thinking-enabled false` disables it for that turn. Do not combine false with
+an effort. Omit both on a new job to inherit vault agent defaults; continuation
+retains the saved chat setting, with defaults as the fallback for legacy chats.
+Unsupported
+explicit requests fail before generation, and `prompt sub-status` reports the
+effective saved `thinking` setting. The same flags apply to `prompt sub-continue`.
+These additions are not in the original 5.23.0 release.
+
+External jobs do not accept `--target` or the native-chat parameter
+`--continue-branch-id`. A subagent cannot spawn or manage other subagents.
+For T3-managed completion and session loading, see [Nexus ACP provider](acp-provider.md).
 
 ## Use the same route through MCP
 

@@ -5,6 +5,7 @@ import type { ExternalSubagentService } from '../../../services/chat/ExternalSub
 
 interface SubagentJobParams extends CommonParameters {
   branchId: string;
+  includeMessages?: boolean;
 }
 
 /** Retrieve or cancel only an external job belonging to the calling session. */
@@ -30,10 +31,11 @@ export class SubagentJobTool extends BaseTool<SubagentJobParams, CommonResult> {
       if (!context?.workspaceId || !context.sessionId) throw new Error('Workspace and session are required');
       if (context.isSubagentBranch) throw new Error('Subagents cannot manage other subagents');
       if (typeof params.branchId !== 'string' || !params.branchId.trim()) throw new Error('Branch ID is required');
+      if (params.includeMessages !== undefined && typeof params.includeMessages !== 'boolean') throw new Error('includeMessages must be a boolean');
       const service = await this.getService();
       const scope = { workspaceId: context.workspaceId, sessionId: context.sessionId };
       const data = this.operation === 'status'
-        ? await service.status(params.branchId, scope)
+        ? await service.status(params.branchId, scope, params.includeMessages ?? false)
         : await service.cancel(params.branchId, scope);
       return this.prepareResult(true, data);
     } catch (error) {
@@ -44,7 +46,10 @@ export class SubagentJobTool extends BaseTool<SubagentJobParams, CommonResult> {
   getParameterSchema(): Record<string, unknown> {
     return this.getMergedSchema({
       type: 'object',
-      properties: { branchId: { type: 'string', description: 'Branch ID returned by prompt sub.' } },
+      properties: {
+        branchId: { type: 'string', description: 'Branch ID returned by prompt sub.' },
+        ...(this.operation === 'status' ? { includeMessages: { type: 'boolean', description: 'Include saved user and assistant messages from this branch (default false).' } } : {}),
+      },
       required: ['branchId'],
     });
   }

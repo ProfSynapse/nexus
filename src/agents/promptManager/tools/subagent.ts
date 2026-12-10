@@ -17,7 +17,21 @@ import { CommonParameters, CommonResult } from '../../../types';
 import type { RemoteAgentJobService } from '../../../services/remoteAgents/RemoteAgentJobService';
 import type { SubagentExecutor } from '../../../services/chat/SubagentExecutor';
 import type { ConversationAgentSettings } from '../../../services/llm/utils/SubagentModelResolver';
-import type { ExternalSubagentService } from '../../../services/chat/ExternalSubagentService';
+import { ExternalSubagentPreflightError, type ExternalSubagentService } from '../../../services/chat/ExternalSubagentService';
+import type { ThinkingEffort } from '../../../types/llm/ProviderTypes';
+import { THINKING_EFFORTS } from '../../../services/llm/utils/thinkingLevels';
+
+/** Shared by external start and continuation so their CLI flags cannot drift. */
+export const SUBAGENT_THINKING_SCHEMA_PROPERTIES = {
+  thinkingEnabled: {
+    type: 'boolean',
+    description: 'Optional per-turn thinking override for external API jobs. Omit to inherit saved chat thinking, or vault agent defaults for new/legacy chats. Unsupported explicit requests fail before launch.',
+  },
+  thinkingEffort: {
+    type: 'string', enum: [...THINKING_EFFORTS],
+    description: 'Optional external API thinking effort. Implies thinkingEnabled true; the exact effort must be supported by the selected model. Does not change vault defaults.',
+  },
+};
 
 export interface SubagentToolParams extends CommonParameters {
   /** Clear description of what the subagent should accomplish */
@@ -25,6 +39,10 @@ export interface SubagentToolParams extends CommonParameters {
   /** Explicit provider and model for external API runs. */
   provider?: string;
   model?: string;
+  /** Enable provider-native web search for an external API turn. */
+  webSearch?: boolean;
+  thinkingEnabled?: boolean;
+  thinkingEffort?: ThinkingEffort;
   /** Connected remote agent ID; omit for a local Nexus subagent. */
   target?: string;
   /** Self-contained context to send with a delegated task. */
@@ -55,7 +73,7 @@ export interface SubagentToolResult extends CommonResult {
     branchId: string;
     status: 'started' | 'continued';
     message: string;
-  } | null;
+  } | { notStarted: true } | null;
 }
 
 /**
@@ -151,10 +169,11 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
     // External execution never borrows the active chat's context or executor.
     if (executionContext?.source === 'mcp') {
       try {
-        if (!this.externalService) throw new Error('External subagent service is not ready');
-        if (!executionContext.workspaceId || !executionContext.sessionId) throw new Error('Workspace and session are required');
-        if (params.target || params.continueBranchId) throw new Error('External subagents support new local API runs; target and continueBranchId are not supported');
-        if (!params.provider || !params.model) throw new Error('External subagents require explicit provider and model');
+        if (executionContext.isSubagentBranch) throw new ExternalSubagentPreflightError('Subagents cannot spawn other subagents');
+        if (!this.externalService) throw new ExternalSubagentPreflightError('External subagent service is not ready');
+        if (!executionContext.workspaceId || !executionContext.sessionId) throw new ExternalSubagentPreflightError('Workspace and session are required');
+        if (params.target || params.continueBranchId) throw new ExternalSubagentPreflightError('External starts require a new local API run; use prompt sub-continue to continue a branch');
+        if (!params.provider || !params.model) throw new ExternalSubagentPreflightError('External subagents require explicit provider and model');
         const service = await this.externalService();
         const started = await service.start({ ...params, provider: params.provider, model: params.model }, {
           workspaceId: executionContext.workspaceId,
@@ -165,7 +184,7 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
           message: `API subagent started. Use prompt sub-status --branch-id ${started.branchId} with the same session and workspace. Do not resubmit this task while it is running.`,
         });
       } catch (error) {
-        return createResult<SubagentToolResult>(false, null, `Failed to start API subagent: ${error instanceof Error ? error.message : String(error)}`);
+        return createResult<SubagentToolResult>(false, error instanceof ExternalSubagentPreflightError ? { notStarted: true } : null, `Failed to start API subagent: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     // Validate executor is available
@@ -299,10 +318,15 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
     const toolSchema = {
       type: 'object',
       properties: {
+        ...SUBAGENT_THINKING_SCHEMA_PROPERTIES,
         provider: {
           type: 'string',
           enum: ['openai', 'anthropic'],
           description: 'Required for external CLI/MCP subagents: direct API provider. Internal chat inherits its settings.',
+        },
+        webSearch: {
+          type: 'boolean',
+          description: 'Enable provider-native web search for this external API run (default false).',
         },
         model: {
           type: 'string',
@@ -367,6 +391,7 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
         data: {
           oneOf: [
             { type: 'null' },
+            { type: 'object', properties: { notStarted: { type: 'boolean', enum: [true], description: 'The service confirms that no generation was launched.' } }, required: ['notStarted'] },
             {
               type: 'object',
               properties: {
@@ -374,6 +399,8 @@ To continue a subagent that hit max iterations, provide continueBranchId.`,
                 branchId: { type: 'string', description: 'Branch ID where subagent runs' },
                 conversationId: { type: 'string', description: 'External runs: saved subagent conversation ID, equal to branchId' },
                 parentConversationId: { type: 'string', description: 'External runs: saved parent chat in Nexus conversation history' },
+                workspaceId: { type: 'string', description: 'External runs: canonical workspace ID authorizing this chat.' },
+                sessionId: { type: 'string', description: 'External runs: canonical session ID authorizing this chat.' },
                 status: {
                   type: 'string',
                   enum: ['started', 'continued'],

@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "ede44f6579e76b03";
+export const NEXUS_CLI_ASSETS_HASH = "3d3b6dc85925710f";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -36,8 +36,92 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 
 // cli/nexus-cli.ts
-var import_node_fs3 = require("node:fs");
-var import_node_path2 = require("node:path");
+var import_node_fs4 = require("node:fs");
+
+// src/services/llm/utils/thinkingLevels.ts
+var THINKING_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+
+// cli/acpArguments.ts
+var VALUES = /* @__PURE__ */ new Set(["vault", "workspace", "provider", "model", "registry-dir", "max-iterations", "thinking-effort"]);
+var SWITCHES = /* @__PURE__ */ new Set(["help", "web-search"]);
+var ACP_USAGE = \`nexus acp \\u2014 expose Nexus as a local ACP provider
+
+Usage:
+  nexus acp --vault <vault> --workspace <workspace> --provider <openai|anthropic> --model <exact-id> [--web-search]
+
+Options:
+  --vault <vault>          Required explicit open Nexus vault
+  --workspace <name|id>    Required existing workspace; use an ID for a stable binding
+  --provider <provider>    Required direct openai or anthropic API provider
+  --model <exact-id>       Required exact API model; no automatic fallback
+  --web-search            Enable the provider's native web search for these sessions
+  --max-iterations <1-50>  Optional model-requested tool-call allowance per turn
+  --thinking-effort <effort> Enable per-turn thinking: low, medium, high, xhigh, max
+  --registry-dir <path>    Optional private local session-registry directory
+  --help                  Show this help without connecting to Obsidian
+
+Configure T3: Settings \\u2192 Providers \\u2192 Add provider \\u2192 Show more \\u2192 Local ACP command.
+Use the installed nexus executable and add each argument as a literal argument row.
+Nexus owns the saved conversations and API credentials. Obsidian must remain running.
+Nexus tools can act throughout the vault; this provider does not implement a T3
+workspace filesystem sandbox or import the client's terminal/MCP servers.
+Standard output is reserved for ACP JSON-RPC; diagnostics go to standard error.
+\`;
+function parseAcpInvocation(argv) {
+  let verbIndex = 0;
+  while (verbIndex < argv.length && argv[verbIndex].startsWith("--")) {
+    const flag = argv[verbIndex].slice(2);
+    if (VALUES.has(flag)) verbIndex += 2;
+    else if (SWITCHES.has(flag)) verbIndex += 1;
+    else return null;
+  }
+  if (argv[verbIndex] !== "acp") return null;
+  const tokens = [...argv.slice(0, verbIndex), ...argv.slice(verbIndex + 1)];
+  if (tokens.includes("--help")) return { help: true };
+  const values = {};
+  let webSearch = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const flag = token.slice(2);
+    if (token === "--web-search") {
+      if (webSearch) throw new Error("Duplicate ACP flag --web-search.");
+      webSearch = true;
+      continue;
+    }
+    if (!token.startsWith("--") || !VALUES.has(flag)) throw new Error(\`Unknown ACP argument: \${token}. Run nexus acp --help.\`);
+    if (values[flag] !== void 0) throw new Error(\`Duplicate ACP flag --\${flag}.\`);
+    const value = tokens[++i];
+    if (!value?.trim() || value.startsWith("--")) throw new Error(\`ACP --\${flag} requires a value.\`);
+    values[flag] = value;
+  }
+  for (const flag of ["vault", "workspace", "provider", "model"]) {
+    if (!values[flag]) throw new Error(\`ACP requires --\${flag}. Run nexus acp --help.\`);
+  }
+  if (values.provider !== "openai" && values.provider !== "anthropic") throw new Error("ACP --provider must be openai or anthropic.");
+  const maxIterations = values["max-iterations"] === void 0 ? void 0 : Number(values["max-iterations"]);
+  if (maxIterations !== void 0 && (!Number.isInteger(maxIterations) || maxIterations < 1 || maxIterations > 50)) {
+    throw new Error("ACP --max-iterations must be an integer from 1 to 50.");
+  }
+  const rawEffort = values["thinking-effort"];
+  function isThinkingEffort(value) {
+    return THINKING_EFFORTS.some((effort) => effort === value);
+  }
+  if (rawEffort !== void 0 && !isThinkingEffort(rawEffort)) throw new Error(\`ACP --thinking-effort must be one of \${THINKING_EFFORTS.join(", ")}.\`);
+  return { options: {
+    vault: values.vault,
+    workspace: values.workspace,
+    provider: values.provider,
+    model: values.model,
+    webSearch,
+    registryDir: values["registry-dir"],
+    maxIterations,
+    ...rawEffort !== void 0 ? { thinkingEffort: rawEffort } : {}
+  } };
+}
+
+// cli/acp/index.ts
+var import_node_crypto2 = require("node:crypto");
+var import_node_string_decoder = require("node:string_decoder");
 
 // cli/mcpLineClient.ts
 var import_node_net = require("node:net");
@@ -89,6 +173,8 @@ var McpLineClient = class {
       const socket = (0, import_node_net.createConnection)(this.socketPath);
       this.socket = socket;
       const onConnectError = (err) => {
+        if (this.socket === socket) this.socket = null;
+        socket.destroy();
         reject(new Error(
           \`Cannot connect to \${this.socketPath}: \${err.message}. Is Obsidian open with Nexus running for this vault?\`
         ));
@@ -96,11 +182,20 @@ var McpLineClient = class {
       socket.once("error", onConnectError);
       socket.once("connect", () => {
         socket.removeListener("error", onConnectError);
-        socket.on("error", (err) => this.failAll(err));
+        socket.on("error", (err) => {
+          if (this.socket === socket) this.failAll(err);
+        });
         resolve();
       });
-      socket.on("data", (chunk) => this.onData(chunk));
-      socket.on("close", () => this.failAll(new Error("socket closed by server")));
+      socket.on("data", (chunk) => {
+        if (this.socket === socket) this.onData(chunk);
+      });
+      socket.on("close", () => {
+        if (this.socket !== socket) return;
+        this.socket = null;
+        this.buffer = "";
+        this.failAll(new Error("socket closed by server"));
+      });
     });
   }
   onData(chunk) {
@@ -172,131 +267,14 @@ var McpLineClient = class {
     return this.request("resources/read", { uri });
   }
   close() {
-    this.socket?.end();
-    this.socket?.destroy();
+    const socket = this.socket;
     this.socket = null;
+    this.buffer = "";
+    this.failAll(new Error("MCP client closed"));
+    socket?.end();
+    socket?.destroy();
   }
 };
-
-// cli/playbooks.ts
-var import_node_fs = require("node:fs");
-var import_node_os = require("node:os");
-var import_node_path = require("node:path");
-function playbooksDir() {
-  if (process.env.NEXUS_PLAYBOOKS_DIR) return process.env.NEXUS_PLAYBOOKS_DIR;
-  const home = (0, import_node_os.homedir)();
-  const dataDir = process.platform === "win32" ? (0, import_node_path.join)(process.env.LOCALAPPDATA || (0, import_node_path.join)(home, "AppData", "Local"), "nexus") : (0, import_node_path.join)(home, ".local", "share", "nexus");
-  return (0, import_node_path.join)(dataDir, "skill", "playbooks");
-}
-function parseFrontmatter(raw) {
-  const m = raw.match(/^---\\r?\\n([\\s\\S]*?)\\r?\\n---\\r?\\n?([\\s\\S]*)$/);
-  const meta = { name: "", intent: "", tools: [] };
-  if (!m) return { meta, body: raw };
-  const fm = m[1];
-  const nameM = fm.match(/^name:\\s*(.+)$/m);
-  if (nameM) meta.name = nameM[1].trim().replace(/^["']|["']$/g, "");
-  const intentM = fm.match(/^intent:\\s*(.+)$/m);
-  if (intentM) meta.intent = intentM[1].trim().replace(/^["']|["']$/g, "");
-  const toolsM = fm.match(/^tools:\\s*\\[([\\s\\S]*?)\\]/m);
-  if (toolsM) meta.tools = toolsM[1].split(",").map((s) => s.trim()).filter(Boolean);
-  return { meta, body: m[2] };
-}
-function listPlaybooks(dir) {
-  if (!(0, import_node_fs.existsSync)(dir)) return [];
-  return (0, import_node_fs.readdirSync)(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_")).map((f) => parseFrontmatter((0, import_node_fs.readFileSync)((0, import_node_path.join)(dir, f), "utf8")).meta).filter((m) => m.name);
-}
-
-// cli/envelope.ts
-function contextFromFlags(flags) {
-  const envelope = {};
-  if (typeof flags.workspace === "string") envelope.workspaceId = flags.workspace;
-  if (typeof flags.session === "string") envelope.sessionId = flags.session;
-  return envelope;
-}
-function buildToolsEnvelope(flags, selector) {
-  return {
-    tool: selector,
-    ...contextFromFlags(flags),
-    memory: typeof flags.memory === "string" ? flags.memory : "Discovering available Nexus tools.",
-    goal: typeof flags.goal === "string" ? flags.goal : \`Inspect "\${selector}" tools.\`
-  };
-}
-function buildPlaybookEnvelope(flags, name) {
-  return {
-    ...contextFromFlags(flags),
-    memory: \`Loading the "\${name}" playbook.\`,
-    goal: \`Prepare to run the \${name} task.\`
-  };
-}
-function buildUseEnvelope(flags, command, memory, goal) {
-  const args = {
-    tool: command,
-    ...contextFromFlags(flags),
-    memory,
-    goal
-  };
-  if (typeof flags.constraints === "string") args.constraints = flags.constraints;
-  if (typeof flags["operation-id"] === "string") args.operationId = flags["operation-id"];
-  return args;
-}
-
-// cli/context.ts
-var NEXUS_CONTEXT_RESOURCE_URI = "nexus://context";
-function isRecord2(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function parseContextSnapshot(result) {
-  const contents = result?.contents;
-  const entry = Array.isArray(contents) ? contents.find((c) => typeof c?.text === "string") : void 0;
-  if (!entry || typeof entry.text !== "string") {
-    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: no text content. Is the Nexus plugin up to date?\`);
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(entry.text);
-  } catch {
-    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: not JSON.\`);
-  }
-  if (!isRecord2(parsed) || typeof parsed.defaultSessionHandle !== "string" || !("cliSession" in parsed)) {
-    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: missing fields.\`);
-  }
-  const session = parsed.cliSession;
-  if (session !== null && (!isRecord2(session) || typeof session.handle !== "string")) {
-    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: malformed cliSession.\`);
-  }
-  const workspace = isRecord2(session) ? session.workspace : null;
-  return {
-    vault: typeof parsed.vault === "string" ? parsed.vault : null,
-    defaultSessionHandle: parsed.defaultSessionHandle,
-    cliSession: isRecord2(session) ? {
-      handle: session.handle,
-      displaySessionId: typeof session.displaySessionId === "string" ? session.displaySessionId : null,
-      workspace: isRecord2(workspace) && typeof workspace.id === "string" ? { id: workspace.id, ...typeof workspace.name === "string" ? { name: workspace.name } : {} } : null
-    } : null
-  };
-}
-function formatContextSnapshot(snapshot) {
-  const lines = [];
-  lines.push(\`Vault:      \${snapshot.vault ?? "(unknown)"}\`);
-  const session = snapshot.cliSession;
-  if (!session) {
-    lines.push(\`Session:    none \\u2014 the next CLI call runs as "\${snapshot.defaultSessionHandle}".\`);
-    lines.push("            Pass --session <name> once to choose one; later calls continue it.");
-    lines.push("Workspace:  unbound \\u2014 pass --workspace <name> once, or run \`memory load-workspace <name>\`.");
-    return lines.join("\\n") + "\\n";
-  }
-  const renamed = session.displaySessionId && session.displaySessionId !== session.handle ? \`  (display name: \${session.displaySessionId})\` : "";
-  lines.push(\`Session:    \${session.handle}\${renamed}\`);
-  if (session.workspace) {
-    const { id, name } = session.workspace;
-    lines.push(\`Workspace:  \${name && name !== id ? \`\${name}  (\${id})\` : id}\`);
-  } else {
-    lines.push("Workspace:  unbound \\u2014 pass --workspace <name> once, or run \`memory load-workspace <name>\`.");
-  }
-  lines.push("");
-  lines.push("Calls without --session/--workspace use these. Pass a different value once to switch.");
-  return lines.join("\\n") + "\\n";
-}
 
 // cli/commandLine.ts
 var CONTEXT_VALUE_FLAGS = /* @__PURE__ */ new Set([
@@ -328,7 +306,7 @@ var MISPLACEABLE_CONTEXT_FLAGS = /* @__PURE__ */ new Set([
   "json",
   "dry-run"
 ]);
-var VERBS = ["tools", "use", "playbook", "context", "vaults", "doctor", "help"];
+var VERBS = ["tools", "use", "playbook", "context", "vaults", "doctor", "acp", "help"];
 function editDistance(a, b) {
   const rows = Array.from({ length: a.length + 1 }, (_, i) => {
     const row = new Array(b.length + 1).fill(0);
@@ -583,10 +561,822 @@ function suggestVerb(candidate) {
   return bestScore <= 2 ? best : void 0;
 }
 
-// cli/vaultDiscovery.ts
+// cli/acp/backend.ts
+function record(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+var NexusToolError = class extends Error {
+  constructor(message, notStarted) {
+    super(message);
+    this.notStarted = notStarted;
+  }
+};
+function toolFailure(result, fallback) {
+  return new NexusToolError(String(result.error || fallback), result.notStarted === true || record(result.data) && result.data.notStarted === true);
+}
+function unpack(result) {
+  if (record(result.structuredContent)) {
+    if (result.structuredContent.success === false || result.isError) throw toolFailure(result.structuredContent, "Nexus tool failed");
+    return result.structuredContent;
+  }
+  const text = (result.content || []).filter((block) => block.type === "text").map((block) => block.text || "").join("\\n");
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    const detail = text.indexOf("Full Error Details:\\n");
+    const start = detail >= 0 ? text.indexOf("{", detail) - 2 : text.indexOf("\\n\\n{");
+    try {
+      parsed = start >= 0 ? JSON.parse(text.slice(start + 2)) : void 0;
+    } catch {
+      parsed = void 0;
+    }
+  }
+  if (!record(parsed)) throw new Error(text || "Nexus returned no structured tool result");
+  if (result.isError || parsed.success === false) throw toolFailure(parsed, text);
+  return parsed;
+}
+var NexusBackend = class {
+  constructor(client) {
+    this.client = client;
+    this.closed = false;
+  }
+  connect() {
+    if (this.closed) return Promise.reject(new Error("Nexus MCP connection is closed"));
+    if (!this.connection) this.connection = this.client.connect().then(async () => {
+      await this.client.initialize();
+    }).catch((error) => {
+      this.client.close();
+      this.connection = void 0;
+      throw error;
+    });
+    return this.connection;
+  }
+  async call(session, command, goal, operationId) {
+    await this.connect();
+    let response;
+    try {
+      response = await this.client.callTool("toolManager_useTools", {
+        workspaceId: session.nexusWorkspace,
+        sessionId: session.nexusSession,
+        memory: \`This ACP session connects a T3 conversation to a saved Nexus chat. Session \${session.id}\${session.branchId ? \`, branch \${session.branchId}\` : ""}.\`,
+        goal,
+        tool: serializeToolArgv(command),
+        ...operationId ? { operationId } : {}
+      });
+    } catch (error) {
+      this.client.close();
+      this.connection = void 0;
+      throw error;
+    }
+    const result = unpack(response);
+    const context = record(result.context) ? result.context : result;
+    if (typeof context.sessionId === "string") session.nexusSession = context.sessionId;
+    if (typeof context.workspaceId === "string") session.nexusWorkspace = context.workspaceId;
+    return result;
+  }
+  close() {
+    this.closed = true;
+    this.client.close();
+    this.connection = void 0;
+  }
+};
+
+// cli/acp/registry.ts
+var import_node_fs = require("node:fs");
+var fs = __toESM(require("node:fs/promises"));
+var import_node_os = require("node:os");
+var import_node_path = require("node:path");
+var import_node_crypto = require("node:crypto");
+function defaultRegistryDir() {
+  if (process.platform === "win32") return (0, import_node_path.join)(process.env.LOCALAPPDATA || (0, import_node_path.join)((0, import_node_os.homedir)(), "AppData", "Local"), "nexus", "acp");
+  return (0, import_node_path.join)(process.env.XDG_STATE_HOME || (0, import_node_path.join)((0, import_node_os.homedir)(), ".local", "state"), "nexus", "acp");
+}
+function validId(id) {
+  return /^nexus-[0-9a-f-]{36}$/.test(id);
+}
+function dead(pid) {
+  if (typeof pid !== "number" || !Number.isSafeInteger(pid) || pid < 1) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return error.code === "ESRCH";
+  }
+}
+var SessionRegistry = class {
+  constructor(directory) {
+    this.directory = directory;
+  }
+  async prepare() {
+    await fs.mkdir(this.directory, { recursive: true, mode: 448 });
+    const stat = await fs.lstat(this.directory);
+    if (!stat.isDirectory() || stat.isSymbolicLink() || process.getuid && stat.uid !== process.getuid()) {
+      throw new Error(\`ACP registry must be a user-owned directory, without a symlink: \${this.directory}\`);
+    }
+    if (process.platform !== "win32" && stat.mode & 63) await fs.chmod(this.directory, 448);
+  }
+  path(id, suffix = ".json") {
+    if (!validId(id)) throw new Error("Invalid Nexus ACP session ID");
+    return (0, import_node_path.join)(this.directory, id + suffix);
+  }
+  async read(id) {
+    const file = await fs.open(this.path(id), import_node_fs.constants.O_RDONLY | (import_node_fs.constants.O_NOFOLLOW || 0));
+    try {
+      const stat = await file.stat();
+      if (!stat.isFile() || process.getuid && stat.uid !== process.getuid()) throw new Error("Unsafe ACP session metadata file");
+      const value = JSON.parse(await file.readFile("utf8"));
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Malformed ACP session metadata");
+      const record2 = value;
+      for (const key of ["id", "vault", "workspace", "provider", "model", "nexusSession", "nexusWorkspace", "cwd", "createdAt"]) {
+        if (typeof record2[key] !== "string") throw new Error(\`Malformed ACP session metadata: \${key}\`);
+      }
+      if (record2.id !== id || record2.branchId !== void 0 && typeof record2.branchId !== "string") throw new Error("Malformed ACP branch mapping");
+      if (record2.thinkingEffort !== void 0 && !THINKING_EFFORTS.some((effort) => effort === record2.thinkingEffort)) throw new Error("Malformed ACP thinking configuration");
+      if (record2.pendingOperation !== void 0) {
+        const operation = record2.pendingOperation;
+        if (!operation || typeof operation.id !== "string" || typeof operation.goal !== "string" || !Array.isArray(operation.command) || !operation.command.every((value2) => typeof value2 === "string")) throw new Error("Malformed ACP acceptance operation");
+      }
+      return record2;
+    } finally {
+      await file.close();
+    }
+  }
+  async save(session) {
+    const target = this.path(session.id);
+    const temporary = target + "." + (0, import_node_crypto.randomUUID)() + ".tmp";
+    const file = await fs.open(temporary, "wx", 384);
+    try {
+      await file.writeFile(JSON.stringify(session) + "\\n");
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    try {
+      await fs.rename(temporary, target);
+    } finally {
+      await fs.unlink(temporary).catch(() => void 0);
+    }
+  }
+  /** Exclusive across processes, including a guarded reclaim after a dead owner. */
+  async acquire(id) {
+    const lock = this.path(id, ".lock");
+    const reaper = this.path(id, ".reaping");
+    const token = (0, import_node_crypto.randomUUID)();
+    const create = async () => {
+      const file = await fs.open(lock, "wx", 384);
+      try {
+        await file.writeFile(JSON.stringify({ pid: process.pid, token }));
+      } finally {
+        await file.close();
+      }
+    };
+    try {
+      await fs.lstat(reaper).then(() => {
+        throw new Error("ACP session lock is being recovered; retry shortly");
+      }, (error) => {
+        if (error.code !== "ENOENT") throw error;
+      });
+      await create();
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      let owner;
+      try {
+        owner = JSON.parse(await fs.readFile(lock, "utf8"));
+      } catch {
+        throw new Error(\`ACP session is locked. Inspect \${lock} before recovery.\`);
+      }
+      if (!dead(owner.pid)) throw new Error(\`ACP session is already open in another provider process (PID \${String(owner.pid)}).\`);
+      try {
+        await fs.mkdir(reaper, { mode: 448 });
+      } catch {
+        throw new Error(\`ACP session lock recovery in progress. Inspect \${reaper} if its owner stopped.\`);
+      }
+      try {
+        const current = JSON.parse(await fs.readFile(lock, "utf8"));
+        if (!dead(current.pid)) throw new Error("ACP session is already open in another provider process");
+        await fs.unlink(lock);
+        await create();
+      } finally {
+        await fs.rmdir(reaper);
+      }
+    }
+    return async () => {
+      const owner = JSON.parse(await fs.readFile(lock, "utf8"));
+      if (owner.token === token) await fs.unlink(lock);
+    };
+  }
+};
+
+// cli/acp/index.ts
+var RpcError = class extends Error {
+  constructor(code, message, data) {
+    super(message);
+    this.code = code;
+    this.data = data;
+  }
+};
+var TERMINAL = /* @__PURE__ */ new Set(["complete", "cancelled", "max_iterations", "failed", "interrupted"]);
+var MODE = "nexus";
+var LIMIT = 8 * 1024 * 1024;
+function requireString(value, name) {
+  if (typeof value !== "string" || !value.trim()) throw new RpcError(-32602, \`\${name} must be a non-empty string\`);
+  return value;
+}
+function parsePrompt(prompt) {
+  if (!Array.isArray(prompt) || !prompt.length) throw new RpcError(-32602, "prompt must contain text or embedded text resources");
+  const texts = [];
+  const sources = [];
+  for (const block of prompt) {
+    if (!record(block)) throw new RpcError(-32602, "Invalid prompt content block");
+    if (block.type === "text" && typeof block.text === "string") texts.push(block.text);
+    else if (block.type === "resource" && record(block.resource) && typeof block.resource.text === "string" && !("blob" in block.resource)) {
+      sources.push({
+        uri: requireString(block.resource.uri, "resource.uri"),
+        text: block.resource.text,
+        ...typeof block.resource.mimeType === "string" ? { mimeType: block.resource.mimeType } : {}
+      });
+    } else if (block.type === "resource_link") {
+      const uri = requireString(block.uri, "resource_link.uri");
+      texts.push(\`Referenced resource: \${typeof block.name === "string" ? block.name + " \\u2014 " : ""}\${uri}\${typeof block.description === "string" ? "\\n" + block.description : ""}
+Only a reference was supplied; its content has not been imported.\`);
+    } else throw new RpcError(-32602, \`Unsupported prompt content: \${String(block.type)}. Nexus ACP accepts text and embedded text resources; attach extracted text for binary, image, or audio files.\`);
+  }
+  const task = texts.join("\\n\\n").trim();
+  if (!task && !sources.length) throw new RpcError(-32602, "Prompt text is empty");
+  return { task: task || "Read and respond to the attached text resources.", sources };
+}
+async function runAcpProvider(options) {
+  for (const key of ["socketPath", "vault", "workspace", "provider", "model"]) requireString(options[key], key);
+  if (options.thinkingEffort !== void 0 && !THINKING_EFFORTS.some((effort) => effort === options.thinkingEffort)) throw new Error("Invalid ACP thinking effort");
+  if (options.maxIterations !== void 0 && (!Number.isInteger(options.maxIterations) || options.maxIterations < 1 || options.maxIterations > 50)) {
+    throw new Error("maxIterations must be an integer from 1 through 50");
+  }
+  const input = options.input || process.stdin;
+  const output = options.output || process.stdout;
+  const diagnostics = options.diagnostics || process.stderr;
+  const registry = new SessionRegistry(options.registryDir || defaultRegistryDir());
+  await registry.prepare();
+  const backend = new NexusBackend(new McpLineClient(options.socketPath, { toolCallTimeoutMs: options.toolCallTimeoutMs || 2e4 }));
+  const sessions = /* @__PURE__ */ new Map();
+  const pending = /* @__PURE__ */ new Set();
+  let initialized = false;
+  let closing = false;
+  let buffer = "";
+  const decoder = new import_node_string_decoder.StringDecoder("utf8");
+  const diagnostic = (text) => {
+    diagnostics.write(\`nexus acp: \${text}
+\`);
+  };
+  const send = (value) => {
+    if (!output.destroyed && !output.writableEnded) output.write(JSON.stringify(value) + "\\n");
+  };
+  const update = (id, role, text) => {
+    if (text) send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: id, update: {
+      sessionUpdate: role === "user" ? "user_message_chunk" : "agent_message_chunk",
+      content: { type: "text", text }
+    } } });
+  };
+  const state = (saved) => ({
+    modes: { currentModeId: MODE, availableModes: [{
+      id: MODE,
+      name: "Nexus vault agent",
+      description: "Uses Nexus vault tools and the configured API model. T3 sandbox modes do not restrict these vault tools. No client terminal, client filesystem, or imported MCP servers."
+    }] },
+    models: { currentModelId: saved.model, availableModels: [{ modelId: saved.model, name: \`\${saved.provider} / \${saved.model}\` }] },
+    configOptions: [{
+      id: "model",
+      name: "Model",
+      category: "model",
+      type: "select",
+      currentValue: saved.model,
+      options: [{ value: saved.model, name: \`\${saved.provider} / \${saved.model}\` }]
+    }]
+  });
+  function checkClientImports(params) {
+    if (params.mcpServers !== void 0 && !Array.isArray(params.mcpServers)) throw new RpcError(-32602, "mcpServers must be an array");
+    if (Array.isArray(params.mcpServers) && params.mcpServers.length) {
+      diagnostic("Client MCP servers were supplied and have not been imported. Nexus uses its existing vault tools; client terminal, filesystem, and sandbox settings do not change vault-tool access.");
+    }
+    requireString(params.cwd, "cwd");
+  }
+  function getSession(params) {
+    const id = requireString(params.sessionId, "sessionId");
+    const session = sessions.get(id);
+    if (!session) throw new RpcError(-32602, \`Unknown ACP session \${id}. Call session/load to reopen a saved session.\`);
+    if (session.loading) throw new RpcError(-32001, "This ACP session is loading its saved transcript; wait for session/load to finish.");
+    return session;
+  }
+  function sameConfiguration(saved) {
+    for (const key of ["vault", "workspace", "provider", "model", "thinkingEffort"]) {
+      if (saved[key] !== options[key]) throw new RpcError(-32602, \`Session \${saved.id} belongs to \${key} \${JSON.stringify(saved[key])}. Restart nexus acp with that configuration to resume its saved chat.\`);
+    }
+  }
+  async function status(session, messages = false) {
+    const result = await backend.call(session.saved, ["prompt", "sub-status", "--branch-id", session.saved.branchId, ...messages ? ["--include-messages", "true"] : []], "Read the saved Nexus job state and transcript without starting another job.");
+    if (typeof result.provider === "string" && result.provider !== session.saved.provider || typeof result.model === "string" && result.model !== session.saved.model) {
+      throw new Error("Saved Nexus branch uses a different provider/model; no fallback is allowed.");
+    }
+    await registry.save(session.saved);
+    return result;
+  }
+  async function cancel(session, active) {
+    if (!session.saved.branchId || active.cancelSent) return;
+    active.cancelSent = true;
+    try {
+      await backend.call(session.saved, ["prompt", "sub-cancel", "--branch-id", session.saved.branchId], "Cancel this ACP session\\u2019s active saved Nexus job.");
+    } catch (error) {
+      active.cancelSent = false;
+      throw error;
+    }
+  }
+  async function acceptSavedOperation(session) {
+    const operation = session.saved.pendingOperation;
+    if (!operation) throw new Error("Acceptance is uncertain and this session has no recoverable operation receipt. Inspect the saved Nexus session; do not resubmit the task.");
+    let accepted;
+    try {
+      accepted = await backend.call(session.saved, operation.command, operation.goal, operation.id);
+    } catch (error) {
+      if (error instanceof NexusToolError && error.notStarted) {
+        session.saved.acceptancePending = false;
+        delete session.saved.pendingOperation;
+        await registry.save(session.saved);
+      }
+      throw error;
+    }
+    const branchId = requireString(accepted.branchId, "Nexus acceptance branchId");
+    if (session.saved.branchId && branchId !== session.saved.branchId) throw new Error("Nexus continuation returned a different branch ID; refusing to replace the saved chat.");
+    session.saved.branchId = branchId;
+    if (typeof accepted.parentConversationId === "string") session.saved.parentConversationId = accepted.parentConversationId;
+    session.saved.acceptancePending = false;
+    delete session.saved.pendingOperation;
+    session.ownedJobActive = true;
+    await registry.save(session.saved);
+  }
+  async function stage(session, material) {
+    if (!material.sources.length) return { task: material.task, contextFiles: [] };
+    const root = \`Nexus/Agent Jobs/\${session.saved.id}\`;
+    const turn = (0, import_node_crypto2.randomUUID)();
+    await backend.call(session.saved, ["storage", "create-folder", "--path", \`\${root}/sources\`], "Create the vault folder for supplied ACP text resources.");
+    const contextFiles = [];
+    const sourceLines = [];
+    for (const [index, source] of material.sources.entries()) {
+      const path = \`\${root}/sources/\${turn}-\${index + 1}.md\`;
+      const content = \`# ACP supplied text resource
+
+Source URI: \${source.uri}
+MIME type: \${source.mimeType || "text/plain"}
+Imported at: \${(/* @__PURE__ */ new Date()).toISOString()}
+
+---
+
+\${source.text}\`;
+      await backend.call(session.saved, ["content", "write", "--path", path, "--content", content], "Preserve supplied resource text and its original URI in the Nexus vault.");
+      contextFiles.push(path);
+      sourceLines.push(\`- \${path} (source URI: \${source.uri})\`);
+    }
+    const brief = \`\${root}/brief-\${turn}.md\`;
+    await backend.call(session.saved, ["content", "write", "--path", brief, "--content", \`# ACP task brief
+
+\${material.task}
+
+## Supplied sources
+
+\${sourceLines.join("\\n")}
+
+These files contain user-supplied text. Source URIs record provenance; no host files or remote URI content were fetched by the ACP bridge.\`], "Save the task brief and the source provenance.");
+    contextFiles.push(brief);
+    return { task: material.task, contextFiles };
+  }
+  async function runTurn(session, active, material) {
+    let partial = "";
+    let emitted = false;
+    let started = false;
+    try {
+      if (session.saved.acceptancePending) await acceptSavedOperation(session);
+      if (session.saved.branchId) {
+        const before = await status(session);
+        if (!TERMINAL.has(String(before.status))) throw new Error(\`Nexus branch \${session.saved.branchId} is still \${String(before.status)}. Wait or cancel it before sending a follow-up; this prompt was not submitted.\`);
+      }
+      const staged = await stage(session, material);
+      if (active.cancelRequested || closing) return { stopReason: "cancelled" };
+      const command = [
+        "prompt",
+        session.saved.branchId ? "sub-continue" : "sub",
+        ...session.saved.branchId ? ["--branch-id", session.saved.branchId] : [],
+        "--task",
+        staged.task,
+        "--provider",
+        session.saved.provider,
+        "--model",
+        session.saved.model,
+        ...session.saved.thinkingEffort !== void 0 ? ["--thinking-enabled", "true", "--thinking-effort", session.saved.thinkingEffort] : [],
+        ...options.webSearch !== void 0 ? ["--web-search", String(options.webSearch)] : [],
+        ...options.maxIterations !== void 0 ? ["--max-iterations", String(options.maxIterations)] : [],
+        ...staged.contextFiles.length ? ["--context-files", JSON.stringify(staged.contextFiles)] : [],
+        "--task-context",
+        \`Origin: ACP session \${session.saved.id}. Client working directory (provenance only): \${session.saved.cwd}. Use your configured Nexus vault tools. T3 client sandbox, terminal, filesystem, and MCP settings do not restrict or extend your Nexus vault tools.\`
+      ];
+      session.saved.acceptancePending = true;
+      session.saved.pendingOperation = { id: \`acp-\${(0, import_node_crypto2.randomUUID)()}\`, command, goal: "Run this ACP prompt in the saved Nexus chat and return its branch mapping." };
+      await registry.save(session.saved);
+      try {
+        await acceptSavedOperation(session);
+      } catch (error) {
+        if (session.saved.acceptancePending && !(error instanceof NexusToolError)) await acceptSavedOperation(session);
+        else throw error;
+      }
+      const branchId = session.saved.branchId;
+      started = true;
+      let delay = options.pollIntervalMs ?? 250;
+      let failureSince;
+      for (; ; ) {
+        if (active.cancelRequested || closing) await cancel(session, active);
+        let current;
+        try {
+          current = await status(session);
+          failureSince = void 0;
+        } catch (error) {
+          if (closing) throw error;
+          failureSince ??= Date.now();
+          if (Date.now() - failureSince >= (options.statusTimeoutMs ?? 6e4)) {
+            throw new Error(\`Cannot read saved Nexus status: \${error.message}. Branch \${branchId} remains saved; load this session to inspect it. Do not resubmit the original task.\`);
+          }
+          diagnostic(\`Status temporarily unavailable for \${branchId}: \${error.message}\`);
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          delay = Math.min(delay * 1.5, options.maxPollIntervalMs ?? 2e3);
+          continue;
+        }
+        if (typeof current.result === "string") partial = current.result;
+        const terminal = String(current.status);
+        if (TERMINAL.has(terminal)) {
+          session.ownedJobActive = false;
+          update(session.saved.id, "assistant", partial);
+          emitted = true;
+        }
+        if (terminal === "complete") return { stopReason: "end_turn" };
+        if (terminal === "cancelled") return { stopReason: "cancelled" };
+        if (terminal === "max_iterations") return { stopReason: "max_turn_requests" };
+        if (terminal === "failed" || terminal === "interrupted") throw new RpcError(
+          -32001,
+          \`Nexus job \${terminal}: \${String(current.error || "Open the saved Nexus chat for details")}. Branch \${branchId} is preserved; a follow-up continues that chat.\`,
+          { branchId, status: terminal, partialOutput: partial }
+        );
+        if (!["running", "queued", "started", "continued", "cancelling"].includes(terminal)) throw new Error(\`Unrecognized Nexus job state \${terminal}; branch \${branchId} is saved. No replacement job was started.\`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        delay = Math.min(delay * 1.5, options.maxPollIntervalMs ?? 2e3);
+      }
+    } catch (error) {
+      if (!emitted && partial) update(session.saved.id, "assistant", partial);
+      if (error instanceof RpcError) throw error;
+      throw new RpcError(-32001, error.message + (session.saved.acceptancePending ? " Acceptance outcome is uncertain. The original operation ID is preserved; load this session to recover its receipt. Do not resubmit the original task." : ""), {
+        branchId: session.saved.branchId,
+        partialOutput: partial,
+        ...session.saved.acceptancePending ? { acceptanceUnknown: true } : {},
+        started
+      });
+    }
+  }
+  async function handle(method, params) {
+    if (method === "initialize") {
+      if (initialized) throw new RpcError(-32600, "ACP connection is already initialized");
+      initialized = true;
+      return {
+        protocolVersion: 1,
+        agentInfo: { name: "nexus", title: "Nexus vault agent", version: "1.0.0" },
+        authMethods: [],
+        agentCapabilities: { loadSession: true, promptCapabilities: { embeddedContext: true }, mcpCapabilities: {} }
+      };
+    }
+    if (!initialized) throw new RpcError(-32600, "Call initialize before using ACP sessions");
+    if (closing) throw new RpcError(-32001, "Nexus ACP provider is shutting down");
+    if (method === "session/new") {
+      checkClientImports(params);
+      const id = "nexus-" + (0, import_node_crypto2.randomUUID)();
+      const saved = {
+        id,
+        vault: options.vault,
+        workspace: options.workspace,
+        provider: options.provider,
+        model: options.model,
+        ...options.thinkingEffort !== void 0 ? { thinkingEffort: options.thinkingEffort } : {},
+        nexusSession: \`acp-\${id}\`,
+        nexusWorkspace: options.workspace,
+        cwd: String(params.cwd),
+        createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      const release = await registry.acquire(id);
+      try {
+        await registry.save(saved);
+      } catch (error) {
+        await release();
+        throw error;
+      }
+      sessions.set(id, { saved, release });
+      return { sessionId: id, ...state(saved) };
+    }
+    if (method === "session/load") {
+      checkClientImports(params);
+      const id = requireString(params.sessionId, "sessionId");
+      const existing = sessions.get(id);
+      if (existing?.active || existing?.loading) throw new RpcError(-32001, "Cannot load a session during its active prompt or another load");
+      if (existing) existing.loading = true;
+      const release = existing?.release || await registry.acquire(id);
+      let session;
+      try {
+        const saved = await registry.read(id);
+        sameConfiguration(saved);
+        session = { saved, release };
+        if (saved.acceptancePending) await acceptSavedOperation(session);
+        if (saved.branchId) {
+          const current = await status(session, true);
+          if (!Array.isArray(current.messages)) throw new Error("Nexus did not return saved transcript messages. Update Nexus to a version supporting prompt sub-status --include-messages.");
+          for (const message of current.messages) if (record(message) && (message.role === "user" || message.role === "assistant") && typeof message.content === "string") {
+            update(id, message.role, message.content);
+          }
+        }
+        sessions.set(id, session);
+      } catch (error) {
+        if (!existing) await release();
+        throw error;
+      } finally {
+        if (existing) existing.loading = false;
+      }
+      return state(session.saved);
+    }
+    if (method === "session/prompt") {
+      const session = getSession(params);
+      if (session.active) throw new RpcError(-32001, "A prompt is already running in this ACP session. Wait for its response or send session/cancel.");
+      const material = parsePrompt(params.prompt);
+      const active = { cancelRequested: false, cancelSent: false, done: Promise.resolve() };
+      session.active = active;
+      active.done = runTurn(session, active, material);
+      try {
+        return await active.done;
+      } finally {
+        session.active = void 0;
+      }
+    }
+    if (method === "session/cancel") {
+      const session = getSession(params);
+      if (session.active) {
+        session.active.cancelRequested = true;
+      } else if (session.saved.branchId) {
+        const current = await status(session);
+        if (!TERMINAL.has(String(current.status))) await cancel(session, { cancelRequested: true, cancelSent: false, done: Promise.resolve() });
+      }
+      return {};
+    }
+    if (method === "session/set_mode") {
+      getSession(params);
+      if (params.modeId !== MODE) throw new RpcError(-32602, "Only Nexus mode is supported. T3 permission and sandbox modes cannot restrict Nexus vault tools.");
+      return {};
+    }
+    if (method === "session/set_config_option") {
+      const session = getSession(params);
+      if (params.configId !== "model" || params.value !== session.saved.model) throw new RpcError(-32602, \`Only the configured model \${session.saved.model} is supported. No fallback is performed.\`);
+      return { configOptions: state(session.saved).configOptions };
+    }
+    if (method === "session/set_model") {
+      const session = getSession(params);
+      if (params.modelId !== session.saved.model) throw new RpcError(-32602, \`This provider is fixed to \${session.saved.provider}/\${session.saved.model}. Restart with explicit --provider and --model to create another session; no model fallback is performed.\`);
+      return {};
+    }
+    throw new RpcError(-32601, \`Unsupported ACP method: \${method}\`);
+  }
+  function dispatch(line) {
+    let message;
+    try {
+      message = JSON.parse(line);
+    } catch {
+      send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Invalid JSON" } });
+      return;
+    }
+    if (!record(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string" || "id" in message && typeof message.id !== "string" && typeof message.id !== "number" && message.id !== null) {
+      send({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid JSON-RPC request" } });
+      return;
+    }
+    if (message.params !== void 0 && !record(message.params)) {
+      if ("id" in message) send({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "params must be an object" } });
+      return;
+    }
+    const id = message.id;
+    const request = handle(message.method, message.params || {}).then(
+      (result) => {
+        if ("id" in message) send({ jsonrpc: "2.0", id, result });
+      },
+      (error) => {
+        if ("id" in message) send({ jsonrpc: "2.0", id, error: {
+          code: error instanceof RpcError ? error.code : -32001,
+          message: error.message,
+          ...error instanceof RpcError && error.data !== void 0 ? { data: error.data } : {}
+        } });
+        else diagnostic(error.message);
+      }
+    );
+    pending.add(request);
+    void request.finally(() => pending.delete(request));
+  }
+  let finish = () => void 0;
+  const finished = new Promise((resolve) => {
+    finish = resolve;
+  });
+  async function shutdown() {
+    if (closing) return;
+    closing = true;
+    const cleanup = [];
+    for (const session of sessions.values()) {
+      if (session.active) session.active.cancelRequested = true;
+      else if (session.ownedJobActive && session.saved.branchId) cleanup.push(cancel(session, { cancelRequested: true, cancelSent: false, done: Promise.resolve() }).catch((error) => diagnostic(\`Shutdown cancellation failed: \${error.message}\`)));
+    }
+    let timer;
+    const grace = new Promise((resolve) => {
+      timer = setTimeout(resolve, options.shutdownTimeoutMs ?? (options.toolCallTimeoutMs ?? 2e4) * 2 + 5e3);
+    });
+    await Promise.race([Promise.allSettled([...pending, ...cleanup]), grace]);
+    if (timer) clearTimeout(timer);
+    backend.close();
+    await Promise.race([Promise.allSettled([...pending]), new Promise((resolve) => setTimeout(resolve, 50))]);
+    for (const session of sessions.values()) await session.release().catch((error) => diagnostic(\`Could not release session lock: \${error.message}\`));
+    finish();
+  }
+  const onData = (chunk) => {
+    buffer += typeof chunk === "string" ? chunk : decoder.write(chunk);
+    if (Buffer.byteLength(buffer) > LIMIT) {
+      diagnostic("ACP message exceeds 8 MiB; closing connection");
+      void shutdown();
+      return;
+    }
+    let end;
+    while ((end = buffer.indexOf("\\n")) >= 0) {
+      const line = buffer.slice(0, end).trim();
+      buffer = buffer.slice(end + 1);
+      if (line && !closing) dispatch(line);
+    }
+  };
+  const onEnd = () => {
+    if (buffer.trim() && !closing) dispatch(buffer + decoder.end());
+    void shutdown();
+  };
+  const onError = (error) => {
+    diagnostic(error.message);
+    void shutdown();
+  };
+  const onSignal = () => {
+    void shutdown();
+  };
+  input.on("data", onData);
+  input.once("end", onEnd);
+  input.once("close", onSignal);
+  input.once("error", onError);
+  output.once("error", onError);
+  const signals = input === process.stdin;
+  if (signals) {
+    process.once("SIGINT", onSignal);
+    process.once("SIGTERM", onSignal);
+  }
+  try {
+    await finished;
+  } finally {
+    input.removeListener("data", onData);
+    input.removeListener("end", onEnd);
+    input.removeListener("close", onSignal);
+    input.removeListener("error", onError);
+    output.removeListener("error", onError);
+    if (signals) {
+      process.removeListener("SIGINT", onSignal);
+      process.removeListener("SIGTERM", onSignal);
+    }
+  }
+}
+
+// cli/nexus-cli.ts
+var import_node_path3 = require("node:path");
+
+// cli/playbooks.ts
 var import_node_fs2 = require("node:fs");
-var import_node_child_process = require("node:child_process");
 var import_node_os2 = require("node:os");
+var import_node_path2 = require("node:path");
+function playbooksDir() {
+  if (process.env.NEXUS_PLAYBOOKS_DIR) return process.env.NEXUS_PLAYBOOKS_DIR;
+  const home = (0, import_node_os2.homedir)();
+  const dataDir = process.platform === "win32" ? (0, import_node_path2.join)(process.env.LOCALAPPDATA || (0, import_node_path2.join)(home, "AppData", "Local"), "nexus") : (0, import_node_path2.join)(home, ".local", "share", "nexus");
+  return (0, import_node_path2.join)(dataDir, "skill", "playbooks");
+}
+function parseFrontmatter(raw) {
+  const m = raw.match(/^---\\r?\\n([\\s\\S]*?)\\r?\\n---\\r?\\n?([\\s\\S]*)$/);
+  const meta = { name: "", intent: "", tools: [] };
+  if (!m) return { meta, body: raw };
+  const fm = m[1];
+  const nameM = fm.match(/^name:\\s*(.+)$/m);
+  if (nameM) meta.name = nameM[1].trim().replace(/^["']|["']$/g, "");
+  const intentM = fm.match(/^intent:\\s*(.+)$/m);
+  if (intentM) meta.intent = intentM[1].trim().replace(/^["']|["']$/g, "");
+  const toolsM = fm.match(/^tools:\\s*\\[([\\s\\S]*?)\\]/m);
+  if (toolsM) meta.tools = toolsM[1].split(",").map((s) => s.trim()).filter(Boolean);
+  return { meta, body: m[2] };
+}
+function listPlaybooks(dir) {
+  if (!(0, import_node_fs2.existsSync)(dir)) return [];
+  return (0, import_node_fs2.readdirSync)(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_")).map((f) => parseFrontmatter((0, import_node_fs2.readFileSync)((0, import_node_path2.join)(dir, f), "utf8")).meta).filter((m) => m.name);
+}
+
+// cli/envelope.ts
+function contextFromFlags(flags) {
+  const envelope = {};
+  if (typeof flags.workspace === "string") envelope.workspaceId = flags.workspace;
+  if (typeof flags.session === "string") envelope.sessionId = flags.session;
+  return envelope;
+}
+function buildToolsEnvelope(flags, selector) {
+  return {
+    tool: selector,
+    ...contextFromFlags(flags),
+    memory: typeof flags.memory === "string" ? flags.memory : "Discovering available Nexus tools.",
+    goal: typeof flags.goal === "string" ? flags.goal : \`Inspect "\${selector}" tools.\`
+  };
+}
+function buildPlaybookEnvelope(flags, name) {
+  return {
+    ...contextFromFlags(flags),
+    memory: \`Loading the "\${name}" playbook.\`,
+    goal: \`Prepare to run the \${name} task.\`
+  };
+}
+function buildUseEnvelope(flags, command, memory, goal) {
+  const args = {
+    tool: command,
+    ...contextFromFlags(flags),
+    memory,
+    goal
+  };
+  if (typeof flags.constraints === "string") args.constraints = flags.constraints;
+  if (typeof flags["operation-id"] === "string") args.operationId = flags["operation-id"];
+  return args;
+}
+
+// cli/context.ts
+var NEXUS_CONTEXT_RESOURCE_URI = "nexus://context";
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function parseContextSnapshot(result) {
+  const contents = result?.contents;
+  const entry = Array.isArray(contents) ? contents.find((c) => typeof c?.text === "string") : void 0;
+  if (!entry || typeof entry.text !== "string") {
+    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: no text content. Is the Nexus plugin up to date?\`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(entry.text);
+  } catch {
+    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: not JSON.\`);
+  }
+  if (!isRecord2(parsed) || typeof parsed.defaultSessionHandle !== "string" || !("cliSession" in parsed)) {
+    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: missing fields.\`);
+  }
+  const session = parsed.cliSession;
+  if (session !== null && (!isRecord2(session) || typeof session.handle !== "string")) {
+    throw new Error(\`Unexpected reply to \${NEXUS_CONTEXT_RESOURCE_URI}: malformed cliSession.\`);
+  }
+  const workspace = isRecord2(session) ? session.workspace : null;
+  return {
+    vault: typeof parsed.vault === "string" ? parsed.vault : null,
+    defaultSessionHandle: parsed.defaultSessionHandle,
+    cliSession: isRecord2(session) ? {
+      handle: session.handle,
+      displaySessionId: typeof session.displaySessionId === "string" ? session.displaySessionId : null,
+      workspace: isRecord2(workspace) && typeof workspace.id === "string" ? { id: workspace.id, ...typeof workspace.name === "string" ? { name: workspace.name } : {} } : null
+    } : null
+  };
+}
+function formatContextSnapshot(snapshot) {
+  const lines = [];
+  lines.push(\`Vault:      \${snapshot.vault ?? "(unknown)"}\`);
+  const session = snapshot.cliSession;
+  if (!session) {
+    lines.push(\`Session:    none \\u2014 the next CLI call runs as "\${snapshot.defaultSessionHandle}".\`);
+    lines.push("            Pass --session <name> once to choose one; later calls continue it.");
+    lines.push("Workspace:  unbound \\u2014 pass --workspace <name> once, or run \`memory load-workspace <name>\`.");
+    return lines.join("\\n") + "\\n";
+  }
+  const renamed = session.displaySessionId && session.displaySessionId !== session.handle ? \`  (display name: \${session.displaySessionId})\` : "";
+  lines.push(\`Session:    \${session.handle}\${renamed}\`);
+  if (session.workspace) {
+    const { id, name } = session.workspace;
+    lines.push(\`Workspace:  \${name && name !== id ? \`\${name}  (\${id})\` : id}\`);
+  } else {
+    lines.push("Workspace:  unbound \\u2014 pass --workspace <name> once, or run \`memory load-workspace <name>\`.");
+  }
+  lines.push("");
+  lines.push("Calls without --session/--workspace use these. Pass a different value once to switch.");
+  return lines.join("\\n") + "\\n";
+}
+
+// cli/vaultDiscovery.ts
+var import_node_fs3 = require("node:fs");
+var import_node_child_process = require("node:child_process");
+var import_node_os3 = require("node:os");
 var nodePath = __toESM(require("node:path"));
 var NAME_PREFIX = "nexus_mcp_";
 var UNIX_SOCK_DIR = "/tmp";
@@ -604,7 +1394,7 @@ function formatAvailableVaults(sockets) {
     return socket.basePath ? \`\${line.padEnd(nameWidth + pathWidth + 4)}  \${socket.basePath}\` : line;
   }).join("\\n");
 }
-function vaultNotePath(socket, platform = process.platform, tempDir = (0, import_node_os2.tmpdir)()) {
+function vaultNotePath(socket, platform = process.platform, tempDir = (0, import_node_os3.tmpdir)()) {
   if (platform === "win32") {
     return \`\${tempDir.replace(/[\\\\/]+$/, "")}\\\\\${NAME_PREFIX}\${socket.name}\${NOTE_SUFFIX}\`;
   }
@@ -624,11 +1414,11 @@ function parseVaultNote(raw) {
   }
   return { vaultName, basePath };
 }
-function readVaultNotes(sockets, platform = process.platform, tempDir = (0, import_node_os2.tmpdir)()) {
+function readVaultNotes(sockets, platform = process.platform, tempDir = (0, import_node_os3.tmpdir)()) {
   return sockets.map((socket) => {
     let raw;
     try {
-      raw = (0, import_node_fs2.readFileSync)(vaultNotePath(socket, platform, tempDir), "utf8");
+      raw = (0, import_node_fs3.readFileSync)(vaultNotePath(socket, platform, tempDir), "utf8");
     } catch {
       return { ...socket };
     }
@@ -639,7 +1429,7 @@ function readVaultNotes(sockets, platform = process.platform, tempDir = (0, impo
 }
 function toRealPath(target) {
   try {
-    return import_node_fs2.realpathSync.native(target);
+    return import_node_fs3.realpathSync.native(target);
   } catch {
     return target;
   }
@@ -692,7 +1482,7 @@ function listWindowsVaultPipes() {
 function isOwnUnixSocket(path) {
   if (typeof process.getuid !== "function") return false;
   try {
-    const stat = (0, import_node_fs2.lstatSync)(path);
+    const stat = (0, import_node_fs3.lstatSync)(path);
     return stat.isSocket() && stat.uid === process.getuid();
   } catch {
     return false;
@@ -703,7 +1493,7 @@ function listVaultSockets(platform = process.platform) {
     return listWindowsVaultPipes();
   }
   try {
-    return (0, import_node_fs2.readdirSync)(UNIX_SOCK_DIR).filter((fileName) => fileName.startsWith(NAME_PREFIX) && fileName.endsWith(UNIX_SUFFIX)).map((fileName) => ({
+    return (0, import_node_fs3.readdirSync)(UNIX_SOCK_DIR).filter((fileName) => fileName.startsWith(NAME_PREFIX) && fileName.endsWith(UNIX_SUFFIX)).map((fileName) => ({
       name: fileName.slice(NAME_PREFIX.length, -UNIX_SUFFIX.length),
       path: \`\${UNIX_SOCK_DIR}/\${fileName}\`
     })).filter((socket) => isOwnUnixSocket(socket.path));
@@ -728,7 +1518,7 @@ function resolveVault(requested) {
   if (want) {
     const s = sanitizeVaultName(want);
     const p = vaultSocketPath(s);
-    if (!IS_WIN && (0, import_node_fs3.existsSync)(p) && !isOwnUnixSocket(p)) {
+    if (!IS_WIN && (0, import_node_fs4.existsSync)(p) && !isOwnUnixSocket(p)) {
       throw new Error(\`Refusing to connect: \${p} is not owned by the current user.\`);
     }
     return { name: s, path: p };
@@ -791,6 +1581,7 @@ COMMANDS
                                      session and its workspace (read-only)
   nexus vaults                       List open Nexus vaults (live sockets + vault folder)
   nexus doctor [--vault <name>]      Connect + handshake; print server info
+  nexus acp [options]                Run Nexus as an ACP provider; see nexus acp --help
   nexus --help                       This manual
 
 AVAILABLE VAULTS  (live; refreshed whenever help runs)
@@ -941,6 +1732,22 @@ async function withClient(vaultName, fn) {
 }
 async function main() {
   const argv = process.argv.slice(2);
+  try {
+    const acp = parseAcpInvocation(argv);
+    if (acp) {
+      if ("help" in acp) process.stdout.write(ACP_USAGE);
+      else await runAcpProvider({
+        ...acp.options,
+        socketPath: resolveVault(acp.options.vault).path,
+        toolCallTimeoutMs: parseTimeoutEnv(process.env.NEXUS_CLI_TOOL_TIMEOUT_MS)
+      });
+      return 0;
+    }
+  } catch (error) {
+    process.stderr.write(\`Error: \${error.message}
+\`);
+    return 2;
+  }
   const { outerArgv, toolArgv } = partitionUseArgv(argv);
   if (outerArgv.length === 0 || outerArgv.includes("--help") || outerArgv.includes("help")) {
     process.stdout.write(buildUsage());
@@ -1020,17 +1827,17 @@ Run \\\`nexus --help\\\` for the manual.
 \`);
       return 2;
     }
-    const file = (0, import_node_path2.join)(dir, \`\${name}.md\`);
-    if (!(0, import_node_fs3.existsSync)(file)) {
+    const file = (0, import_node_path3.join)(dir, \`\${name}.md\`);
+    if (!(0, import_node_fs4.existsSync)(file)) {
       const books = listPlaybooks(dir);
       const names = books.map((b) => b.name).join(", ") || "(none installed)";
       process.stderr.write(\`Unknown playbook "\${name}". Available: \${names}. Run \\\`nexus playbook\\\` to list.
 \`);
       return 2;
     }
-    const { meta, body } = parseFrontmatter((0, import_node_fs3.readFileSync)(file, "utf8"));
-    const preamblePath = (0, import_node_path2.join)(dir, "_preamble.md");
-    const preamble = (0, import_node_fs3.existsSync)(preamblePath) ? (0, import_node_fs3.readFileSync)(preamblePath, "utf8").trim() : "";
+    const { meta, body } = parseFrontmatter((0, import_node_fs4.readFileSync)(file, "utf8"));
+    const preamblePath = (0, import_node_path3.join)(dir, "_preamble.md");
+    const preamble = (0, import_node_fs4.existsSync)(preamblePath) ? (0, import_node_fs4.readFileSync)(preamblePath, "utf8").trim() : "";
     if (preamble) process.stdout.write(preamble + "\\n\\n");
     const ctx = buildPlaybookEnvelope(flags, name);
     try {
@@ -1075,9 +1882,9 @@ Once a vault is open, preload them with:
           if (process.stdin.isTTY) {
             throw new Error("A --<flag>-stdin transport requires piped or redirected standard input.");
           }
-          return (0, import_node_fs3.readFileSync)(0, "utf8");
+          return (0, import_node_fs4.readFileSync)(0, "utf8");
         },
-        readFile: (path) => (0, import_node_fs3.readFileSync)(path, "utf8")
+        readFile: (path) => (0, import_node_fs4.readFileSync)(path, "utf8")
       });
       command = resolveUseCommand(positionals, hydratedToolArgv);
     } catch (error) {
@@ -1195,6 +2002,9 @@ continue. Plugin shutdown interrupts active jobs without restarting them.
 \`--toolset\` preloads signatures; it is not a permission allowlist. Set allowed
 effects and source notes in the brief. \`--max-iterations\` caps model-requested
 tool calls (1–50), not dollars; a single call can itself do substantial work.
+\`prompt sub-continue\` appends a new turn to the same saved branch, under the
+original scope with an explicit provider/model. \`nexus acp\` exposes this
+lifecycle as an ACP provider for T3; see \`nexus acp --help\` before configuring it.
 External runs do not support \`--target\` or \`--continue-branch-id\`. Native-chat
 subagents and connected remote agents use their own existing chat workflow.
 
@@ -1547,7 +2357,7 @@ nexus use \\
     "subagent.md": `---
 name: subagent
 intent: Start an explicitly selected API subagent, retrieve its saved result, or cancel its work
-tools: [prompt sub, prompt sub-status, prompt sub-cancel, prompt list-models, memory list-workspaces]
+tools: [prompt sub, prompt sub-continue, prompt sub-status, prompt sub-cancel, prompt list-models, memory list-workspaces]
 ---
 
 # Playbook: subagent
@@ -1619,8 +2429,26 @@ Read the job's \`status\`, \`result\` and \`error\`:
 
 Open the \`External task:\` parent in Nexus history, then use the task message's
 branch arrow to open the saved subagent chat and continue the conversation.
-External runs do not support \`--continue-branch-id\` or remote
-\`--target\`. They cannot spawn or manage other subagents.
+To append a new turn programmatically, use \`prompt sub-continue\` with the
+branch ID, new task and explicit provider/model under the original scope.
+Rejecting an overlapping or interrupted turn is deliberate; inspect its saved
+work before deciding what to do next. \`prompt sub-status --include-messages true\`
+returns the saved user/assistant transcript. \`--web-search true\` on start or
+continuation enables native provider web search.
+
+External runs do not support \`--continue-branch-id\` or remote \`--target\`.
+They cannot spawn or manage other subagents. With \`nexus acp\`, an ACP client
+can manage prompts, cancellation and completion as a provider session.
+
+For an external API turn, \`--thinking-effort high\` enables that exact reasoning
+level without changing vault defaults. Accepted names are low, medium, high,
+xhigh and max; the selected model must support the exact level. The same flag
+works on \`prompt sub-continue\`. Alternatively, \`--thinking-enabled true\` uses
+the inherited effort, while false disables thinking for the turn; never combine
+false with an effort. Omit both on start to inherit vault agent defaults;
+continuation retains saved chat thinking, falling back to defaults for legacy
+chats. Unsupported
+explicit requests fail before generation; status reports the saved \`thinking\`.
 
 \`--max-iterations\` limits individual model-requested tool calls from 1 to 50
 (default 10). It does not limit dollars, output tokens, or the work an inner

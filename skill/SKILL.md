@@ -69,6 +69,9 @@ continue. Plugin shutdown interrupts active jobs without restarting them.
 `--toolset` preloads signatures; it is not a permission allowlist. Set allowed
 effects and source notes in the brief. `--max-iterations` caps model-requested
 tool calls (1–50), not dollars; a single call can itself do substantial work.
+`prompt sub-continue` appends a new turn to the same saved branch, under the
+original scope with an explicit provider/model. `nexus acp` exposes this
+lifecycle as an ACP provider for T3; see `nexus acp --help` before configuring it.
 External runs do not support `--target` or `--continue-branch-id`. Native-chat
 subagents and connected remote agents use their own existing chat workflow.
 
