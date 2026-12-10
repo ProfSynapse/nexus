@@ -5,7 +5,7 @@
  * Provides:
  * - Local cache for fast queries and true pagination
  * - Native vector search via sqlite-vec (compiled into WASM)
- * - Manual file persistence via serialize/deserialize (Obsidian Sync compatible)
+ * - Disk-backed desktop cache and mobile cache snapshots
  * - Full-text search via FTS4
  * - Transaction support
  * - Event tracking to prevent duplicate processing
@@ -17,8 +17,8 @@
  *
  * Architecture Notes:
  * - Uses WASM build of SQLite with sqlite-vec statically compiled
- * - In-memory database with manual file persistence
- * - sqlite3_js_db_export() to serialize, sqlite3_deserialize() to load
+ * - Desktop uses a dedicated worker with device-local OPFS storage
+ * - Mobile uses sqlite3_js_db_export() and sqlite3_deserialize()
  * - Works in Electron renderer (no native bindings)
  */
 
@@ -43,6 +43,11 @@ import { resolveActivePluginFolderName } from './PluginStoragePathResolver';
 
 // Import schema from TypeScript module (esbuild compatible)
 import { SCHEMA_SQL } from '../schema/schema';
+import { DatabaseAdapter } from './SQLiteMigrationAdapter';
+import { DesktopCacheClient } from './DesktopCacheClient';
+import { UNSUPPORTED_FILE_CACHE, type DesktopCacheRequest, type OpenedDesktopCache } from './DesktopCacheProtocol';
+import { IndexedDBCacheBlobStore } from './IndexedDBCacheBlobStore';
+import { cachePersistenceFailed, cachePersistenceSucceeded } from './CachePersistenceHealth';
 import { SchemaMigrator } from '../schema/SchemaMigrator';
 
 import type { Plugin } from 'obsidian';
@@ -84,45 +89,25 @@ export interface QueryResult<T> {
  */
 export function isAllocationFailure(error: unknown): boolean {
   if (error instanceof RangeError) {
-    return /array buffer allocation failed/i.test(error.message);
+    return /array buffer allocation failed|cannot enlarge memory/i.test(error.message);
   }
   if (typeof error !== 'object' || error === null) {
     return false;
   }
   const { message, resultCode } = error as { message?: unknown; resultCode?: unknown };
   return resultCode === SQLITE_NOMEM_CODE
-    || (typeof message === 'string' && /\bSQLITE_NOMEM\b/.test(message));
+    || (typeof message === 'string' && /\bSQLITE_NOMEM\b|cannot enlarge memory/i.test(message));
 }
 
 /** SQLITE_NOMEM, from sqlite3.h. */
 const SQLITE_NOMEM_CODE = 7;
 
 /**
- * Database adapter that wraps raw WASM SQLite database to provide
- * exec() and run() methods for MigratableDatabase interface.
- */
-class DatabaseAdapter {
-  constructor(
-    private readonly bridge: SQLiteWasmBridge,
-    private readonly rawDb: SQLiteDatabaseHandle
-  ) {}
-
-  exec(sql: string): { values: unknown[][] }[] {
-    const results = this.bridge.collectValues(this.rawDb, sql);
-    return results.length > 0 ? [{ values: results }] : [];
-  }
-
-  run(sql: string, params?: QueryParams): void {
-    this.bridge.executeStatement(this.rawDb, sql, params);
-  }
-}
-
-/**
  * SQLite cache manager using @dao-xyz/sqlite3-vec WASM
  *
  * Features:
  * - SQLite + sqlite-vec via WASM (no native bindings)
- * - Manual file persistence via serialize/deserialize
+ * - Device-local persistence
  * - Native vector search for embeddings
  * - Full-text search with FTS4
  * - Cursor-based pagination
@@ -135,6 +120,9 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
   private dbPath: string;  // Relative path within vault
   private wasmPath?: string;
   private readonly bridge: SQLiteWasmBridge;
+  private desktop?: DesktopCacheClient;
+  // A successful IDB size update cannot repair an earlier SQL write failure.
+  private desktopWriteFailed = false;
   private sqlite3: SQLiteWasmModule | null = null;  // The sqlite3 WASM module
   private db: SQLiteDatabaseHandle | null = null;  // The oo1.DB instance
   private isInitialized = false;
@@ -156,6 +144,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
   /** The save that is currently exporting or writing, if there is one. */
   private saveInFlight: Promise<void> | null = null;
   private closeInFlight: Promise<void> | null = null;
+  private openInFlight: Promise<void> | null = null;
   /** The write generation the in-flight save captured before its export. */
   private inFlightGeneration = 0;
   /** The one coalesced save scheduled to follow the in-flight one, if any. */
@@ -256,8 +245,8 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
       this.maintenanceService = new SQLiteMaintenanceService({
         app: this.app,
         dbPath: this.dbPath,
-        bridge: this.bridge,
-        getDb: () => this.getDbOrThrow(),
+        exec: sql => this.exec(sql),
+        query: (sql, params) => this.query(sql, params),
         queryOne: <T>(sql: string, params?: QueryParams) => this.queryOne<T>(sql, params),
         transaction: <T>(fn: () => Promise<T>) => this.transaction(fn),
         blobStore: this.blobStore
@@ -317,12 +306,16 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
 
   /**
    * Initialize sqlite3 WASM and create/open database
-   * Uses in-memory database with manual file persistence
+   * Opens the platform cache and applies any pending schema migrations.
    */
-  async initialize(): Promise<void> {
-    if (this.isInitialized) {
-      return;
-    }
+  initialize(): Promise<void> {
+    if (this.closeInFlight) return this.closeInFlight.then(() => this.initialize());
+    if (this.isInitialized) return Promise.resolve();
+    this.openInFlight ??= this.openDatabase().finally(() => { this.openInFlight = null; });
+    return this.openInFlight;
+  }
+
+  private async openDatabase(): Promise<void> {
 
     // A previous close() latched this to stop a follow-up writing after the
     // handle went away. Rebuild Cache reopens the same instance, so clear it
@@ -338,6 +331,28 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
 
       // Read WASM binary using Obsidian's API
       const wasmBinary = await this.app.vault.adapter.readBinary(wasmPath);
+
+      if (this.blobStore instanceof IndexedDBCacheBlobStore) {
+        let worker: DesktopCacheClient | undefined;
+        try {
+          worker = await DesktopCacheClient.create(() => cachePersistenceFailed(this.app));
+          const opened = await worker.call<OpenedDesktopCache>({ op: 'open', key: this.blobStore.idbKey, wasm: wasmBinary });
+          this.desktop = worker;
+          this.desktopWriteFailed = false;
+          this.lastSavedBytes = opened.size;
+          this.pendingSchemaRebuild = opened.needsRebuild;
+          this.startAutoSave();
+          this.isInitialized = true;
+          cachePersistenceSucceeded(this.app);
+          return;
+        } catch (error) {
+          worker?.terminate();
+          // Older desktop hosts can still use their original snapshot backend.
+          // Never open a second cache if this install has already migrated.
+          if (!(error instanceof Error) || error.message !== UNSUPPORTED_FILE_CACHE ||
+            (await this.blobStore.readRecord())?.backend) throw error;
+        }
+      }
 
       const consoleRef = console;
       const originalWarn = consoleRef.warn;
@@ -402,20 +417,10 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
       // used to die in this scope, so `needsRebuild` could never mean anything.
       this.pendingSchemaRebuild = migrationResult.needsRebuild;
 
-      // Start auto-save timer
-      if (this.autoSaveInterval > 0) {
-        this.autoSaveTimer = window.setInterval(() => {
-          if (this.hasUnsavedData && !this.saveInFlight && !this.pendingSave &&
-              Date.now() >= this.nextAutoSaveAttemptAt) {
-            this.saveToFile().catch(err => {
-              console.error('[SQLiteCacheManager] Auto-save failed:', err);
-            });
-          }
-        }, this.autoSaveInterval);
-      }
-
+      this.startAutoSave();
       this.isInitialized = true;
     } catch (error) {
+      cachePersistenceFailed(this.app);
       console.error('[SQLiteCacheManager] Initialization failed:', error);
       throw error;
     }
@@ -500,11 +505,14 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
     this.inFlightGeneration = generation;
 
     const save = async (): Promise<void> => {
-      const db = this.getDbOrThrow();
-      const sqlite3 = this.getSqlite3OrThrow();
       try {
-        await this.persistenceService.saveDatabase(sqlite3, db);
+        if (this.desktop) {
+          this.lastSavedBytes = await this.desktop.call<number>({ op: 'size' });
+        } else {
+          await this.persistenceService.saveDatabase(this.getSqlite3OrThrow(), this.getDbOrThrow());
+        }
       } catch (error) {
+        cachePersistenceFailed(this.app);
         if (isAllocationFailure(error)) {
           this.allocationFailureCount++;
           const exponent = Math.min(this.allocationFailureCount - 1, 20);
@@ -516,9 +524,10 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
         }
         throw error;
       }
+      if (!this.desktopWriteFailed) cachePersistenceSucceeded(this.app);
       this.allocationFailureCount = 0;
       this.nextAutoSaveAttemptAt = 0;
-      this.lastSavedBytes = this.persistenceService.getLastSavedBytes() ?? this.lastSavedBytes;
+      if (!this.desktop) this.lastSavedBytes = this.persistenceService.getLastSavedBytes() ?? this.lastSavedBytes;
       // Only the writes this snapshot contains are clean. Anything that landed
       // during the write bumped the counter and stays dirty, so the autosave
       // timer and close() still see work outstanding.
@@ -562,7 +571,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
       // failure belongs to the caller that asked for it, not to this one.
       await precedingSave?.then(() => undefined, () => undefined);
       this.pendingSave = null;
-      if (this.followUpCancelled || this.db === null || !this.hasUnsavedData) {
+      if (this.followUpCancelled || (!this.desktop && this.db === null) || !this.hasUnsavedData) {
         return;
       }
       await this.saveToFile();
@@ -581,6 +590,9 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
   }
 
   private async closeDatabase(discardUnsavedChanges: boolean): Promise<void> {
+    // A reload can arrive while the worker is importing a legacy image. Close
+    // the acquired file handles before the replacement plugin takes the lock.
+    if (this.openInFlight) await this.openInFlight.catch(() => undefined);
     this.stopAutoSave();
     try {
       try {
@@ -588,10 +600,20 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
         // the snapshot after this, and a late write could bring it back.
         await this.saveInFlight?.catch(() => undefined);
         await this.pendingSave?.catch(() => undefined);
-        if (this.db && this.hasUnsavedData && !discardUnsavedChanges) {
+        if ((this.db || this.desktop) && this.hasUnsavedData && !discardUnsavedChanges) {
           await this.startSave();
         }
       } finally {
+        if (this.desktop) {
+          try {
+            await this.desktop.call({ op: 'close' });
+          } finally {
+            this.desktop.terminate();
+            this.desktop = undefined;
+            this.isInitialized = false;
+            this.hasUnsavedData = false;
+          }
+        }
         if (this.db) {
           this.bridge.close(this.db);
           this.db = null;
@@ -606,11 +628,24 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
     }
   }
 
-  /**
-   * Execute raw SQL (for schema creation and multi-statement execution)
-   * NOTE: Does not support parameters - use run() or query() for parameterized queries
-   */
+  private async desktopWrite<T>(request: DesktopCacheRequest): Promise<T> {
+    try {
+      const result = await this.desktop!.call<T>(request);
+      this.markDirty();
+      return result;
+    } catch (error) {
+      // SQLite extended result codes retain the primary code in the low byte.
+      const primary = Number((error as { resultCode?: number }).resultCode) & 255;
+      if ([7, 8, 10, 13, 14].includes(primary) || isAllocationFailure(error)) {
+        this.desktopWriteFailed = true;
+        cachePersistenceFailed(this.app);
+      }
+      throw error;
+    }
+  }
+
   exec(sql: string): Promise<void> {
+    if (this.desktop) return this.desktopWrite({ op: 'exec', sql });
     if (!this.db) return Promise.reject(new Error('Database not initialized'));
 
     try {
@@ -627,6 +662,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    * Query returning multiple rows
    */
   query<T>(sql: string, params?: QueryParams): Promise<T[]> {
+    if (this.desktop) return this.desktop.call({ op: 'query', sql, params });
     try {
       const results = this.bridge.query<T>(this.getDbOrThrow(), sql, params);
       return Promise.resolve(results);
@@ -640,6 +676,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    * Query returning single row
    */
   queryOne<T>(sql: string, params?: QueryParams): Promise<T | null> {
+    if (this.desktop) return this.desktop.call({ op: 'queryOne', sql, params });
     try {
       const result = this.bridge.queryOne<T>(this.getDbOrThrow(), sql, params);
       return Promise.resolve(result);
@@ -654,6 +691,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    * Returns changes count and last insert rowid
    */
   run(sql: string, params?: QueryParams): Promise<RunResult> {
+    if (this.desktop) return this.desktopWrite({ op: 'run', sql, params });
     try {
       const db = this.getDbOrThrow();
       const sqlite3 = this.getSqlite3OrThrow();
@@ -671,6 +709,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    * Begin a transaction
    */
   beginTransaction(): Promise<void> {
+    if (this.desktop) return this.desktop.call({ op: 'exec', sql: 'BEGIN TRANSACTION' });
     this.bridge.exec(this.getDbOrThrow(), 'BEGIN TRANSACTION');
     return Promise.resolve();
   }
@@ -679,6 +718,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    * Commit a transaction
    */
   commit(): Promise<void> {
+    if (this.desktop) return this.desktopWrite({ op: 'exec', sql: 'COMMIT' });
     this.bridge.exec(this.getDbOrThrow(), 'COMMIT');
     this.markDirty();
     return Promise.resolve();
@@ -688,6 +728,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    * Rollback a transaction
    */
   rollback(): Promise<void> {
+    if (this.desktop) return this.desktop.call({ op: 'exec', sql: 'ROLLBACK' });
     this.bridge.exec(this.getDbOrThrow(), 'ROLLBACK');
     return Promise.resolve();
   }
@@ -874,7 +915,7 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    * Check if database is initialized
    */
   isReady(): boolean {
-    return this.isInitialized && this.db !== null;
+    return this.isInitialized && (this.desktop !== undefined || this.db !== null);
   }
 
   /**
@@ -889,6 +930,19 @@ export class SQLiteCacheManager implements IStorageBackend, ISQLiteCacheManager 
    */
   async save(): Promise<void> {
     await this.saveToFile();
+  }
+
+  private startAutoSave(): void {
+    if (this.autoSaveInterval > 0) {
+      this.autoSaveTimer = window.setInterval(() => {
+        if (this.hasUnsavedData && !this.saveInFlight && !this.pendingSave &&
+            Date.now() >= this.nextAutoSaveAttemptAt) {
+          this.saveToFile().catch(err => {
+            console.error('[SQLiteCacheManager] Auto-save failed:', err);
+          });
+        }
+      }, this.autoSaveInterval);
+    }
   }
 
   /**

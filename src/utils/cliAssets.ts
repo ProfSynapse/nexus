@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "ede44f6579e76b03";
+export const NEXUS_CLI_ASSETS_HASH = "9dd80cdf09967f13";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -790,7 +790,7 @@ COMMANDS
   nexus context [--json]             What this vault remembers for the CLI: current
                                      session and its workspace (read-only)
   nexus vaults                       List open Nexus vaults (live sockets + vault folder)
-  nexus doctor [--vault <name>]      Connect + handshake; print server info
+  nexus doctor [--vault <name>]      Check connectivity and SQLite cache persistence
   nexus --help                       This manual
 
 AVAILABLE VAULTS  (live; refreshed whenever help runs)
@@ -980,8 +980,11 @@ Run \\\`nexus --help\\\` for the manual.
     return withClient(vaultFlag, async (client) => {
       const tools = await client.listTools();
       process.stdout.write("OK \\u2014 connected, handshaked, tools/list responded.\\n");
+      const health = await readCacheHealth(client);
+      process.stdout.write(\`SQLite cache persistence: \${health}
+\`);
       process.stdout.write(JSON.stringify(tools, null, 2) + "\\n");
-      return 0;
+      return health === "failed" ? 1 : 0;
     });
   }
   if (cmd === "tools") {
@@ -1121,6 +1124,15 @@ main().then((code) => process.exit(code)).catch((err) => {
 \`);
   process.exit(1);
 });
+async function readCacheHealth(client) {
+  try {
+    const result = await client.readResource("nexus://cache-health");
+    const health = JSON.parse(result.contents?.[0]?.text ?? "{}");
+    if (health.persistence && ["failed", "ok", "unknown"].includes(health.persistence)) return health.persistence;
+  } catch {
+  }
+  return "unavailable";
+}
 `;
 
 /** SKILL.md for Claude Code (written to <dataDir>/skill/SKILL.md). */

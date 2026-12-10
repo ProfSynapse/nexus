@@ -337,13 +337,13 @@ describe('IndexedDBCacheBlobStore edge cases', () => {
         onabort: ((e: Event) => void) | null;
         onerror: ((e: Event) => void) | null;
         error: null;
-        objectStore(): { delete(): unknown };
+        objectStore(): { getKey(): unknown };
       } = {
         oncomplete: null,
         onabort: null,
         onerror: null,
         error: null,
-        objectStore: () => ({ delete: () => undefined })
+        objectStore: () => ({ getKey: () => ({}) })
       };
       setTimeout(() => stubTx.onerror?.({ type: 'error' } as Event), 0);
       return stubTx as unknown as IDBTransaction;
@@ -429,4 +429,23 @@ describe('IndexedDBCacheBlobStore edge cases', () => {
     const view = new Uint8Array(data!);
     for (let i = 0; i < oneMB; i += 1024) expect(view[i]).toBe(i & 0xff);
   });
+});
+
+it('keeps the legacy image available if publishing the OPFS marker aborts', async () => {
+  const store = new IndexedDBCacheBlobStore({ idbKey: 'migration-abort', factory: new IDBFactory() });
+  await store.write(new Uint8Array([6, 2]).buffer);
+  const realPut = FakeIDBObjectStore.prototype.put;
+  const put = jest.spyOn(FakeIDBObjectStore.prototype, 'put').mockImplementationOnce(function (
+    this: IDBObjectStore, ...args: Parameters<typeof realPut>
+  ) {
+    const request = realPut.apply(this, args);
+    request.onsuccess = () => this.transaction.abort();
+    return request;
+  });
+  try {
+    await expect(store.markFileSaved(8192)).rejects.toThrow();
+    expect(new Uint8Array((await store.read())!)).toEqual(new Uint8Array([6, 2]));
+  } finally {
+    put.mockRestore();
+  }
 });

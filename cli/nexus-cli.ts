@@ -152,7 +152,7 @@ COMMANDS
   nexus context [--json]             What this vault remembers for the CLI: current
                                      session and its workspace (read-only)
   nexus vaults                       List open Nexus vaults (live sockets + vault folder)
-  nexus doctor [--vault <name>]      Connect + handshake; print server info
+  nexus doctor [--vault <name>]      Check connectivity and SQLite cache persistence
   nexus --help                       This manual
 
 AVAILABLE VAULTS  (live; refreshed whenever help runs)
@@ -351,8 +351,10 @@ async function main(): Promise<number> {
         return withClient(vaultFlag, async (client) => {
             const tools = await client.listTools();
             process.stdout.write('OK — connected, handshaked, tools/list responded.\n');
+            const health = await readCacheHealth(client);
+            process.stdout.write(`SQLite cache persistence: ${health}\n`);
             process.stdout.write(JSON.stringify(tools, null, 2) + '\n');
-            return 0;
+            return health === 'failed' ? 1 : 0;
         });
     }
 
@@ -506,3 +508,12 @@ main()
         process.stderr.write(`nexus: ${err.message}\n`);
         process.exit(1);
     });
+
+async function readCacheHealth(client: { readResource(uri: string): Promise<unknown> }): Promise<string> {
+    try {
+        const result = await client.readResource('nexus://cache-health') as { contents?: Array<{ text: string }> };
+        const health = JSON.parse(result.contents?.[0]?.text ?? '{}') as { persistence?: string };
+        if (health.persistence && ['failed', 'ok', 'unknown'].includes(health.persistence)) return health.persistence;
+    } catch { /* Older servers do not expose cache health. */ }
+    return 'unavailable';
+}

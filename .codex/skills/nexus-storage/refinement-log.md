@@ -179,3 +179,7 @@ Targeted chat message writes continue through the existing adapter/repository ev
 ## 2026-11-23 — Cache recovery after a failed export (#448)
 
 - Rebuild could fail while saving the snapshot it was about to remove. Updated the close sequence in `references/storage-model.md` to document discarding unsaved changes after draining the active blob write.
+
+## 2026-12-10 — Desktop SQLite cache persistence
+
+Updated the backend layout, save and close rules, and allocation diagnostics after reproducing a whole-image WASM export failure and verifying a file-backed cache above 2 GiB.

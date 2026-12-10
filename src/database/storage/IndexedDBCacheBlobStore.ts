@@ -8,18 +8,20 @@ interface IndexedDBCacheBlobStoreOptions {
 }
 
 interface CacheBlobRecord {
-  blob: ArrayBuffer;
+  blob?: ArrayBuffer;
+  backend?: 'opfs' | 'reset';
   size: number;
   mtime: number;
 }
 
 /**
- * Desktop-only IndexedDB-backed CacheBlobStore. Lives in the Electron renderer's
+ * Desktop legacy SQLite images and the marker for migrated OPFS files. Lives in the Electron renderer's
  * storage area, NOT in any vault folder a third-party sync client (GDrive,
  * iCloud, Dropbox) follows. Structurally cloud-sync-immune.
  *
  * Schema: db `nexus-cache-blob-store` v1 / store `cache-blobs`, out-of-line
- * string keys. Single record per Nexus install (key = vaultId:pluginManifestDir).
+ * string keys for legacy images. A compound [idbKey, "file"] key holds the
+ * OPFS marker so a late legacy writer cannot supersede a migrated database.
  * Future schemas bump version + add migration in onupgradeneeded.
  */
 export class IndexedDBCacheBlobStore implements CacheBlobStore {
@@ -27,7 +29,7 @@ export class IndexedDBCacheBlobStore implements CacheBlobStore {
   private static readonly STORE_NAME = 'cache-blobs';
   private static readonly DB_VERSION = 1;
 
-  private readonly idbKey: string;
+  readonly idbKey: string;
   private readonly factory: IDBFactory;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private currentDb: IDBDatabase | null = null;
@@ -41,7 +43,7 @@ export class IndexedDBCacheBlobStore implements CacheBlobStore {
     // at load (a popout, or the Settings window since Obsidian 1.14) stops
     // working when that window closes: open() then returns null and every
     // cache save throws. Same origin, so it is the same database either way.
-    const fallback = (window as { indexedDB?: IDBFactory }).indexedDB;
+    const fallback = typeof window === 'undefined' ? self.indexedDB : window.indexedDB;
     const factory = Object.prototype.hasOwnProperty.call(opts, 'factory') ? opts.factory : fallback;
     if (!factory) {
       throw new Error('[IndexedDBCacheBlobStore] indexedDB is not available in this environment');
@@ -49,33 +51,50 @@ export class IndexedDBCacheBlobStore implements CacheBlobStore {
     this.factory = factory;
   }
 
-  async read(): Promise<ArrayBuffer | null> {
+  async readRecord(purpose: 'read' | 'metadata' = 'read'): Promise<CacheBlobRecord | null> {
     const tx = await this.startTransaction('readonly');
-    return new Promise<ArrayBuffer | null>((resolve, reject) => {
-      tx.onabort = () => reject(tx.error ?? new Error('IDB read transaction aborted'));
-      tx.onerror = () => reject(tx.error ?? new Error('IDB read transaction failed'));
-      const req = tx.objectStore(IndexedDBCacheBlobStore.STORE_NAME).get(this.idbKey);
-      req.onsuccess = () => {
-        const value = req.result as CacheBlobRecord | undefined;
-        if (!value || !value.blob || value.blob.byteLength === 0) {
-          resolve(null);
+    return new Promise<CacheBlobRecord | null>((resolve, reject) => {
+      tx.onabort = () => reject(tx.error ?? new Error(`IDB ${purpose} transaction aborted`));
+      tx.onerror = () => reject(tx.error ?? new Error(`IDB ${purpose} transaction failed`));
+      const records = tx.objectStore(IndexedDBCacheBlobStore.STORE_NAME);
+      const errorMessage = purpose === 'metadata' ? 'IDB metadata read failed' : 'IDB read failed';
+      const marker = records.get([this.idbKey, 'file']);
+      marker.onerror = () => reject(marker.error ?? new Error(errorMessage));
+      marker.onsuccess = () => {
+        if (marker.result) {
+          resolve(marker.result as CacheBlobRecord);
           return;
         }
-        resolve(value.blob);
+        const image = records.get(this.idbKey);
+        image.onsuccess = () => resolve((image.result as CacheBlobRecord | undefined) ?? null);
+        image.onerror = () => reject(image.error ?? new Error(errorMessage));
       };
-      req.onerror = () => reject(req.error ?? new Error('IDB read failed'));
     });
   }
 
-  async write(buffer: ArrayBuffer): Promise<void> {
+  async read(): Promise<ArrayBuffer | null> {
+    const record = await this.readRecord();
+    return record?.blob?.byteLength ? record.blob : null;
+  }
+
+  write(buffer: ArrayBuffer): Promise<void> {
+    return this.put({ blob: buffer, size: buffer.byteLength, mtime: Date.now() });
+  }
+
+  markFileSaved(size: number): Promise<void> {
+    return this.put({ backend: 'opfs', size, mtime: Date.now() });
+  }
+
+  private async put(value: CacheBlobRecord): Promise<void> {
     const tx = await this.startTransaction('readwrite');
-    const value: CacheBlobRecord = {
-      blob: buffer,
-      size: buffer.byteLength,
-      mtime: Date.now()
-    };
     return new Promise<void>((resolve, reject) => {
-      tx.objectStore(IndexedDBCacheBlobStore.STORE_NAME).put(value, this.idbKey);
+      const records = tx.objectStore(IndexedDBCacheBlobStore.STORE_NAME);
+      if (value.backend) {
+        records.put(value, [this.idbKey, 'file']);
+        records.delete(this.idbKey);
+      } else {
+        records.put(value, this.idbKey);
+      }
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error ?? new Error('IDB write transaction aborted'));
       tx.onerror = () => reject(tx.error ?? new Error('IDB write failed'));
@@ -85,7 +104,17 @@ export class IndexedDBCacheBlobStore implements CacheBlobStore {
   async remove(): Promise<void> {
     const tx = await this.startTransaction('readwrite');
     return new Promise<void>((resolve, reject) => {
-      tx.objectStore(IndexedDBCacheBlobStore.STORE_NAME).delete(this.idbKey);
+      const records = tx.objectStore(IndexedDBCacheBlobStore.STORE_NAME);
+      const key = [this.idbKey, 'file'];
+      const marker = records.getKey(key);
+      marker.onsuccess = () => {
+        if (marker.result !== undefined) {
+          // Only the OPFS lock owner may unlink its files. Leave a durable
+          // reset request for it, even if the plugin stops before reopening.
+          records.put({ backend: 'reset', size: 0, mtime: Date.now() }, key);
+        }
+        records.delete(this.idbKey);
+      };
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error ?? new Error('IDB delete transaction aborted'));
       tx.onerror = () => reject(tx.error ?? new Error('IDB delete failed'));
@@ -93,21 +122,9 @@ export class IndexedDBCacheBlobStore implements CacheBlobStore {
   }
 
   async getMetadata(): Promise<CacheBlobMetadata | null> {
-    const tx = await this.startTransaction('readonly');
-    return new Promise<CacheBlobMetadata | null>((resolve, reject) => {
-      tx.onabort = () => reject(tx.error ?? new Error('IDB metadata transaction aborted'));
-      tx.onerror = () => reject(tx.error ?? new Error('IDB metadata transaction failed'));
-      const req = tx.objectStore(IndexedDBCacheBlobStore.STORE_NAME).get(this.idbKey);
-      req.onsuccess = () => {
-        const value = req.result as CacheBlobRecord | undefined;
-        if (!value) {
-          resolve(null);
-          return;
-        }
-        resolve({ size: value.size, mtime: value.mtime });
-      };
-      req.onerror = () => reject(req.error ?? new Error('IDB metadata read failed'));
-    });
+    const value = await this.readRecord('metadata');
+    if (!value || value.backend === 'reset') return null;
+    return { size: value.size, mtime: value.mtime, ...(value.backend && { backend: value.backend }) };
   }
 
   /**
@@ -197,7 +214,7 @@ export class IndexedDBCacheBlobStore implements CacheBlobStore {
   private requestPersistOnce(): void {
     if (this.persistRequested) return;
     this.persistRequested = true;
-    const nav = (window as { navigator?: { storage?: { persist?: () => Promise<boolean> } } }).navigator;
+    const nav = typeof window === 'undefined' ? self.navigator : window.navigator;
     const storage = nav?.storage;
     if (!storage || typeof storage.persist !== 'function') return;
     try {

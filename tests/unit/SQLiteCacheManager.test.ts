@@ -496,15 +496,14 @@ describe('SQLiteCacheManager', () => {
       const manager = createManager();
       manager.db = { exec: jest.fn() };
       manager.queryOne.mockResolvedValue({ page_size: 4096 });
-      const bridgeQuery = jest.fn().mockReturnValue([
+      manager.query.mockResolvedValue([
         { name: 'notes', pages: 20000, bytes: 81_920_000 },
         { name: 'messages', pages: 5000, bytes: 20_480_000 }
       ]);
-      (manager as unknown as { bridge: { query: unknown } }).bridge.query = bridgeQuery;
 
       const usage = await manager.getObjectPageUsage();
 
-      expect(bridgeQuery.mock.calls[0][1]).toContain('FROM dbstat');
+      expect(manager.query.mock.calls[0][0]).toContain('FROM dbstat');
       expect(usage).toEqual([
         { name: 'notes', pages: 20000, bytes: 81_920_000 },
         { name: 'messages', pages: 5000, bytes: 20_480_000 }
@@ -515,9 +514,7 @@ describe('SQLiteCacheManager', () => {
       const manager = createManager();
       manager.db = { exec: jest.fn() };
       manager.queryOne.mockResolvedValue({ page_size: 4096 });
-      (manager as unknown as { bridge: { query: unknown } }).bridge.query = jest.fn(() => {
-        throw new Error('no such table: dbstat');
-      });
+      manager.query.mockRejectedValue(new Error('no such table: dbstat'));
 
       const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
       try {

@@ -420,3 +420,17 @@ describe('CacheBackendMigration.runJanitor', () => {
     expect(report.removed.sort()).toEqual(['cache.db', 'cache_conf.db'].sort());
   });
 });
+
+it('ignores a legacy vault file when this device already has an OPFS cache and settings came from elsewhere', async () => {
+  const { adapter } = fakeAdapter({ files: new Map([['cache.db', new ArrayBuffer(8)]]) });
+  const { store } = fakeBlobStore();
+  (store.getMetadata as jest.Mock).mockResolvedValue({ backend: 'opfs', size: 900_000 });
+  const { accessor } = fakeStateAccessor();
+  const migration = new CacheBackendMigration({
+    adapter, legacyDbPath: 'cache.db', pluginDataRoot: '.', blobStore: store,
+    stateAccessor: accessor, isMobile: false, showNotices: false
+  });
+  expect((await migration.runIfNeeded()).outcome).toBe('verified');
+  expect(adapter.readBinary).not.toHaveBeenCalled();
+  expect(store.write).not.toHaveBeenCalled();
+});

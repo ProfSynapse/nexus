@@ -186,6 +186,7 @@ describe('CacheBackendMigration edge cases', () => {
     // First metadata call returns wrong size; subsequent calls (after retry)
     // return real size.
     (store.getMetadata as jest.Mock).mockImplementation(async () => {
+      if (!data.value) return null; // Detection precedes the first migration write.
       metaCallCount += 1;
       if (metaCallCount === 1) return { size: 0, mtime: 0 };
       return data.value ? { size: data.value.byteLength, mtime: 1 } : null;

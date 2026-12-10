@@ -39,6 +39,8 @@ export interface CacheBlobStore {
 }
 
 export interface CacheBlobMetadata {
+  /** A disk-backed desktop cache has superseded the legacy IDB image. */
+  backend?: 'opfs';
   /** Size in bytes. */
   size: number;
   /** Last-write timestamp in epoch ms. May be approximate. */

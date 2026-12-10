@@ -1,6 +1,7 @@
 jest.mock('@dao-xyz/sqlite3-vec/wasm', () => jest.fn(), { virtual: true });
 
 import type { App } from 'obsidian';
+import { cachePersistenceStatus } from '../../src/database/storage/CachePersistenceHealth';
 
 import { SQLiteCacheManager, isAllocationFailure } from '../../src/database/storage/SQLiteCacheManager';
 import { SQLitePersistenceService } from '../../src/database/storage/SQLitePersistenceService';
@@ -29,6 +30,7 @@ function exportNomem(): Error {
 }
 
 interface InitHarness {
+  app: App;
   manager: SQLiteCacheManager;
   exportAttempts(): number;
   exportCount(): number;
@@ -129,6 +131,7 @@ function createInitHarness(options: {
   });
 
   return {
+    app,
     manager,
     exportAttempts: () => attempts,
     exportCount: () => exported,
@@ -161,6 +164,7 @@ describe('SQLiteCacheManager initialize when its own save fails', () => {
       harness.failNextExports(exportNomem(), 1);
       await expect(harness.manager.initialize()).resolves.toBeUndefined();
       expect(harness.manager.isReady()).toBe(true);
+      expect(cachePersistenceStatus(harness.app)).toBe('failed');
       // Nothing was persisted, so the cache must still count as unsaved.
       expect(harness.manager.hasUnsavedChanges()).toBe(true);
     } finally {
@@ -195,6 +199,7 @@ describe('SQLiteCacheManager initialize when its own save fails', () => {
       await harness.manager.initialize();
       await harness.manager.save();
       expect(harness.exportCount()).toBe(1);
+      expect(cachePersistenceStatus(harness.app)).toBe('ok');
       expect(harness.manager.hasUnsavedChanges()).toBe(false);
     } finally {
       harness.dispose();

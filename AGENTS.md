@@ -610,7 +610,7 @@ Instead of 50+ tools, MCP exposes just 2: `getTools` (discovery) and `useTools` 
 **Legacy read paths**: `.obsidian/plugins/<plugin-folder>/data/`, compatibility plugin folders (`nexus`, `claudesidian-mcp`), legacy `.nexus/`, and `storage.previousRootPaths` remain read/migration fallback sources. They are not the primary write target.
 
 **Local-only cache** (auto-rebuilt from JSONL, never source of truth):
-- Desktop: IndexedDB-backed via `IndexedDBCacheBlobStore`
+- Desktop: SQLite in a dedicated OPFS worker. IndexedDB holds the migration marker and imports legacy cache images.
 - Mobile: `vault.adapter` file backend at `.obsidian/plugins/<plugin-folder>/data/cache.db`
 
 ### Architecture
