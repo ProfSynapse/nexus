@@ -14,11 +14,11 @@
       ],
       "recipe": "Open the public course page, confirm its title and availability, and review the README and visual-guide callouts for accurate optional course promotion.",
       "review": {
-        "head": "84000a01a9868d0306d577233e7585f2814059fe",
-        "fingerprint": "2a564d1ca2649923a6ae640b37f5774e2a3b02d1aa961d92d5691eeb4b3b6728",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "fb70046d23ab0abcfe80d4e8abf30522c1e287f5a65f2742d170ef5f73f41562",
         "decision": "keep",
-        "note": "Checked the live public Your AI Second Brain page on 2026-12-08: expected title and course content are available. README and visual-tour URLs match, promotion remains optional, and complete product setup and media instructions remain in the repository.",
-        "date": "2026-12-08"
+        "note": "Opened https://www.synapticlabs.ai/learn/your-ai-second-brain on 2026-12-10 and verified the public Your AI Second Brain title, Obsidian/Nexus course description, skills/workflows curriculum, practice Seed Vault and enrollment route. README and visual-tour callouts use this same public URL and accurately describe optional guided practice while complete setup instructions remain in the repository. The release README change adds API-subagent guidance without changing the course callout.",
+        "date": "2026-12-10"
       }
     },
     {
@@ -388,10 +388,10 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "b204eccf80192f4b6f659ee3164e5595aaaa344051aa19f24926d9ddfe4a3ba1",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "473e58ed6cdcc6dbb9b53458722017e556d8c5e3eeb389b4be74b7c49dc28ffb",
         "decision": "keep",
-        "note": "Created three fictional Atlas tasks through Nexus CLI and inspected the actual candidate task board in the isolated practice vault. Workspace/project filters, sorting/search, Todo/In progress/Done/Cancelled columns, linked note chips and edit controls match the historical PNG. The old task distribution is an explicitly historical saved result; this review does not relabel it as a new AI run.",
+        "note": "Created three fictional Atlas tasks through Nexus CLI and inspected the actual candidate task board in the isolated practice vault. Workspace/project filters, sorting/search, Todo/In progress/Done/Cancelled columns, linked note chips and edit controls match the historical PNG. The old task distribution is an explicitly historical saved result; this review does not relabel it as a new AI run. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -432,10 +432,10 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "b204eccf80192f4b6f659ee3164e5595aaaa344051aa19f24926d9ddfe4a3ba1",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "473e58ed6cdcc6dbb9b53458722017e556d8c5e3eeb389b4be74b7c49dc28ffb",
         "decision": "keep",
-        "note": "Created a fictional Maya guide task through Nexus CLI with High priority, a November 3 2026 timestamp and a real Input note link; inspected the rendered candidate editor. Status/priority/project/parent/assignee/date and linked-note relationship controls match the published historical PNG, including the complete calendar date. Keep its original 5.21.1 capture provenance.",
+        "note": "Created a fictional Maya guide task through Nexus CLI with High priority, a November 3 2026 timestamp and a real Input note link; inspected the rendered candidate editor. Status/priority/project/parent/assignee/date and linked-note relationship controls match the published historical PNG, including the complete calendar date. Keep its original 5.21.1 capture provenance. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -1061,10 +1061,10 @@
       "width": 1439,
       "height": 959,
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "b204eccf80192f4b6f659ee3164e5595aaaa344051aa19f24926d9ddfe4a3ba1",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "473e58ed6cdcc6dbb9b53458722017e556d8c5e3eeb389b4be74b7c49dc28ffb",
         "decision": "keep",
-        "note": "Inspected the full-size historical side-by-side fictional Atlas source/result PNG and compared candidate note rendering plus the task board/editor using real CLI-created fictional fixtures. The depicted readable notes and linked-task workflow remain accurate; the new chat header rounding does not appear in this image. Retain its 5.21.1 capture provenance and do not present it as API-subagent coverage.",
+        "note": "Inspected the full-size historical side-by-side fictional Atlas source/result PNG and compared candidate note rendering plus the task board/editor using real CLI-created fictional fixtures. The depicted readable notes and linked-task workflow remain accurate; the new chat header rounding does not appear in this image. Retain its 5.21.1 capture provenance and do not present it as API-subagent coverage. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -1814,10 +1814,10 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "67f1566e866bccb527f94a4e0ab9fa152a86f42d7396864d62444aecb7e4cc49",
         "decision": "keep",
-        "note": "Inspected the exported MP4 at full-size representative scenes and every decoded frame in contact sheets (1086 frames). The fictional Atlas workflow visibly includes the request, streamed reply/tool activity, saved plan opening, board opening and QA moving to Done; no transient private/account/key material appeared. Compared header appearance with the current candidate chat screenshot: 5.23.0 rounds the three header controls, while this footage is explicitly labeled as a Nexus 5.21.1 historical capture and does not claim API-subagent or current voice coverage. Keep the historical version label and existing timing disclosures.",
+        "note": "Inspected the exported MP4 at full-size representative scenes and every decoded frame in contact sheets (1086 frames). The fictional Atlas workflow visibly includes the request, streamed reply/tool activity, saved plan opening, board opening and QA moving to Done; no transient private/account/key material appeared. Compared header appearance with the current candidate chat screenshot: 5.23.0 rounds the three header controls, while this footage is explicitly labeled as a Nexus 5.21.1 historical capture and does not claim API-subagent or current voice coverage. Keep the historical version label and existing timing disclosures. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -1863,10 +1863,10 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "67f1566e866bccb527f94a4e0ab9fa152a86f42d7396864d62444aecb7e4cc49",
         "decision": "keep",
-        "note": "Inspected every exported GIF frame in contact sheets (150 frames) and full-size representative scenes. The fictional Atlas excerpt visibly shows the open-plan, open-board and QA-completion requests/results without private/account/key material. The candidate chat screenshot confirms the new rounded header controls; this excerpt remains a truthfully labeled Nexus 5.21.1 historical workflow, with no API-subagent or current voice claim. Keep its historical capture label.",
+        "note": "Inspected every exported GIF frame in contact sheets (150 frames) and full-size representative scenes. The fictional Atlas excerpt visibly shows the open-plan, open-board and QA-completion requests/results without private/account/key material. The candidate chat screenshot confirms the new rounded header controls; this excerpt remains a truthfully labeled Nexus 5.21.1 historical workflow, with no API-subagent or current voice claim. Keep its historical capture label. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -1912,10 +1912,10 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "67f1566e866bccb527f94a4e0ab9fa152a86f42d7396864d62444aecb7e4cc49",
         "decision": "keep",
-        "note": "Inspected every exported GIF frame in contact sheets (104 frames) and full-size representative scenes. The fictional Atlas QA card visibly changes from Todo to Done alongside the real chat/tool activity; no private/account/key material appeared. The candidate chat screenshot confirms rounded header controls in 5.23.0; this Nexus 5.21.1 historical excerpt remains labeled and does not claim the new API-subagent workflow. Keep its historical capture label.",
+        "note": "Inspected every exported GIF frame in contact sheets (104 frames) and full-size representative scenes. The fictional Atlas QA card visibly changes from Todo to Done alongside the real chat/tool activity; no private/account/key material appeared. The candidate chat screenshot confirms rounded header controls in 5.23.0; this Nexus 5.21.1 historical excerpt remains labeled and does not claim the new API-subagent workflow. Keep its historical capture label. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -1959,10 +1959,10 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "67f1566e866bccb527f94a4e0ab9fa152a86f42d7396864d62444aecb7e4cc49",
         "decision": "keep",
-        "note": "Inspected the published PNG at full size and compared it with the candidate chat screenshot. The screenshot accurately records the fictional Atlas plan opened by a chat request in Nexus 5.21.1; the guide explicitly identifies that capture version. The new rounded header controls are visually different in 5.23.0 but do not invalidate this labeled historical result. No API-subagent/current voice claim or private/account/key data is present.",
+        "note": "Inspected the published PNG at full size and compared it with the candidate chat screenshot. The screenshot accurately records the fictional Atlas plan opened by a chat request in Nexus 5.21.1; the guide explicitly identifies that capture version. The new rounded header controls are visually different in 5.23.0 but do not invalidate this labeled historical result. No API-subagent/current voice claim or private/account/key data is present. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -2006,10 +2006,10 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "345e5ba9e080097c1df1eb6d272b0f69790cf452",
-        "fingerprint": "5762cf8a9b740f73e14fc297f96c33994663c04d6b9320bc66e70380d0736b20",
+        "head": "2f0e20ff64eaf7eee34a4bdbd18bce4e6d0eccb3",
+        "fingerprint": "67f1566e866bccb527f94a4e0ab9fa152a86f42d7396864d62444aecb7e4cc49",
         "decision": "keep",
-        "note": "Inspected the published PNG at full size and compared it with the candidate chat screenshot. It truthfully records the fictional Atlas QA completion and real chat/tool activity from Nexus 5.21.1. The candidate has rounded header controls, so retain the historical capture-version metadata rather than relabeling these bytes as 5.23.0. No API-subagent/current voice claim or private/account/key data is present.",
+        "note": "Inspected the published PNG at full size and compared it with the candidate chat screenshot. It truthfully records the fictional Atlas QA completion and real chat/tool activity from Nexus 5.21.1. The candidate has rounded header controls, so retain the historical capture-version metadata rather than relabeling these bytes as 5.23.0. No API-subagent/current voice claim or private/account/key data is present. Final 5.23.0 delta review (345e5ba9 to 2f0e20ff): watched changes add saved-subagent message navigation, externally managed branch actions, and conversation/model-session restoration; they do not alter the task editor, board, note rendering or the historical ordinary-chat flow shown here. Compared the final private candidate saved-branch image showing Back, completed branch state, continued reply and rounded header; parent verified normal history-to-parent-to-branch navigation, composer continuation and reload persistence. Existing media bytes are unchanged, retain their original capture-version labels, and do not stand in for the planned new API-subagent demo.",
         "date": "2026-12-10"
       }
     },
@@ -2086,7 +2086,12 @@
         "src/services/chat/SubagentExecutor.ts",
         "src/ui/chat/builders/ChatLayoutBuilder.ts",
         "src/core/services/ServiceRegistrar.ts",
-        "styles.css"
+        "styles.css",
+        "src/ui/chat/ChatView.ts",
+        "src/ui/chat/components/BranchHeader.ts",
+        "src/ui/chat/components/MessageBubble.ts",
+        "src/ui/chat/services/ChatBranchViewCoordinator.ts",
+        "src/ui/chat/services/ChatSessionCoordinator.ts"
       ],
       "recipe": "In a fresh sanitized practice vault, create one fictional Atlas note, start a bounded API subagent from the Nexus CLI with an explicit provider/model and stable workspace/session, and retrieve its completed status without resubmitting. Open the saved parent and branch conversation in Nexus, send a follow-up, reload, and verify both original result and follow-up persist. Capture the real transcript with the rounded conversation, live-voice and settings controls visible, alongside the source note. Keep provider keys, account identity, private vault names and raw terminal environment out of the frame; record actual plugin/Obsidian versions and provider/model. A separate short loop can show start → status → open chat; clearly distinguish tool-call limits from dollar limits and schema hints from permissions."
     }

@@ -1239,7 +1239,7 @@ Placements: none in scanned repository files.
 
 Refresh recipe: In a fresh sanitized practice vault, create one fictional Atlas note, start a bounded API subagent from the Nexus CLI with an explicit provider/model and stable workspace/session, and retrieve its completed status without resubmitting. Open the saved parent and branch conversation in Nexus, send a follow-up, reload, and verify both original result and follow-up persist. Capture the real transcript with the rounded conversation, live-voice and settings controls visible, alongside the source note. Keep provider keys, account identity, private vault names and raw terminal environment out of the frame; record actual plugin/Obsidian versions and provider/model. A separate short loop can show start → status → open chat; clearly distinguish tool-call limits from dollar limits and schema hints from permissions.
 
-Watch: `src/agents/promptManager/tools/subagent.ts`, `src/agents/promptManager/tools/subagentJob.ts`, `src/services/chat/ExternalSubagentService.ts`, `src/services/chat/SubagentExecutor.ts`, `src/ui/chat/builders/ChatLayoutBuilder.ts`, `src/core/services/ServiceRegistrar.ts`, `styles.css`
+Watch: `src/agents/promptManager/tools/subagent.ts`, `src/agents/promptManager/tools/subagentJob.ts`, `src/services/chat/ExternalSubagentService.ts`, `src/services/chat/SubagentExecutor.ts`, `src/ui/chat/builders/ChatLayoutBuilder.ts`, `src/core/services/ServiceRegistrar.ts`, `styles.css`, `src/ui/chat/ChatView.ts`, `src/ui/chat/components/BranchHeader.ts`, `src/ui/chat/components/MessageBubble.ts`, `src/ui/chat/services/ChatBranchViewCoordinator.ts`, `src/ui/chat/services/ChatSessionCoordinator.ts`
 
 ## Other discovered media references
 
