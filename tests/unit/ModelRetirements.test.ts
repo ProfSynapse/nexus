@@ -64,7 +64,19 @@ describe('retired realtime models', () => {
   it.each([
     ['google', 'gemini-3.1-flash-live-preview', 'gemini-3.8-live', 'Puck'],
     ['google', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-3.8-live', 'Puck'],
-    ['openai', 'gpt-realtime-mini', 'gpt-realtime-2.1-mini', 'cedar']
+    ['openai', 'gpt-realtime-mini', 'gpt-realtime-2.1-mini', 'cedar'],
+    ['openai', 'gpt-realtime-mini-2025-12-15', 'gpt-realtime-2.1-mini', 'cedar'],
+    ['openai', 'gpt-realtime-mini-2025-10-06', 'gpt-realtime-2.1-mini', 'cedar'],
+    ['openai', 'gpt-4o-mini-realtime', 'gpt-realtime-2.1-mini', 'cedar'],
+    ['openai', 'gpt-4o-mini-realtime-preview', 'gpt-realtime-2.1-mini', 'cedar'],
+    ['openai', 'gpt-realtime', 'gpt-realtime-2.1', 'marin'],
+    ['openai', 'gpt-realtime-2025-08-28', 'gpt-realtime-2.1', 'marin'],
+    ['openai', 'gpt-4o-realtime', 'gpt-realtime-2.1', 'marin'],
+    ['openai', 'gpt-4o-realtime-preview', 'gpt-realtime-2.1', 'marin'],
+    ['openai', 'gpt-4o-realtime-preview-2025-06-03', 'gpt-realtime-2.1', 'marin'],
+    ['openai', 'gpt-4o-realtime-preview-2024-12-17', 'gpt-realtime-2.1', 'marin'],
+    ['openai', 'gpt-4o-realtime-preview-2024-10-01', 'gpt-realtime-2.1', 'marin'],
+    ['openai', 'gpt-realtime-2', 'gpt-realtime-2.1', 'marin']
   ] as const)('%s %s is gone and a saved default moves to %s', (provider, id, successor, voice) => {
     expect(getRealtimeVoiceModel(provider, id)).toBeUndefined();
     expect(getRealtimeVoiceModel(provider, successor)?.voices.map(candidate => candidate.id)).toContain(voice);
@@ -73,6 +85,13 @@ describe('retired realtime models', () => {
     expect(getRetiredRealtimeModel(provider, id)?.replacement).toBe(successor);
     expect(normalizeRetiredMediaDefaults(settings)).toBe(true);
     expect(settings.defaultRealtimeVoiceModel).toMatchObject({ model: successor, voice });
+  });
+
+  it('records the latest Realtime 2 shutdown and does not retire its successor', () => {
+    expect(getRetiredRealtimeModel('openai', 'gpt-realtime-2'))
+      .toEqual({ id: 'gpt-realtime-2', replacement: 'gpt-realtime-2.1', shutdown: '2027-06-01' });
+    expect(getRetiredRealtimeModel('openai', 'gpt-realtime-2.1')).toBeUndefined();
+    expect(getRetiredRealtimeModel('google', 'gpt-realtime-2')).toBeUndefined();
   });
 });
 

@@ -254,7 +254,7 @@ describe('ModelAgentManager', () => {
     expect(manager.getSpeechModel()).toBe('gpt-realtime-2.1-mini');
     expect(manager.getSpeechVoice()).toBe('alloy');
     expect(manager.getRealtimeVoiceProvider()).toBe('openai');
-    expect(manager.getRealtimeVoiceModel()).toBe('gpt-realtime-2');
+    expect(manager.getRealtimeVoiceModel()).toBe('gpt-realtime-2.1');
     expect(manager.getRealtimeVoiceVoice()).toBe('marin');
     expect(manager.getTranscriptionProvider()).toBe('openai');
     expect(manager.getTranscriptionModel()).toBe('whisper-1');
