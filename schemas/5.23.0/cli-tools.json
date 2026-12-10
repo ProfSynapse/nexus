@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T13:21:13.757Z",
+  "generatedAt": "2026-12-10T14:15:15.104Z",
   "selector": "--help",
-  "toolCount": 80,
+  "toolCount": 81,
   "agentCount": 13,
   "agents": {
     "baseManager": 5,
@@ -12,7 +12,7 @@
     "data": 2,
     "ingestManager": 2,
     "memoryManager": 12,
-    "promptManager": 15,
+    "promptManager": 16,
     "searchManager": 4,
     "skills": 6,
     "storageManager": 6,
@@ -2037,7 +2037,7 @@
       "tool": "subagent",
       "description": "Spawn an autonomous subagent to work on a task in the background.\n\nThe subagent runs independently, using tools as needed, until it completes.\nResults are delivered into the originating chat when the subagent finishes.\nExternal CLI/MCP callers must supply provider and model (direct openai or anthropic).\nExternal runs return a branch ID immediately; retrieve results with prompt sub-status\nor stop the run with prompt sub-cancel. Keep the same session and workspace.\n\nUse for:\n- Deep research tasks requiring multiple searches\n- Analysis tasks that need file reading and processing\n- Complex operations you want to run in parallel\n\nLocal subagents have access to Nexus tools via getTools.\nFor a connected remote agent, supply its target ID and a self-contained task and context.\nRemote agents use their own tools and environment; they do not automatically have access\nto Nexus tools, this conversation, or the vault. Do not resubmit a task while it is running.\nRemote targets do not accept local persona, toolset, contextFiles, maxIterations, or continueBranchId.\n\nTo continue a subagent that hit max iterations, provide continueBranchId.",
       "command": "prompt sub",
-      "usage": "prompt sub [--provider <provider>] [--model <model>] <task> [--target <target>] [--task-context <taskContext>] [--persona <persona>] [--toolset <toolset>] [--context-files <contextFiles>] [--max-iterations <maxIterations>] [--continue-branch-id <continueBranchId>]",
+      "usage": "prompt sub [--provider <provider>] [--web-search] [--model <model>] <task> [--target <target>] [--task-context <taskContext>] [--persona <persona>] [--toolset <toolset>] [--context-files <contextFiles>] [--max-iterations <maxIterations>] [--continue-branch-id <continueBranchId>]",
       "arguments": [
         {
           "name": "provider",
@@ -2046,6 +2046,14 @@
           "required": false,
           "positional": false,
           "description": "[OPTIONAL] Required for external CLI/MCP subagents: direct API provider. Internal chat inherits its settings. (One of: [\"openai\", \"anthropic\"])"
+        },
+        {
+          "name": "webSearch",
+          "flag": "--web-search",
+          "type": "boolean",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Enable provider-native web search for this external API run (default false). (boolean)"
         },
         {
           "name": "model",
@@ -2146,10 +2154,86 @@
     },
     {
       "agent": "promptManager",
+      "tool": "subContinue",
+      "description": "Append a new task to the same saved external API subagent chat. Supply the branch ID, explicit direct openai or anthropic provider and exact model. Use the same workspace and session. Wait for the previous turn to settle; never retry an uncertain submission. Retrieve the saved transcript with prompt sub-status --include-messages.",
+      "command": "prompt sub-continue",
+      "usage": "prompt sub-continue <branchId> <task> <provider> <model> [--task-context <taskContext>] [--context-files <contextFiles>] [--web-search] [--max-iterations <maxIterations>]",
+      "arguments": [
+        {
+          "name": "branchId",
+          "flag": "--branch-id",
+          "type": "string",
+          "required": true,
+          "positional": true,
+          "description": "[REQUIRED] Saved branch ID returned by prompt sub. (string)"
+        },
+        {
+          "name": "task",
+          "flag": "--task",
+          "type": "string",
+          "required": true,
+          "positional": true,
+          "description": "[REQUIRED] The next task or message to append to the saved chat. (string)"
+        },
+        {
+          "name": "provider",
+          "flag": "--provider",
+          "type": "string",
+          "required": true,
+          "positional": true,
+          "description": "[REQUIRED] Explicit direct API provider. No fallback. (One of: [\"openai\", \"anthropic\"])"
+        },
+        {
+          "name": "model",
+          "flag": "--model",
+          "type": "string",
+          "required": true,
+          "positional": true,
+          "description": "[REQUIRED] Exact current model ID for this turn. No fallback. (string)"
+        },
+        {
+          "name": "taskContext",
+          "flag": "--task-context",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Additional context for this turn. (string)"
+        },
+        {
+          "name": "contextFiles",
+          "flag": "--context-files",
+          "type": "array<string>",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Vault files to include as context in this turn. (Array of a string)"
+        },
+        {
+          "name": "webSearch",
+          "flag": "--web-search",
+          "type": "boolean",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Enable provider-native web search for this turn (default false). (boolean)"
+        },
+        {
+          "name": "maxIterations",
+          "flag": "--max-iterations",
+          "type": "number",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Maximum model-requested tool calls for this turn; integer 1–50, default 10. (number)"
+        }
+      ],
+      "examples": [
+        "prompt sub-continue \"branchId-value\" \"task-value\" \"provider-value\" \"model-value\" --task-context \"taskContext-value\" --context-files \"value-1,value-2\" --max-iterations 1"
+      ]
+    },
+    {
+      "agent": "promptManager",
       "tool": "subStatus",
       "description": "Read the status and saved result of an external API subagent. Supply the branch ID returned by prompt sub, using the same session and workspace. Do not resubmit a running task.",
       "command": "prompt sub-status",
-      "usage": "prompt sub-status <branchId>",
+      "usage": "prompt sub-status <branchId> [--include-messages]",
       "arguments": [
         {
           "name": "branchId",
@@ -2158,6 +2242,14 @@
           "required": true,
           "positional": true,
           "description": "[REQUIRED] Branch ID returned by prompt sub. (string)"
+        },
+        {
+          "name": "includeMessages",
+          "flag": "--include-messages",
+          "type": "boolean",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Include saved user and assistant messages from this branch (default false). (boolean)"
         }
       ],
       "examples": [

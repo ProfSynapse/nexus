@@ -117,3 +117,47 @@ describe('McpLineClient timeouts', () => {
         }
     });
 });
+
+describe('McpLineClient reconnect ownership', () => {
+    it('ignores late data and close events from a prior socket while a new request is pending', async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'nexus-reconnect-'));
+        const socketPath = join(dir, 'n.sock');
+        const sockets = new Set<import('node:net').Socket>();
+        let held: (() => void) | undefined;
+        const server = createServer(socket => {
+            sockets.add(socket); socket.on('close', () => sockets.delete(socket));
+            let input = '';
+            socket.on('data', chunk => {
+                input += chunk.toString();
+                let end: number;
+                while ((end = input.indexOf('\n')) >= 0) {
+                    const line = input.slice(0, end); input = input.slice(end + 1);
+                    const request = JSON.parse(line) as { id?: number; method: string };
+                    if (request.id === undefined) continue;
+                    const reply = () => socket.write(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { ok: true } }) + '\n');
+                    if (request.method === 'tools/list') held = reply; else reply();
+                }
+            });
+        });
+        await new Promise<void>(resolve => server.listen(socketPath, resolve));
+        const client = new McpLineClient(socketPath, { timeoutMs: 500 });
+        try {
+            await client.connect(); await client.initialize();
+            const oldSocket = (client as unknown as { socket: import('node:net').Socket }).socket;
+            client.close();
+            await client.connect(); await client.initialize();
+            const pending = client.listTools();
+            while (!held) await new Promise(resolve => setTimeout(resolve, 2));
+            // Deliver the old transport's late events across the actual ownership boundary.
+            oldSocket.emit('data', Buffer.from('malformed stale partial frame'));
+            oldSocket.emit('close');
+            held();
+            await expect(pending).resolves.toEqual({ ok: true });
+        } finally {
+            client.close();
+            for (const socket of sockets) socket.destroy();
+            await new Promise<void>(resolve => server.close(() => resolve()));
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+});

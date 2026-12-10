@@ -96,6 +96,8 @@ export class McpLineClient {
             const socket = createConnection(this.socketPath);
             this.socket = socket;
             const onConnectError = (err: Error) => {
+                if (this.socket === socket) this.socket = null;
+                socket.destroy();
                 reject(new Error(
                     `Cannot connect to ${this.socketPath}: ${err.message}. ` +
                     `Is Obsidian open with Nexus running for this vault?`
@@ -104,11 +106,16 @@ export class McpLineClient {
             socket.once('error', onConnectError);
             socket.once('connect', () => {
                 socket.removeListener('error', onConnectError);
-                socket.on('error', (err) => this.failAll(err));
+                socket.on('error', (err) => { if (this.socket === socket) this.failAll(err); });
                 resolve();
             });
-            socket.on('data', (chunk) => this.onData(chunk));
-            socket.on('close', () => this.failAll(new Error('socket closed by server')));
+            socket.on('data', (chunk) => { if (this.socket === socket) this.onData(chunk); });
+            socket.on('close', () => {
+                if (this.socket !== socket) return;
+                this.socket = null;
+                this.buffer = '';
+                this.failAll(new Error('socket closed by server'));
+            });
         });
     }
 
@@ -184,8 +191,11 @@ export class McpLineClient {
     }
 
     close(): void {
-        this.socket?.end();
-        this.socket?.destroy();
+        const socket = this.socket;
         this.socket = null;
+        this.buffer = '';
+        this.failAll(new Error('MCP client closed'));
+        socket?.end();
+        socket?.destroy();
     }
 }

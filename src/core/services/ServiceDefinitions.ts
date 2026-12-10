@@ -644,14 +644,23 @@ export const CORE_SERVICE_DEFINITIONS: ServiceDefinition[] = [
 
     {
         name: 'externalSubagentService',
-        dependencies: ['conversationService', 'llmService', 'directToolExecutor', 'agentManager'],
+        dependencies: ['conversationService', 'llmService', 'directToolExecutor', 'agentManager', 'chatService'],
         create: defineService(async (context) => {
             const { ExternalSubagentService } = await import('../../services/chat/ExternalSubagentService');
             const conversationService = await context.serviceManager.getService<import('../../services/ConversationService').ConversationService>('conversationService');
             const llmService = await context.serviceManager.getService<ChatServiceDependencies['llmService']>('llmService');
             const directToolExecutor = await context.serviceManager.getService<DirectToolExecutor>('directToolExecutor');
             const agentManager = await context.serviceManager.getService<AgentManager>('agentManager');
-            const service = new ExternalSubagentService({ conversationService, llmService, directToolExecutor });
+            const chatService = await context.serviceManager.getService<ChatService>('chatService');
+            const service = new ExternalSubagentService({
+                conversationService, llmService, directToolExecutor,
+                assertBranchSettled: (branchId) => {
+                    if (chatService.turnStore.activeMessageId(branchId)) {
+                        throw new Error('This saved chat already has an active response. Wait for it to finish before continuing.');
+                    }
+                    chatService.turnStore.assertConversationSaved(branchId);
+                },
+            });
             const promptManager = agentManager.getAgent('promptManager') as import('../../agents/promptManager/promptManager').PromptManagerAgent | undefined;
             promptManager?.setExternalSubagentService(() => Promise.resolve(service));
             return service;

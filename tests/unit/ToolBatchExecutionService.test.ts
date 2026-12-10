@@ -56,6 +56,21 @@ const context = {
 };
 
 describe('ToolBatchExecutionService', () => {
+  it('preserves only a proven preflight rejection marker through the public failure envelope', async () => {
+    const execute = jest.fn();
+    const tool = createPolicyTool('subContinue', {
+      effect: 'destructive', parallelSafe: false, replay: 'unsafe', undo: 'none'
+    }, execute);
+    const service = new ToolBatchExecutionService({} as never,
+      new Map([['promptManager', createMultiToolAgent('promptManager', [tool])]]));
+    for (const marker of [true, false, 'true', undefined]) {
+      execute.mockResolvedValue({ success: false, error: 'Rejected', data: { notStarted: marker, privateDetail: 'omit' } });
+      const result = await service.execute({ context, calls: [{ agent: 'promptManager', tool: tool.slug, params: {} }] });
+      expect(result).toEqual({ agent: 'promptManager', tool: 'subContinue', success: false, error: 'Rejected',
+        ...(marker === true ? { notStarted: true } : {}) });
+    }
+  });
+
   it('uses trusted batch origin for remote subagents even if the selected view changed', async () => {
     const tool = new SubagentTool();
     const executeSubagent = jest.fn().mockResolvedValue({ subagentId: 'job', branchId: 'branch' });

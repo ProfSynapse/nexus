@@ -1260,4 +1260,4 @@ These are indexed even without a catalog entry. Register product screenshots and
 - `src/agents/ingestManager/tools/services/img-N` — `src/agents/ingestManager/tools/services/OcrService.ts:281`
 - `src/agents/ingestManager/tools/services/refId` — `src/agents/ingestManager/tools/services/IngestionPipelineService.ts:282`
 - `src/agents/ingestManager/tools/services/target` — `src/agents/ingestManager/tools/services/OcrService.ts:168`, `src/agents/ingestManager/tools/services/OcrService.ts:324`
-- `src/utils/Assets/logo.png` — `src/utils/cliAssets.ts:1526`
+- `src/utils/Assets/logo.png` — `src/utils/cliAssets.ts:2318`

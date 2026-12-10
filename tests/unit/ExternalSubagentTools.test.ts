@@ -1,5 +1,6 @@
 /** CLI calls must use their persisted scope, never the active chat context. */
 import { SubagentTool } from '../../src/agents/promptManager/tools/subagent';
+import { SubagentContinueTool } from '../../src/agents/promptManager/tools/subagentContinue';
 import { SubagentJobTool } from '../../src/agents/promptManager/tools/subagentJob';
 import type { ExternalSubagentService } from '../../src/services/chat/ExternalSubagentService';
 
@@ -11,6 +12,7 @@ const externalContext = {
 function setup() {
   const service = {
     start: jest.fn(async () => ({ subagentId: 'agent-1', branchId: 'branch-1', status: 'started' as const })),
+    continue: jest.fn(async () => ({ subagentId: 'agent-2', branchId: 'branch-1', status: 'continued' as const })),
     status: jest.fn(async () => ({ status: 'complete', result: 'saved result' })),
     cancel: jest.fn(async () => ({ status: 'cancelled' })),
   };
@@ -44,11 +46,27 @@ describe('external subagent tools', () => {
     const { service, getService } = setup();
     expect((await new SubagentJobTool('status', getService).execute({ branchId: 'branch-1' }, externalContext)).data).toEqual({ status: 'complete', result: 'saved result' });
     await new SubagentJobTool('cancel', getService).execute({ branchId: 'branch-1' }, externalContext);
-    expect(service.status).toHaveBeenCalledWith('branch-1', { workspaceId: 'workspace-A', sessionId: 'session-A' });
+    expect(service.status).toHaveBeenCalledWith('branch-1', { workspaceId: 'workspace-A', sessionId: 'session-A' }, false);
     expect(service.cancel).toHaveBeenCalledWith('branch-1', { workspaceId: 'workspace-A', sessionId: 'session-A' });
   });
 
-  it('blocks recursive job management', async () => {
+  it('forwards explicit continuation and transcript selection with authoritative scope', async () => {
+    const { service, getService } = setup();
+    const params = { branchId: 'branch-1', task: 'Follow up', provider: 'openai', model: 'exact', webSearch: true };
+    expect((await new SubagentContinueTool(getService).execute(params, externalContext)).success).toBe(true);
+    expect(service.continue).toHaveBeenCalledWith('branch-1', params, { workspaceId: 'workspace-A', sessionId: 'session-A' });
+    await new SubagentJobTool('status', getService).execute({ branchId: 'branch-1', includeMessages: true }, externalContext);
+    expect(service.status).toHaveBeenLastCalledWith('branch-1', { workspaceId: 'workspace-A', sessionId: 'session-A' }, true);
+    const recursive = { ...externalContext, isSubagentBranch: true };
+    expect((await new SubagentContinueTool(getService).execute(params, recursive)).success).toBe(false);
+    const spawn = new SubagentTool();
+    spawn.setExternalSubagentService(getService);
+    expect((await spawn.execute(params, recursive)).success).toBe(false);
+    expect(service.start).not.toHaveBeenCalled();
+    expect(service.continue).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks recursive job management' , async () => {
     const { service, getService } = setup();
     const result = await new SubagentJobTool('cancel', getService).execute({ branchId: 'branch-1' }, { ...externalContext, source: 'internal', isSubagentBranch: true });
     expect(result.success).toBe(false);

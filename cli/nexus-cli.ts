@@ -15,6 +15,8 @@
  * are sent only when given, and the server remembers them per vault — pass each once.
  */
 import { existsSync, readFileSync } from 'node:fs';
+import { ACP_USAGE, parseAcpInvocation } from './acpArguments';
+import { runAcpProvider } from './acp';
 import { join } from 'node:path';
 import { McpLineClient, McpToolResult, parseTimeoutEnv } from './mcpLineClient';
 import { playbooksDir, parseFrontmatter, listPlaybooks } from './playbooks';
@@ -153,6 +155,7 @@ COMMANDS
                                      session and its workspace (read-only)
   nexus vaults                       List open Nexus vaults (live sockets + vault folder)
   nexus doctor [--vault <name>]      Connect + handshake; print server info
+  nexus acp [options]                Run Nexus as an ACP provider; see nexus acp --help
   nexus --help                       This manual
 
 AVAILABLE VAULTS  (live; refreshed whenever help runs)
@@ -305,6 +308,17 @@ async function withClient<T>(vaultName: string | undefined, fn: (c: McpLineClien
 
 async function main(): Promise<number> {
     const argv = process.argv.slice(2);
+    try {
+        const acp = parseAcpInvocation(argv);
+        if (acp) {
+            if ('help' in acp) process.stdout.write(ACP_USAGE);
+            else await runAcpProvider({ ...acp.options, socketPath: resolveVault(acp.options.vault).path });
+            return 0;
+        }
+    } catch (error) {
+        process.stderr.write(`Error: ${(error as Error).message}\n`);
+        return 2;
+    }
     const { outerArgv, toolArgv } = partitionUseArgv(argv);
 
     // Help must survive a malformed command line — a caller that mistyped a flag

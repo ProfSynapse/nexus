@@ -20,6 +20,7 @@ import {
 import type { SubagentExecutor } from '../../services/chat/SubagentExecutor';
 import type { SubagentToolContext } from './tools/subagent';
 import { SubagentJobTool } from './tools/subagentJob';
+import { SubagentContinueTool } from './tools/subagentContinue';
 import type { ExternalSubagentService } from '../../services/chat/ExternalSubagentService';
 import { CustomPromptStorageService } from './services/CustomPromptStorageService';
 import { Settings } from '../../settings';
@@ -262,6 +263,7 @@ export class PromptManagerAgent extends BaseAgent {
     };
     this.registerTool(new SubagentJobTool('status', getExternalService));
     this.registerTool(new SubagentJobTool('cancel', getExternalService));
+    this.registerTool(new SubagentContinueTool(getExternalService));
 
     // Subscribe to settings changes to dynamically register/unregister tools (Obsidian Events API)
     this.settingsEventRef = LLMSettingsNotifier.onSettingsChanged((newSettings) => {

@@ -168,6 +168,7 @@ export interface Conversation {
       sessionId?: string;
       promptId?: string;
       contextNotes?: string[];
+      webSearch?: boolean;
       thinking?: {
         enabled: boolean;
         effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max';

@@ -495,6 +495,10 @@ export class ToolBatchExecutionService {
       if (!toolResult.success && toolResult.error) {
         result.error = toolResult.error;
       }
+      if (!toolResult.success && toolResult.data && typeof toolResult.data === 'object'
+        && 'notStarted' in toolResult.data && toolResult.data.notStarted === true) {
+        result.data = { notStarted: true };
+      }
 
       if (toolResult.success && agentName === LOAD_WORKSPACE_AGENT && toolSlug === LOAD_WORKSPACE_TOOL) {
         const data = toolResult.data as Record<string, unknown> | undefined;
@@ -673,7 +677,10 @@ export class ToolBatchExecutionService {
         agent: result.agent,
         tool: result.tool,
         success: false,
-        error: result.error || 'Unknown error'
+        error: result.error || 'Unknown error',
+        // Only the backend's explicit preflight marker can prove no job started.
+        ...(result.data && typeof result.data === 'object' && 'notStarted' in result.data
+          && result.data.notStarted === true ? { notStarted: true } : {}),
       };
     };
 

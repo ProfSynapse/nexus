@@ -35,6 +35,7 @@ export interface IndividualConversation {
       sessionId?: string;
       promptId?: string;
       temperature?: number; // 0.0-1.0, per-conversation override
+      webSearch?: boolean;
     };
     // Conversation-level cost aggregation (legacy)
     cost?: {
@@ -58,6 +59,10 @@ export interface IndividualConversation {
       maxIterations?: number;
       startedAt?: number;
       completedAt?: number;
+      externalStatus?: string;
+      externalResult?: string;
+      externalAssistantMessageId?: string;
+      error?: string;
     };
     // Responses API state (OpenAI/LM Studio): persisted for conversation continuity across restarts
     responsesApiId?: string;

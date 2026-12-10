@@ -63,3 +63,5 @@ Exported the search memory subset through the live normalizer and validated the 
 - 2026-12-08 follow-up: Raster-layer result paths now flow through generate-image and batch results; refreshed schemas cover both new request options and result fields. No procedure change.
 
 - 2026-12-10: `npm run schemas:tools` regenerated the current release bundle and aliases for external subagent flags and status/cancel tools. Schema, CLI drift, and shipped-guidance checks passed. No procedure change.
+
+- 2026-12-10: ACP continuation, web-search flags, transcript retrieval and typed preflight failures were regenerated with `schemas:release`. Catalog coverage, compatibility aliases, policy coverage and shipped examples passed their mechanical checks. No procedure change.
