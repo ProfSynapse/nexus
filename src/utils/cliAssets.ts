@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "49bcda51ac7c0753";
+export const NEXUS_CLI_ASSETS_HASH = "d0091a54898fbecc";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -1595,6 +1595,8 @@ are never automatically retried. CLI tool previews use \`--dry-run=true\` after
 \`--\`; an outer \`--dry-run\` only previews the CLI envelope.
 
 Completed OpenRouter video jobs refresh billing using read-only video and generation metadata. Answers and artifact records include billing provenance, currency and BYOK status. A BYOK OpenRouter fee is separate from the direct provider bill: if the full charge is unavailable, \`cost\` is \`NOT REPORTED\` and \`costUSD\` is absent. A zero fee does not prove a free video. Checking an already saved completed job refreshes billing and repairs controls from its recorded request keys without downloading or submitting media again. Edit controls that were omitted are marked not sent; generation defaults are never used to fill them.
+
+URL-source dry runs now check public DNS only (Cloudflare receives the hostname, never the path/query) and label source measurement NOT RUN. They do not fetch the clip or establish reachability, timing, size limits or provider acceptance. A real job still measures the MP4 through a bounded HTTPS read pinned to a checked public IPv4 address before payment; redirects, private addresses and tailnet IP literals remain refused. Dry runs and job metadata show host/port with path/query redacted. Public Funnel port10000 is allowed; Nexus never enables hosting or Funnel.
 `,
     "subagent.md": `---
 name: subagent

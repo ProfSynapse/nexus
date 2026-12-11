@@ -17,6 +17,7 @@ export interface VideoEditInputs {
 
 export interface VideoJobRequestSummary {
   outputControls?: { aspectRatio: string; resolution: string };
+  sourceUrlCheck?: { host: string; port: number; path: string; query: string; resolver: string; checkedAt: string; measurement: string };
   submissionOutcome?: 'accepted' | 'refused' | 'unknown';
   acceptedAt?: string;
   requestShape?: unknown;
@@ -66,6 +67,8 @@ export interface ResolvedVideoGenerationRequest extends VideoEditInputs {
   retiredModel?: RetiredModel;
   explicitOutputControls?: boolean;
   prepared?: PreparedVideoRequest;
+  /** Internal dry-run flag, never accepted from caller input. */
+  sourceUrlPreflightOnly?: boolean;
   onJobAccepted?: (job: PendingVideoGenerationJob) => Promise<void>;
 }
 

@@ -8,6 +8,7 @@ import { VideoGenerationService } from '../../src/services/video/VideoGeneration
 import { NEXUS_VIDEO_BODY_BYTES, NEXUS_VIDEO_SOURCE_BYTES, prepareOpenRouterVideo, serializeVideoRequest, validateSourceUrl } from '../../src/services/video/OpenRouterVideoRequest';
 import { getVideoModel } from '../../src/services/llm/types/VideoTypes';
 import { DEFAULT_LLM_PROVIDER_SETTINGS } from '../../src/types/llm/ProviderTypes';
+import * as publicUrl from '../../src/services/video/PublicVideoUrl';
 import * as readUrl from '../../src/services/video/ReadVideoUrl';
 
 import { ArtifactJobStore } from '../../src/services/artifacts/ArtifactJobStore';
@@ -41,7 +42,7 @@ function fixture() {
 }
 
 describe('OpenRouter source video', () => {
-  beforeEach(() => __setRequestUrlMock(async () => modelReply()));
+  beforeEach(() => { __setRequestUrlMock(async () => modelReply()); jest.spyOn(publicUrl, 'resolvePublicVideoUrl').mockResolvedValue({ host: 'example.com', port: 443, address: '8.8.8.8', checkedAt: '2026-12-11T00:00:00Z', resolver: 'mock public DNS' }); });
   afterEach(() => jest.restoreAllMocks());
   it('dry run measures fractional source timing, estimates cost and sends nothing', async () => {
     const f = fixture(); const wire = jest.fn(async (_options: { method?: string }) => modelReply()); __setRequestUrlMock(wire);
@@ -228,10 +229,21 @@ describe('OpenRouter source video', () => {
     const text = JSON.stringify(result.data);
     expect(text).toContain('10–15s'); expect(text).toContain('24 fps'); expect(text).toContain('Generation-shape caution (not verified for edit/extend)'); expect(text).toContain('does not crop or pad');
   });
-  it('reads a caller URL, redacts its token, warns of 24fps, and never hosts media', async () => {
+  it('checks URL public DNS without fetching the path on dry run, reports unmeasured source', async () => {
     const f = fixture(); const download = jest.spyOn(readUrl, 'readVideoUrl').mockResolvedValue(f.bytes);
     const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, model: 'x-ai/grok-imagine-video', sourceVideoPath: undefined, sourceVideoUrl: 'https://example.com/source.mp4?token=secret', seconds: undefined, dryRun: true });
-    expect(result.success).toBe(true); expect(download).toHaveBeenCalledTimes(1); expect(JSON.stringify(result)).not.toContain('token=secret'); expect(JSON.stringify(result)).toContain('24 fps');
+    expect(result.success).toBe(true); expect(download).not.toHaveBeenCalled(); expect(JSON.stringify(result)).not.toContain('token=secret'); expect(JSON.stringify(result)).toContain('Source measurement NOT RUN');
+  });
+  it.each(['alibaba/happywan', 'alibaba/happywan-prime'])('previews %s edit with source link and pictures using DNS only', async model => {
+    const f=fixture(); const fetch=jest.spyOn(readUrl,'readVideoUrl').mockRejectedValue(Error('Must not fetch source during DNS-only dry run'));
+    jest.mocked(publicUrl.resolvePublicVideoUrl).mockResolvedValue({ host:'sample.tailnet.ts.net',port:10000,address:'8.8.8.8',resolver:'public DNS',checkedAt:'2026-12-11T00:00:00Z' });
+    const source='https://sample.tailnet.ts.net:10000/0123456789abcdef0123456789abcdef/clip.mp4';
+    const result=await new GenerateVideoTool(f.deps).execute({ ...f.params,model,sourceVideoPath:undefined,sourceVideoUrl:source,referenceImages:['style.png'],dryRun:true });
+    expect(result.success).toBe(true); const d=result.data as {request:Record<string,unknown>;sourceUrlCheck:Record<string,unknown>;validationBasis:Record<string, {action:string}>;priceEstimate:{amount:unknown}};
+    expect(Object.keys(d.request).sort()).toEqual(['input_references','model','prompt','provider','task']);
+    expect(d.sourceUrlCheck).toMatchObject({host:'sample.tailnet.ts.net',port:10000,measurement:expect.stringContaining('NOT RUN')});
+    expect(d.validationBasis.sourceMetadata.action).toBe('omitted'); expect(d.validationBasis.sourceLimits.action).toBe('omitted'); expect(d.priceEstimate.amount).toBeNull();
+    expect(JSON.stringify(result)).not.toContain('0123456789abcdef'); expect(fetch).not.toHaveBeenCalled();
   });
   it('gates new inputs by configured capability, including disabling all byte-capable models', () => {
     const f = fixture();

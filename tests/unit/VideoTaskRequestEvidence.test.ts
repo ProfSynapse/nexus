@@ -6,6 +6,7 @@ import listing from '../fixtures/openRouterVideoModels20261211.json';
 import { getVideoModelsForProvider } from '../../src/services/llm/types/VideoTypes';
 import type { Vault } from 'obsidian';
 import { sampleMp4 } from '../fixtures/mp4SampleTable';
+import * as publicUrl from '../../src/services/video/PublicVideoUrl';
 import * as sourceUrl from '../../src/services/video/ReadVideoUrl';
 import { prepareOpenRouterVideo } from '../../src/services/video/OpenRouterVideoRequest';
 import { taskOutputControls, videoRequestShape } from '../../src/services/video/VideoRequestEvidence';
@@ -31,6 +32,7 @@ describe('task controls from recorded provider discovery', () => {
   });
   it.each(cases)('$model.id $task serialized body omits undeclared task controls', async ({ model, task }) => {
     const source = task === 'generate' ? undefined : 'https://example.com/synthetic.mp4';
+    const dnsSpy = jest.spyOn(publicUrl, 'resolvePublicVideoUrl').mockResolvedValue({ host: 'example.com', port: 443, address: '8.8.8.8', checkedAt: listing.fetchedAt, resolver: 'mock public DNS' });
     const spy = jest.spyOn(sourceUrl, 'readVideoUrl').mockResolvedValue(sampleMp4(120, 30));
     try {
       const seconds = task === 'generate' ? model.durations?.includes(4) ? 4 : model.durations?.[0]
@@ -40,7 +42,7 @@ describe('task controls from recorded provider discovery', () => {
         { url: listing.url, fetchedAt: listing.fetchedAt, model: listing.data.find(item => item.id === model.id) });
       if (task !== 'generate') for (const key of ['aspect_ratio', 'resolution', 'size', 'generate_audio', 'fps', 'seed']) expect(prepared.body).not.toHaveProperty(key);
       if (task === 'edit' && model.sourceVideo?.editDuration === 'omit') expect(prepared.body).not.toHaveProperty('duration');
-    } finally { spy.mockRestore(); }
+    } finally { spy.mockRestore(); dnsSpy.mockRestore(); }
   });
   it('missing or newly advertised global fields do not authorize an edit parameter', () => {
     const model = getVideoModelsForProvider('openrouter').find(m => m.id === 'alibaba/happywan')!;

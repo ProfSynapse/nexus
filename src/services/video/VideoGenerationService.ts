@@ -59,6 +59,7 @@ export class VideoGenerationService {
     this.assertOutputAvailable(outputPath, request.overwrite);
     const adapter = this.adapters.get('openrouter');
     if (!(adapter instanceof OpenRouterVideoAdapter)) throw new Error('OpenRouter video provider is not configured.');
+    resolved.sourceUrlPreflightOnly = true;
     const prepared = await adapter.prepareRequest(resolved);
     const shape = videoRequestShape(prepared.body);
     const records = await new ArtifactJobStore(this.vault, this.options.artifactJobsPath).list();
@@ -70,8 +71,8 @@ export class VideoGenerationService {
       acceptance, requestShape: shape, validationBasis: prepared.validationBasis, declaration: prepared.declaration,
       refusalCount: records.filter(job => job.model === resolved.model && job.request?.task === (resolved.task ?? 'generate') && job.request?.submissionOutcome === 'refused').length,
       request: await describeVideoRequest(prepared), requestBytes: prepared.bodyBytes,
-      sourceMetadata: prepared.sourceMetadata, sourceBytes: prepared.sourceBytes, sourceSha256: prepared.sourceSha256, warnings: prepared.warnings, priceEstimate: prepared.estimate,
-      note: 'No paid submission, upload or output write. Caller-supplied source URLs are read to measure MP4 samples; reference bytes and signed URLs are redacted.' };
+      sourceUrlCheck: prepared.sourceUrlCheck ? { ...prepared.sourceUrlCheck, path: '[redacted]', query: '[redacted]' } : undefined, sourceMetadata: prepared.sourceMetadata, sourceBytes: prepared.sourceBytes, sourceSha256: prepared.sourceSha256, warnings: prepared.warnings, priceEstimate: prepared.estimate,
+      note: 'No paid submission, upload or output write. URL-only dry runs check public DNS without fetching the source path; measurement NOT RUN; reference bytes and signed URLs are redacted.' };
   }
 
   async generate(request: GenerateVideoRequest): Promise<GenerateVideoResult> {

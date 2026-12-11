@@ -163,8 +163,7 @@ model supporting inline video bytes, or your own public HTTPS `sourceVideoUrl`.
 Nexus never hosts your files. URL sources require desktop for a bounded, public
 address download used to measure the clip; vault-file sources also work on mobile.
 Use `dryRun: true` first to inspect sizes, hashes, estimated price, source timing
-and framing. It makes no paid submission and writes no output; URL dry runs read
-the source. `task` defaults to `edit` with a source; `extend` adds a segment.
+and framing. It makes no paid submission and writes no output; URL-only dry runs do public DNS preflight without fetching the source path. `task` defaults to `edit` with a source; `extend` adds a segment.
 Optional style `referenceImages`, frame images and seeds depend on the model.
 Frame anchors cannot be combined with source videos or style references.
 
@@ -275,3 +274,5 @@ are never automatically retried. CLI tool previews use `--dry-run=true` after
 `--`; an outer `--dry-run` only previews the CLI envelope.
 
 Completed OpenRouter video jobs refresh billing using read-only video and generation metadata. Answers and artifact records include billing provenance, currency and BYOK status. A BYOK OpenRouter fee is separate from the direct provider bill: if the full charge is unavailable, `cost` is `NOT REPORTED` and `costUSD` is absent. A zero fee does not prove a free video. Checking an already saved completed job refreshes billing and repairs controls from its recorded request keys without downloading or submitting media again. Edit controls that were omitted are marked not sent; generation defaults are never used to fill them.
+
+URL-source dry runs now check public DNS only (Cloudflare receives the hostname, never the path/query) and label source measurement NOT RUN. They do not fetch the clip or establish reachability, timing, size limits or provider acceptance. A real job still measures the MP4 through a bounded HTTPS read pinned to a checked public IPv4 address before payment; redirects, private addresses and tailnet IP literals remain refused. Dry runs and job metadata show host/port with path/query redacted. Public Funnel port10000 is allowed; Nexus never enables hosting or Funnel.

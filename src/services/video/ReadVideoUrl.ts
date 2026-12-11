@@ -1,16 +1,8 @@
 import { isDesktop } from '../../utils/platform';
 import { desktopRequire } from '../../utils/desktopRequire';
 
-/** Public IPv4 only. Reject IPv6/mapped addresses rather than risk a local fetch. */
-export function isPublicVideoAddress(address: string): boolean {
-  const parts = address.split('.').map(Number);
-  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-  const [a, b] = parts;
-  return !(a === 0 || a === 10 || a === 127 || a >= 224 ||
-    (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) || (a === 192 && [0, 168].includes(b)) ||
-    (a === 198 && [18, 19].includes(b)));
-}
+import { isPublicVideoAddress, parsePublicVideoUrl, resolvePublicVideoUrl, type PublicVideoEndpoint } from './PublicVideoUrl';
+export { isPublicVideoAddress } from './PublicVideoUrl';
 
 /**
  * A source URL must be measured before payment. requestUrl buffers arbitrarily
@@ -18,14 +10,13 @@ export function isPublicVideoAddress(address: string): boolean {
  * Desktop HTTPS stream pins a checked DNS address, rejects redirects and aborts
  * before reading beyond maxBytes. No auth header, vault content, or upload.
  */
-export async function readVideoUrl(url: string, maxBytes: number): Promise<ArrayBuffer> {
+export async function readVideoUrl(url: string, maxBytes: number, approved?: PublicVideoEndpoint): Promise<ArrayBuffer> {
   if (!isDesktop()) throw new Error('Measuring caller-supplied video URLs requires desktop. On mobile choose a model accepting sourceVideoPath (vault bytes).');
-  const dns = desktopRequire<typeof import('node:dns')>('node:dns');
   const https = desktopRequire<typeof import('node:https')>('node:https');
-  const parsed = new URL(url);
-  const addresses = await dns.promises.lookup(parsed.hostname, { all: true, family: 4 });
-  if (!addresses.length || addresses.some(item => !isPublicVideoAddress(item.address))) throw new Error('Source URL resolves to a private or unsupported address. Use a direct public HTTPS MP4 URL.');
-  const address = addresses[0].address;
+  const parsed = parsePublicVideoUrl(url);
+  const endpoint = approved ?? await resolvePublicVideoUrl(url);
+  if (endpoint.host !== parsed.hostname.replace(/\.$/, '') || endpoint.port !== Number(parsed.port || 443) || !isPublicVideoAddress(endpoint.address)) throw new Error('Public source address validation mismatch.');
+  const address = endpoint.address;
   return new Promise((resolve, reject) => {
     const req = https.get(url, {
       // Match the single checked address returned by lookup. This also disables
@@ -59,6 +50,6 @@ export async function readVideoUrl(url: string, maxBytes: number): Promise<Array
     });
     const timer = window.setTimeout(() => req.destroy(new Error('Source URL read timed out after 60 seconds.')), 60_000);
     req.once('close', () => window.clearTimeout(timer));
-    req.on('error', reject);
+    req.on('error', () => reject(new Error('Source URL read failed after public-address pinning. The source path is redacted.')));
   });
 }

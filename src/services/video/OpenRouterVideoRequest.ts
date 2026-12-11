@@ -3,6 +3,7 @@ import { taskOutputControls, VIDEO_TASK_GUIDE, type VideoModelEvidence, type Vid
 import { tryResolveVaultPath } from '../../core/vaultPath';
 import { getVideoModel, type VideoModelDeclaration } from '../llm/types/VideoTypes';
 import { arrayBufferToBase64, getImageMimeType } from './adapters/videoAdapterUtils';
+import { parsePublicVideoUrl, resolvePublicVideoUrl, displayVideoUrl, redactVideoUrlError, type PublicVideoEndpoint } from './PublicVideoUrl';
 import { readVideoUrl } from './ReadVideoUrl';
 import { readMp4Metadata, videoTimingWarnings, type VideoMetadata } from './Mp4Metadata';
 import type { ResolvedVideoGenerationRequest } from './VideoGenerationTypes';
@@ -22,6 +23,7 @@ export interface PreparedVideoRequest {
   validationBasis: VideoValidationBasis;
   declaration?: VideoModelEvidence;
   sourceMetadata?: VideoMetadata;
+  sourceUrlCheck?: PublicVideoEndpoint & { measurement: string };
   sourceBytes?: number;
   sourceSha256?: string;
   warnings: string[];
@@ -33,17 +35,7 @@ export async function sha256(bytes: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function validateSourceUrl(value: string): string {
-  let url: URL;
-  try { url = new URL(value); } catch { throw new Error('sourceVideoUrl must be a public HTTPS URL.'); }
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (url.protocol !== 'https:' || url.username || url.password || url.hash || !host.includes('.') ||
-    host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal') || host.includes(':') ||
-    /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|22[4-9]\.|23\d\.|24\d\.|25[0-5]\.)/.test(host)) {
-    throw new Error('sourceVideoUrl must be publicly reachable HTTPS, without credentials, fragments, or private/local addresses. Nexus never publishes a vault file for you.');
-  }
-  return value;
-}
+export function validateSourceUrl(value: string): string { parsePublicVideoUrl(value); return value; }
 
 async function vaultAsset(vault: Vault, path: string, video: boolean): Promise<ArrayBuffer> {
   if (!tryResolveVaultPath(path).ok) throw new Error('Media paths must be vault-relative without traversal.');
@@ -115,9 +107,13 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
   };
   const refs: Record<string, unknown>[] = [];
   let sourceMetadata: VideoMetadata | undefined, sourceBytes: number | undefined, sourceSha256: string | undefined;
+  let sourceUrlCheck: PreparedVideoRequest['sourceUrlCheck'];
   if (hasSource) {
     const url = request.sourceVideoPath ? await addAsset(request.sourceVideoPath, true) : validateSourceUrl(request.sourceVideoUrl!);
-    const bytes = request.sourceVideoPath ? assets[0].bytes : await readVideoUrl(url, NEXUS_REMOTE_VIDEO_BYTES);
+    const endpoint = request.sourceVideoUrl ? await resolvePublicVideoUrl(url) : undefined;
+    if (endpoint) sourceUrlCheck = { ...endpoint, measurement: request.sourceUrlPreflightOnly ? 'NOT RUN (DNS-only dry run; no source path fetched)' : 'measured before submission' };
+    const bytes = request.sourceUrlPreflightOnly && request.sourceVideoUrl ? undefined : request.sourceVideoPath ? assets[0].bytes : await readVideoUrl(url, NEXUS_REMOTE_VIDEO_BYTES, endpoint);
+    if (bytes) {
     sourceBytes = bytes.byteLength;
     sourceSha256 = request.sourceVideoPath ? assets[0].sha256 : await sha256(bytes);
     sourceMetadata = readMp4Metadata(bytes);
@@ -126,6 +122,7 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
     if (caps?.maxBytes && sourceBytes > caps.maxBytes) throw new Error(`Source is ${sourceBytes} bytes; this model accepts ${caps.maxBytes} bytes. Compress or trim it.`);
     if (task === 'extend' && caps?.maxExtendedTotalSeconds && sourceMetadata.durationSeconds + (request.seconds ?? 0) > caps.maxExtendedTotalSeconds) throw new Error(`Extended video would exceed ${caps.maxExtendedTotalSeconds} seconds total. Trim the source or shorten the extension.`);
     if (task === 'extend' && caps?.followsSource && (sourceMetadata.durationSeconds < 2 || sourceMetadata.durationSeconds > 15)) throw new Error('This extension route needs a source from 2 to 15 seconds.');
+    }
     refs.push({ type: 'video_url', video_url: { url } });
   }
   for (const path of images) refs.push({ type: 'image_url', image_url: { url: await addAsset(path, false) } });
@@ -137,6 +134,7 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
   const bodyBytes = new TextEncoder().encode(JSON.stringify(body)).byteLength + assets.reduce((n, a) => n + `data:${a.mimeType};base64,`.length + 4 * Math.ceil(a.bytes.byteLength / 3) - a.marker.length, 0);
   if (bodyBytes > NEXUS_VIDEO_BODY_BYTES) throw new Error(`Request needs ${bodyBytes} UTF-8 bytes after base64. Nexus limit (the provider publishes none) is ${NEXUS_VIDEO_BODY_BYTES} bytes. Reduce file sizes or reference count.`);
   const warnings = videoTimingWarnings(sourceMetadata, undefined);
+  if (sourceUrlCheck && request.sourceUrlPreflightOnly) warnings.push('Source measurement NOT RUN: public DNS checked only. Source size, duration, frame count/rate, resolution and limits are NOT VERIFIED. A real submission still fetches and measures with pinned public DNS before payment; provider acceptance is not verified.');
   if (hasSource) warnings.push('Frame count, cadence, duration and motion preservation are not guaranteed by the provider. Compare measured source and output.');
   if (sourceMetadata && caps?.advertisedFrameRate && Math.abs(sourceMetadata.frameRate - caps.advertisedFrameRate) > 0.00001) warnings.push(`Source ${sourceMetadata.frameRate} fps, ${sourceMetadata.frameCount} frames; this model advertises ${caps.advertisedFrameRate} fps output.`);
   if (hasSource && !caps?.advertisedFrameRate) warnings.push('Output frame rate is not documented.');
@@ -160,11 +158,11 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
     referenceImageCount: { action: 'validated', scope: 'Nexus conservative cap, provider documentation', basis: caps?.limitSource ?? 'Local model declaration; model-wide image support only. Task composition not verified.' },
     frame_images: { action: frames.length ? 'sent' : 'omitted', scope: 'model-wide frame roles', basis: 'Local composition restriction; live supported_frame_images. Source plus anchors refused, not assumed supported.' },
     provider: { action: 'sent', scope: 'routing data policy', basis: 'https://openrouter.ai/docs/guides/overview/multimodal/video-generation#provider-routing, read 2026-12-11. data_collection denies training unless caller opts out; not a retention guarantee.' },
-    sourceMetadata: { action: 'validated', scope: 'measured locally', basis: 'MP4 video sample tables stsz/stz2/stts/stsd, not duration times assumed fps.' },
-    sourceLimits: { action: 'validated', scope: 'provider documentation', basis: caps?.limitSource ?? 'No source limit documented' },
+    sourceMetadata: { action: sourceMetadata ? 'validated' : 'omitted', scope: sourceMetadata ? 'measured locally' : 'NOT RUN', basis: sourceMetadata ? 'MP4 video sample tables stsz/stz2/stts/stsd, not duration times assumed fps.' : 'Source measurement NOT RUN for URL-only dry runs. No frame count, timing, dimensions or byte hash is claimed.' },
+    sourceLimits: { action: sourceMetadata ? 'validated' : 'omitted', scope: sourceMetadata ? 'provider documentation' : 'NOT VERIFIED', basis: sourceMetadata ? caps?.limitSource ?? 'No source limit documented' : 'Source measurement NOT RUN. Real submissions still enforce measured source limits before payment.' },
     bodyBytes: { action: 'validated', scope: 'Nexus safety limits', basis: 'Nexus limit (the provider publishes none): 12 MiB per local file, 20 MiB encoded UTF-8 JSON; exact base64 size before encoding.' },
   };
-  return { validationBasis, declaration, body, assets, bodyBytes, sourceMetadata, sourceBytes, sourceSha256, warnings, estimate: estimatePrice(model, request, sourceMetadata, images.length) };
+  return { validationBasis, declaration, sourceUrlCheck, body, assets, bodyBytes, sourceMetadata, sourceBytes, sourceSha256, warnings, estimate: sourceUrlCheck && request.sourceUrlPreflightOnly ? { currency: 'USD', amount: null, basis: 'Source measurement NOT RUN: source length/size and price tier are not verified.' } : estimatePrice(model, request, sourceMetadata, images.length) };
 }
 
 function estimatePrice(model: VideoModelDeclaration, request: ResolvedVideoGenerationRequest, source: VideoMetadata | undefined, imageCount: number): PreparedVideoRequest['estimate'] {
@@ -206,10 +204,10 @@ export async function describeVideoRequest(prepared: PreparedVideoRequest): Prom
   const request = JSON.parse(JSON.stringify(prepared.body)) as Record<string, unknown>;
   // Avoid printing signed URLs (bearer secrets) and never include file bytes.
   const redact = async (value: unknown): Promise<unknown> => {
-    if (typeof value === 'string' && /^https:\/\//.test(value)) return { transport: 'https', sha256: await sha256(new TextEncoder().encode(value).buffer) };
+    if (typeof value === 'string' && /^https:\/\//.test(value)) return { transport: 'https', ...displayVideoUrl(value), sha256: await sha256(new TextEncoder().encode(value).buffer) };
     if (typeof value === 'string') {
       const asset = prepared.assets.find(a => a.marker === value);
-      return asset ? { transport: 'data-url', mimeType: asset.mimeType, bytes: asset.bytes.byteLength, base64Bytes: 4 * Math.ceil(asset.bytes.byteLength / 3), sha256: asset.sha256 } : value;
+      return asset ? { transport: 'data-url', mimeType: asset.mimeType, bytes: asset.bytes.byteLength, base64Bytes: 4 * Math.ceil(asset.bytes.byteLength / 3), sha256: asset.sha256 } : redactVideoUrlError(value);
     }
     if (Array.isArray(value)) return Promise.all(value.map(redact));
     if (value && typeof value === 'object') return Object.fromEntries(await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await redact(item)])));

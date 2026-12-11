@@ -9,6 +9,7 @@ import type { VideoAspectRatio, VideoModelDeclaration, VideoProvider, VideoResol
 import { listConfiguredVideoModels } from '../../../services/llm/types/VideoTypes';
 import { describeModelsByProvider, groupModels } from '../../../services/llm/mediaModelText';
 import { VideoGenerationService } from '../../../services/video/VideoGenerationService';
+import { redactVideoUrlError } from '../../../services/video/PublicVideoUrl';
 import { VideoSubmissionError } from '../../../services/video/VideoRequestEvidence';
 import { VideoGenerationTimeoutError } from '../../../services/video/VideoGenerationTypes';
 import type { VideoEditInputs } from '../../../services/video/VideoGenerationTypes';
@@ -110,6 +111,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       if (acceptedId) await this.jobStore.update(acceptedId, { status: 'completed', result: { ...result } });
       return this.prepareResult(true, { ...result, ...(acceptedId ? { jobId: acceptedId } : {}) });
     } catch (error) {
+      if (error instanceof Error) error.message = redactVideoUrlError(error.message, params.sourceVideoUrl);
       if (error instanceof VideoSubmissionError) {
         const refused = error.details.httpStatus >= 400 && error.details.httpStatus < 500;
         try {
@@ -137,7 +139,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
             pollingUrl: error.details.pollingUrl,
             outputPath,
             overwrite: params.overwrite === true,
-            promptPreview: params.prompt.slice(0, 240),
+            promptPreview: redactVideoUrlError(params.prompt.slice(0, 240), params.sourceVideoUrl),
             request: error.details.request ? { ...error.details.request } : undefined,
           })
           : null;
@@ -241,7 +243,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
     if (editing.length) {
       const vaultModels = editing.filter(model => model.sourceVideo?.transports.includes('data-url'));
       if (vaultModels.length) properties.sourceVideoPath = { type: 'string', description: 'Vault-relative non-fragmented MP4. Sends bytes externally. Only ' + describeModelsByProvider(vaultModels) + '. Exclusive with sourceVideoUrl. Nexus limit (the provider publishes none): 12 MiB source, 20 MiB JSON body.' };
-      properties.sourceVideoUrl = { type: 'string', description: 'Caller-supplied public HTTPS direct MP4 URL. Desktop only: bounded download to measure samples, then passed to OpenRouter. Nexus never publishes files or creates links. Exclusive with sourceVideoPath.' };
+      properties.sourceVideoUrl = { type: 'string', description: 'Caller-supplied public HTTPS direct MP4 URL. Public DNS via Cloudflare receives hostname only. URL-only dry runs do DNS checks without fetching the path; source measurement NOT RUN. Paid preflight uses a pinned public IPv4 bounded download (desktop only). Host/port shown; path/query redacted. Nexus never publishes files or creates links. Exclusive with sourceVideoPath.' };
       properties.task = { type: 'string', enum: ['generate', 'edit', 'extend'].filter(task => editing.some(m => m.sourceVideo?.tasks.includes(task as 'generate' | 'edit' | 'extend'))), description: 'Default edit with a source; generate otherwise. Capabilities: ' + groupModels(editing, m => m.sourceVideo!.tasks.join(', ')) + '. Frame preservation is not guaranteed. Duration rules: ' + groupModels(editing, m => m.sourceVideo!.editDuration === 'omit' ? 'omit seconds for edit' : m.sourceVideo!.editDuration === 'required' ? 'source edit/extend requires seconds' : 'seconds optional') };
       if (editing.some(m => m.sourceVideo!.maxReferenceImages > 0)) properties.referenceImages = { type: 'array', items: { type: 'string' }, description: 'Vault-relative style images; exclusive with referenceImage. Limits: ' + groupModels(editing, m => String(m.sourceVideo!.maxReferenceImages)) + '. Cannot combine with frame anchors. Source+images rejected on ' + describeModelsByProvider(editing.filter(m => m.sourceVideo!.followsSource)) };
       for (const [key, role] of [['firstFrameImage', 'first_frame'], ['lastFrameImage', 'last_frame']] as const) {
@@ -252,7 +254,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       if (seeded.length) properties.seed = { type: 'integer', description: 'Optional seed (determinism not guaranteed). Only ' + describeModelsByProvider(seeded) };
     }
     if (models.some(model => model.provider === 'openrouter')) {
-      properties.dryRun = { type: 'boolean', description: 'OpenRouter only. Validate and preview request with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; source URLs are read for measurements.' };
+      properties.dryRun = { type: 'boolean', description: 'OpenRouter only. Validate and preview request with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; URL-only dry runs check public DNS, not source content; source measurement NOT RUN.' };
       properties.allowTraining = { type: 'boolean', description: 'OpenRouter only. Default false sends provider.data_collection=deny, excluding providers that train. Does not prevent retention; video has no ZDR route. True explicitly allows training-capable providers subject to account policy.' };
     }
     return properties;

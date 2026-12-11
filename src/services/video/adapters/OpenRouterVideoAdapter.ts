@@ -25,6 +25,7 @@ import {
 } from './videoAdapterUtils';
 import { ProviderHttpClient, ProviderHttpError } from '../../llm/adapters/shared/ProviderHttpClient';
 import { prepareOpenRouterVideo, serializeVideoRequest, type PreparedVideoRequest } from '../OpenRouterVideoRequest';
+import { redactVideoUrlError } from '../PublicVideoUrl';
 import { resolveVideoBilling, type VideoBilling } from '../VideoBilling';
 import { VIDEO_MODELS_URL, VideoSubmissionError, videoRequestShape } from '../VideoRequestEvidence';
 
@@ -262,8 +263,8 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
     } catch (error) {
       if (!(error instanceof ProviderHttpError)) throw error;
       const status = error.response.status;
-      let message = error.technicalMessage;
-      const providerMessage = isRecord(error.response.json) && isRecord(error.response.json.error) ? getString(error.response.json.error.message) ?? message : message;
+      let message = redactVideoUrlError(error.technicalMessage, request.sourceVideoUrl);
+      const providerMessage = isRecord(error.response.json) && isRecord(error.response.json.error) ? redactVideoUrlError(getString(error.response.json.error.message) ?? message, request.sourceVideoUrl) : message;
       const offendingFields = ['aspect_ratio', 'resolution', 'size', 'duration', 'generate_audio', 'fps', 'seed', 'input_references', 'frame_images'].filter(field => providerMessage.includes(field));
       if (offendingFields.length) message = 'Provider refused field(s) ' + offendingFields.join(', ') + ' for ' + request.model + ' task ' + (request.task ?? 'generate') + ': ' + providerMessage;
       if (status === 404 && request.allowTraining !== true) message += '. No eligible video endpoint satisfied routing (including provider.data_collection=deny). No training-capable fallback was attempted.';
@@ -437,10 +438,10 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
       return 'Unknown error';
     }
     if (typeof error === 'string') {
-      return error;
+      return redactVideoUrlError(error);
     }
     if (isRecord(error)) {
-      return getString(error.message) || JSON.stringify(error);
+      return redactVideoUrlError(getString(error.message) || JSON.stringify(error));
     }
     return 'Unknown error';
   }

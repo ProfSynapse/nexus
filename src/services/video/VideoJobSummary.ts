@@ -20,6 +20,7 @@ export function correctVideoJobSummary(request: VideoJobRequestSummary): VideoJo
 export function summarizeVideoRequest(request: ResolvedVideoGenerationRequest): VideoJobRequestSummary {
   return correctVideoJobSummary({
     seconds: request.seconds, aspectRatio: request.aspectRatio, resolution: request.resolution,
+    sourceUrlCheck: request.prepared?.sourceUrlCheck ? { ...request.prepared.sourceUrlCheck, path: '[redacted]', query: '[redacted]' } : undefined,
     task: request.task, sourceMetadata: request.prepared?.sourceMetadata, warnings: request.prepared?.warnings,
     ...(request.prepared ? { requestKeys: Object.keys(request.prepared.body).sort() } : {}),
   });

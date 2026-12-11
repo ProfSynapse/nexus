@@ -2,11 +2,13 @@
 import { EventEmitter } from 'node:events';
 import { desktopRequire } from '../../src/utils/desktopRequire';
 import { isPublicVideoAddress, readVideoUrl } from '../../src/services/video/ReadVideoUrl';
+import { __setRequestUrlMock } from '../mocks/obsidian';
 import { Platform } from '../mocks/obsidian';
 jest.mock('../../src/utils/desktopRequire', () => ({ desktopRequire: jest.fn() }));
 
 function wire(address = '8.8.8.8', status = 200, chunks = [new Uint8Array([1, 2, 3])]) {
-  const lookup = jest.fn().mockResolvedValue([{ address }]);
+  const lookup = jest.fn();
+  __setRequestUrlMock(async () => ({ status: 200, json: { Status: 0, Answer: [{ type: 1, data: address }] } }));
   const response = Object.assign(new EventEmitter(), { statusCode: status, headers: {}, destroy: jest.fn((error?: Error) => { if (error) response.emit('error', error); }) });
   const request = Object.assign(new EventEmitter(), { destroy: jest.fn((error?: Error) => { if (error) request.emit('error', error); request.emit('close'); }) });
   const get = jest.fn((_url, options, callback) => {
@@ -19,7 +21,7 @@ function wire(address = '8.8.8.8', status = 200, chunks = [new Uint8Array([1, 2,
     });
     return request;
   });
-  jest.mocked(desktopRequire).mockImplementation(name => name === 'node:dns' ? { promises: { lookup } } : { get });
+  jest.mocked(desktopRequire).mockImplementation(() => ({ get }));
   return { lookup, get, response, request };
 }
 
@@ -40,4 +42,10 @@ it('aborts when streamed bytes exceed the cap even without Content-Length', asyn
 });
 it('refuses mobile URL measurement without evaluating Node imports', async () => {
   Platform.isMobile = true; await expect(readVideoUrl('https://example.com/a', 2)).rejects.toThrow('desktop'); expect(desktopRequire).not.toHaveBeenCalled();
+});
+
+it('pins public DNS for a Funnel hostname despite local split DNS and preserves port10000', async () => {
+  const w = wire('8.8.8.8');
+  await readVideoUrl('https://sample.tailnet.ts.net:10000/private-path/clip.mp4', 3);
+  expect(w.lookup).not.toHaveBeenCalled(); expect(w.get.mock.calls[0][0]).toContain(':10000/');
 });
