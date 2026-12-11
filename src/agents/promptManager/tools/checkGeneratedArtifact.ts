@@ -9,6 +9,7 @@ import { ArtifactJobStore } from '../../../services/artifacts/ArtifactJobStore';
 import { VideoGenerationService } from '../../../services/video/VideoGenerationService';
 import type { PendingVideoGenerationJob } from '../../../services/video/VideoGenerationTypes';
 import type { VideoAspectRatio, VideoProvider, VideoResolution } from '../../../services/llm/types/VideoTypes';
+import { isVideoMetadata } from '../../../services/video/Mp4Metadata';
 
 export interface CheckGeneratedArtifactParams extends CommonParameters {
   jobId: string;
@@ -49,6 +50,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
       if (job.kind !== 'video') {
         return this.prepareResult(false, undefined, `Generated artifact kind "${job.kind}" is not supported yet.`);
       }
+      if (job.status === 'completed' && job.result) return this.prepareResult(true, { ...job.result, jobId: job.id });
 
       const provider = parseVideoProvider(job.provider);
       if (!provider) {
@@ -131,6 +133,9 @@ function parseVideoRequest(request: Record<string, unknown> | undefined): Pendin
     seconds: typeof request.seconds === 'number' ? request.seconds : undefined,
     aspectRatio: parseAspectRatio(request.aspectRatio),
     resolution: parseResolution(request.resolution),
+    task: request.task === 'generate' || request.task === 'edit' || request.task === 'extend' ? request.task : undefined,
+    sourceMetadata: isVideoMetadata(request.sourceMetadata) ? request.sourceMetadata : undefined,
+    warnings: Array.isArray(request.warnings) ? request.warnings.filter((v): v is string => typeof v === 'string') : undefined,
   };
 }
 
@@ -139,5 +144,5 @@ function parseAspectRatio(value: unknown): VideoAspectRatio | undefined {
 }
 
 function parseResolution(value: unknown): VideoResolution | undefined {
-  return value === '360p' || value === '720p' || value === '1080p' || value === '4k' ? value : undefined;
+  return value === '360p' || value === '480p' || value === '720p' || value === '1080p' || value === '2k' || value === '4k' ? value : undefined;
 }

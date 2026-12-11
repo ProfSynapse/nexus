@@ -1,7 +1,29 @@
-import type { VideoAspectRatio, VideoProvider, VideoResolution } from '../llm/types/VideoTypes';
+import type { VideoAspectRatio, VideoProvider, VideoResolution, VideoTask } from '../llm/types/VideoTypes';
 import type { RetiredModel } from '../llm/types/RetiredMediaModels';
+import type { VideoMetadata } from './Mp4Metadata';
+import type { PreparedVideoRequest } from './OpenRouterVideoRequest';
 
-export interface GenerateVideoRequest {
+export interface VideoEditInputs {
+  sourceVideoPath?: string;
+  sourceVideoUrl?: string;
+  task?: VideoTask;
+  referenceImages?: string[];
+  firstFrameImage?: string;
+  lastFrameImage?: string;
+  seed?: number;
+  allowTraining?: boolean;
+}
+
+export interface VideoJobRequestSummary {
+  seconds?: number;
+  aspectRatio?: VideoAspectRatio;
+  resolution?: VideoResolution;
+  task?: VideoTask;
+  sourceMetadata?: VideoMetadata;
+  warnings?: string[];
+}
+
+export interface GenerateVideoRequest extends VideoEditInputs {
   prompt: string;
   provider?: string;
   model?: string;
@@ -17,9 +39,11 @@ export interface GenerateVideoRequest {
   timeoutMs?: number;
   /** Aborts polling; the adapter asks the provider to cancel the job where it can. */
   signal?: AbortSignal;
+  dryRun?: boolean;
+  onJobAccepted?: (job: PendingVideoGenerationJob) => Promise<void>;
 }
 
-export interface ResolvedVideoGenerationRequest {
+export interface ResolvedVideoGenerationRequest extends VideoEditInputs {
   prompt: string;
   provider: VideoProvider;
   model: string;
@@ -34,6 +58,9 @@ export interface ResolvedVideoGenerationRequest {
   signal?: AbortSignal;
   /** Set when the caller named a retired model and it was swapped for its successor. */
   retiredModel?: RetiredModel;
+  explicitOutputControls?: boolean;
+  prepared?: PreparedVideoRequest;
+  onJobAccepted?: (job: PendingVideoGenerationJob) => Promise<void>;
 }
 
 export interface VideoGenerationAdapterResult {
@@ -42,6 +69,7 @@ export interface VideoGenerationAdapterResult {
   providerJobId?: string;
   pollingUrl?: string;
   durationSeconds?: number;
+  costUSD?: number;
 }
 
 export interface GenerateVideoResult {
@@ -52,6 +80,7 @@ export interface GenerateVideoResult {
   mimeType: 'video/mp4';
   promptLength: number;
   videoSize: number;
+  costUSD?: number;
   durationSeconds?: number;
   aspectRatio: VideoAspectRatio;
   resolution: VideoResolution;
@@ -60,6 +89,9 @@ export interface GenerateVideoResult {
   /** The retired model id the caller asked for, when it was replaced. */
   requestedModel?: string;
   note: string;
+  sourceMetadata?: VideoMetadata;
+  outputMetadata?: VideoMetadata;
+  warnings?: string[];
 }
 
 export interface PendingVideoGenerationJob {
@@ -69,11 +101,7 @@ export interface PendingVideoGenerationJob {
   providerJobId: string;
   pollingUrl?: string;
   overwrite?: boolean;
-  request?: {
-    seconds?: number;
-    aspectRatio?: VideoAspectRatio;
-    resolution?: VideoResolution;
-  };
+  request?: VideoJobRequestSummary;
 }
 
 export interface VideoGenerationCheckOptions {
@@ -141,11 +169,7 @@ export class VideoGenerationTimeoutError extends Error {
       pollingUrl?: string;
       timeoutMs: number;
       outputPath?: string;
-      request?: {
-        seconds?: number;
-        aspectRatio?: VideoAspectRatio;
-        resolution?: VideoResolution;
-      };
+      request?: VideoJobRequestSummary;
     }
   ) {
     super(message);

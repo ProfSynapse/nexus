@@ -1,9 +1,35 @@
+import { OPENROUTER_VIDEO_SOURCE_CAPABILITIES } from './VideoSourceCapabilities';
 import type { LLMProviderSettings } from '../../../types/llm/ProviderTypes';
 
 export type VideoProvider = 'google' | 'openrouter';
 export type VideoExecution = 'long-running-operation';
 export type VideoAspectRatio = '16:9' | '9:16' | '1:1';
 export type VideoResolution = '360p' | '480p' | '720p' | '1080p' | '2k' | '4k';
+export type VideoTask = 'generate' | 'edit' | 'extend';
+
+export interface VideoSourceCapabilities {
+  tasks: VideoTask[];
+  transports: ('https' | 'data-url')[];
+  maxBytes?: number;
+  maxSeconds?: number;
+  maxEditSeconds?: number;
+  maxGenerateSourceSeconds?: number;
+  warnEditAboveSeconds?: number;
+  maxExtendSeconds?: number;
+  maxExtendedTotalSeconds?: number;
+  sourceImageTasks?: VideoTask[];
+  lastFrameRequiresFirst?: boolean;
+  maxInterpolationSeconds?: number;
+  maxReferenceImages: number;
+  frameImages: ('first_frame' | 'last_frame')[];
+  advertisedFrameRate?: number;
+  seed: boolean;
+  /** xAI edit/extend follows source geometry and forbids output/audio controls. */
+  followsSource?: boolean;
+  editDuration: 'required' | 'omit' | 'optional';
+  limitSource: string;
+  pricing: Record<string, string>;
+}
 
 export interface VideoModelDeclaration {
   provider: VideoProvider;
@@ -25,6 +51,7 @@ export interface VideoModelDeclaration {
   durations?: number[];
   defaultAspectRatio: VideoAspectRatio;
   defaultResolution: VideoResolution;
+  sourceVideo?: VideoSourceCapabilities;
 }
 
 export interface VideoProviderAvailability {
@@ -208,12 +235,13 @@ const VIDEO_MODELS: VideoModelDeclaration[] = [
   },
   {
     // Generation route verified from /api/v1/videos/models on 2026-12-08.
-    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    // Request capabilities below are documented separately from generation.
     provider: 'openrouter',
     id: 'google/gemini-omni-1.2-flash',
     name: 'Google: Gemini Omni 1.2 Flash via OpenRouter',
+    sourceVideo: OPENROUTER_VIDEO_SOURCE_CAPABILITIES["google/gemini-omni-1.2-flash"],
     execution: 'long-running-operation',
-    supportsReferenceImage: false,
+    supportsReferenceImage: true,
     supportsAudioPrompting: true,
     audioAlwaysOn: true,
     aspectRatios: ['16:9', '9:16'],
@@ -224,7 +252,7 @@ const VIDEO_MODELS: VideoModelDeclaration[] = [
   },
   {
     // Generation route verified from /api/v1/videos/models on 2026-12-08.
-    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    // Request capabilities below are documented separately from generation.
     provider: 'openrouter',
     id: 'bytedance/seedance-2.5-flash',
     name: 'ByteDance: Seedance 2.5 Flash via OpenRouter',
@@ -239,10 +267,11 @@ const VIDEO_MODELS: VideoModelDeclaration[] = [
   },
   {
     // Generation route verified from /api/v1/videos/models on 2026-12-08.
-    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    // Request capabilities below are documented separately from generation.
     provider: 'openrouter',
     id: 'alibaba/happywan',
     name: 'Alibaba: HappyWan via OpenRouter',
+    sourceVideo: OPENROUTER_VIDEO_SOURCE_CAPABILITIES["alibaba/happywan"],
     execution: 'long-running-operation',
     supportsReferenceImage: true,
     supportsAudioPrompting: true,
@@ -254,10 +283,11 @@ const VIDEO_MODELS: VideoModelDeclaration[] = [
   },
   {
     // Generation route verified from /api/v1/videos/models on 2026-12-08.
-    // Advanced frame, video/audio reference and edit/extend controls are not exposed.
+    // Request capabilities below are documented separately from generation.
     provider: 'openrouter',
     id: 'alibaba/happywan-prime',
     name: 'Alibaba: HappyWan Prime via OpenRouter',
+    sourceVideo: OPENROUTER_VIDEO_SOURCE_CAPABILITIES["alibaba/happywan-prime"],
     execution: 'long-running-operation',
     supportsReferenceImage: true,
     supportsAudioPrompting: true,
@@ -266,6 +296,94 @@ const VIDEO_MODELS: VideoModelDeclaration[] = [
     durations: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
     defaultAspectRatio: '16:9',
     defaultResolution: '720p',
+  },
+  {
+    "provider": "openrouter",
+    "id": "google/gemini-omni-1.1-flash",
+    "name": "Google: Gemini Omni 1.1 Flash via OpenRouter",
+    "execution": "long-running-operation",
+    "supportsReferenceImage": true,
+    "supportsAudioPrompting": true,
+    "aspectRatios": [
+      "16:9",
+      "9:16"
+
+    ],
+    "resolutions": [
+      "360p",
+      "720p",
+      "1080p",
+      "4k"
+    ],
+    "durations": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "defaultAspectRatio": "16:9",
+    "defaultResolution": "720p",
+    "sourceVideo": OPENROUTER_VIDEO_SOURCE_CAPABILITIES["google/gemini-omni-1.1-flash"]
+  },
+  {
+    "provider": "openrouter",
+    "id": "x-ai/grok-imagine-video",
+    "name": "xAI: Grok Imagine Video via OpenRouter",
+    "execution": "long-running-operation",
+    "supportsReferenceImage": false,
+    "supportsAudioPrompting": true,
+    "aspectRatios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "resolutions": [
+      "480p",
+      "720p"
+    ],
+    "durations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "defaultAspectRatio": "16:9",
+    "defaultResolution": "720p",
+    "sourceVideo": OPENROUTER_VIDEO_SOURCE_CAPABILITIES["x-ai/grok-imagine-video"]
+  },
+  {
+    "provider": "openrouter",
+    "id": "black-forest-labs/flux-video-edit",
+    "name": "Black Forest Labs: FLUX Video Edit via OpenRouter",
+    "execution": "long-running-operation",
+    "supportsReferenceImage": false,
+    "supportsAudioPrompting": false,
+    "aspectRatios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "resolutions": [
+      "720p"
+    ],
+    "defaultAspectRatio": "16:9",
+    "defaultResolution": "720p",
+    "sourceVideo": OPENROUTER_VIDEO_SOURCE_CAPABILITIES["black-forest-labs/flux-video-edit"]
   },
 ];
 

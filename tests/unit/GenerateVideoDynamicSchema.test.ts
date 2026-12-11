@@ -74,7 +74,7 @@ describe('generateVideo schema follows the configured providers', () => {
   });
 
   it('writes the description from what is configured', () => {
-    expect(buildGenerateVideoDescription(settingsWith(['google', 'openrouter']))).toBe(
+    expect(buildGenerateVideoDescription(settingsWith(['google', 'openrouter']))).toContain(
       'Generate MP4 video files in the vault from a text prompt, optionally guided by a reference image, using Google Gemini Omni Flash or OpenRouter video models.'
     );
     expect(buildGenerateVideoDescription(settingsWith([]))).toBe('Generate MP4 video files in the vault from a text prompt.');

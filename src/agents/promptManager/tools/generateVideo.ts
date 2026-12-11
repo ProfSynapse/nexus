@@ -10,9 +10,11 @@ import { listConfiguredVideoModels } from '../../../services/llm/types/VideoType
 import { describeModelsByProvider, groupModels } from '../../../services/llm/mediaModelText';
 import { VideoGenerationService } from '../../../services/video/VideoGenerationService';
 import { VideoGenerationTimeoutError } from '../../../services/video/VideoGenerationTypes';
-import { ArtifactJobStore } from '../../../services/artifacts/ArtifactJobStore';
+import type { VideoEditInputs } from '../../../services/video/VideoGenerationTypes';
+import { ArtifactJobStore, type ArtifactJobRecord } from '../../../services/artifacts/ArtifactJobStore';
 
-export interface GenerateVideoParams extends CommonParameters {
+export interface GenerateVideoParams extends CommonParameters, VideoEditInputs {
+  dryRun?: boolean;
   prompt: string;
   provider?: VideoProvider;
   model?: string;
@@ -49,7 +51,8 @@ export function buildGenerateVideoDescription(settings: LLMProviderSettings | nu
   const sources = [...direct, ...(models.some(model => model.provider === 'openrouter') ? ['OpenRouter video models'] : [])];
   const reference = models.some(model => model.supportsReferenceImage) ? ', optionally guided by a reference image,' : '';
   const using = sources.length > 0 ? ` using ${sources.join(' or ')}` : '';
-  return `Generate MP4 video files in the vault from a text prompt${reference}${using}.`;
+  const editing = models.some(model => model.sourceVideo) ? ' Edit or extend a source video; dryRun previews sizes, hashes, timing warnings and estimated cost without a paid submission. Vault sources require data-URL support; caller HTTPS sources are never hosted by Nexus.' : '';
+  return `Generate MP4 video files in the vault from a text prompt${reference}${using}.${editing}`;
 }
 
 export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResult> {
@@ -78,8 +81,15 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
   }
 
   async execute(params: GenerateVideoParams): Promise<CommonResult> {
+    let acceptedId: string | undefined;
     try {
+      if (params.dryRun) return this.prepareResult(true, await this.videoService.dryRun(params));
       const result = await this.videoService.generate({
+        ...params,
+        onJobAccepted: async accepted => {
+          const job = await this.jobStore.create({ ...accepted, kind: 'video', request: accepted.request ? { ...accepted.request } : undefined });
+          acceptedId = job.id;
+        },
         prompt: params.prompt,
         provider: params.provider,
         model: params.model,
@@ -95,11 +105,15 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
         timeoutMs: params.timeoutMs,
       });
 
-      return this.prepareResult(true, result);
+      if (acceptedId) await this.jobStore.update(acceptedId, { status: 'completed', result: { ...result } });
+      return this.prepareResult(true, { ...result, ...(acceptedId ? { jobId: acceptedId } : {}) });
     } catch (error) {
       if (error instanceof VideoGenerationTimeoutError) {
         const outputPath = error.details.outputPath || params.outputPath;
-        const job = error.details.providerJobId
+        let job: ArtifactJobRecord | null = null;
+        let persistenceWarning = '';
+        try {
+          job = acceptedId ? await this.jobStore.get(acceptedId) : error.details.providerJobId
           ? await this.jobStore.create({
             kind: 'video',
             provider: error.details.provider,
@@ -109,9 +123,12 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
             outputPath,
             overwrite: params.overwrite === true,
             promptPreview: params.prompt.slice(0, 240),
-            request: error.details.request,
+            request: error.details.request ? { ...error.details.request } : undefined,
           })
           : null;
+        } catch (storeError) {
+          persistenceWarning = ' Local job storage failed: ' + (storeError instanceof Error ? storeError.message : String(storeError)) + '. Keep the providerJobId and pollingUrl; do not submit again.';
+        }
 
         return this.prepareResult(
           false,
@@ -124,17 +141,22 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
             providerJobId: error.details.providerJobId,
             pollingUrl: error.details.pollingUrl,
             timeoutMs: error.details.timeoutMs,
+            sourceMetadata: error.details.request?.sourceMetadata,
+            warnings: error.details.request?.warnings,
             note: job
               ? `Video generation is still running. The requested output path is ${outputPath}; call checkGeneratedArtifact with jobId ${job.id} to save the completed media there.`
               : `Video generation is still running. The requested output path is ${outputPath}; keep the provider job details so a follow-up status check can save the completed media there.`,
           },
-          `Video generation is still running: ${error.message}`
+          `Video generation is still running: ${error.message}${persistenceWarning}`
         );
       }
 
+      if (acceptedId) {
+        try { await this.jobStore.update(acceptedId, { error: error instanceof Error ? error.message : String(error) }); } catch { /* The accepted id remains usable; report it below. */ }
+      }
       return this.prepareResult(
         false,
-        undefined,
+        acceptedId ? { jobId: acceptedId, status: 'in_progress', note: 'Accepted job recorded; use check-generated-artifact. Do not submit again.' } : undefined,
         `Video generation failed: ${error instanceof Error ? error.message : String(error)}`
       );
     }
@@ -200,6 +222,24 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       };
     }
 
+    const editing = models.filter(model => model.sourceVideo);
+    if (editing.length) {
+      const vaultModels = editing.filter(model => model.sourceVideo?.transports.includes('data-url'));
+      if (vaultModels.length) properties.sourceVideoPath = { type: 'string', description: 'Vault-relative non-fragmented MP4. Sends bytes externally. Only ' + describeModelsByProvider(vaultModels) + '. Exclusive with sourceVideoUrl. Nexus limit (the provider publishes none): 12 MiB source, 20 MiB JSON body.' };
+      properties.sourceVideoUrl = { type: 'string', description: 'Caller-supplied public HTTPS direct MP4 URL. Desktop only: bounded download to measure samples, then passed to OpenRouter. Nexus never publishes files or creates links. Exclusive with sourceVideoPath.' };
+      properties.task = { type: 'string', enum: ['generate', 'edit', 'extend'].filter(task => editing.some(m => m.sourceVideo?.tasks.includes(task as 'generate' | 'edit' | 'extend'))), description: 'Default edit with a source; generate otherwise. Capabilities: ' + groupModels(editing, m => m.sourceVideo!.tasks.join(', ')) + '. Frame preservation is not guaranteed. Duration rules: ' + groupModels(editing, m => m.sourceVideo!.editDuration === 'omit' ? 'omit seconds for edit' : m.sourceVideo!.editDuration === 'required' ? 'source edit/extend requires seconds' : 'seconds optional') };
+      if (editing.some(m => m.sourceVideo!.maxReferenceImages > 0)) properties.referenceImages = { type: 'array', items: { type: 'string' }, description: 'Vault-relative style images; exclusive with referenceImage. Limits: ' + groupModels(editing, m => String(m.sourceVideo!.maxReferenceImages)) + '. Cannot combine with frame anchors. Source+images rejected on ' + describeModelsByProvider(editing.filter(m => m.sourceVideo!.followsSource)) };
+      for (const [key, role] of [['firstFrameImage', 'first_frame'], ['lastFrameImage', 'last_frame']] as const) {
+        const supported = editing.filter(m => m.sourceVideo?.frameImages.includes(role));
+        if (supported.length) properties[key] = { type: 'string', description: 'Vault-relative frame image. Use without source video or style references. Only ' + describeModelsByProvider(supported) };
+      }
+      const seeded = editing.filter(m => m.sourceVideo?.seed);
+      if (seeded.length) properties.seed = { type: 'integer', description: 'Optional seed (determinism not guaranteed). Only ' + describeModelsByProvider(seeded) };
+    }
+    if (models.some(model => model.provider === 'openrouter')) {
+      properties.dryRun = { type: 'boolean', description: 'OpenRouter only. Validate and preview request (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; source URLs are read for measurements.' };
+      properties.allowTraining = { type: 'boolean', description: 'OpenRouter only. Default false sends provider.data_collection=deny, excluding providers that train. Does not prevent retention; video has no ZDR route. True explicitly allows training-capable providers subject to account policy.' };
+    }
     return properties;
   }
 

@@ -414,7 +414,7 @@ describe('OpenRouter video negative prompts', () => {
     const body = await bodyFor('google/veo-3.1-lite');
     expect(body).not.toHaveProperty('negative_prompt');
     expect(body.prompt).toBe('a beach');
-    expect(body.provider).toEqual({ options: { 'google-vertex': { parameters: { negativePrompt: 'people' } } } });
+    expect(body.provider).toEqual({ data_collection: 'deny', options: { 'google-vertex': { parameters: { negativePrompt: 'people' } } } });
   });
 
   it('leaves unavailable Kling out of the catalog', () => {
