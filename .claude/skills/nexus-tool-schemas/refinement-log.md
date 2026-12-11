@@ -64,4 +64,4 @@ Exported the search memory subset through the live normalizer and validated the 
 
 - 2026-12-10: `npm run schemas:tools` regenerated the current release bundle and aliases for external subagent flags and status/cancel tools. Schema, CLI drift, and shipped-guidance checks passed. No procedure change.
 
-- 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid/live-plugin checks were explicitly excluded by the task; mocked checks do not establish provider or in-app behavior.
+- 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid calls remain excluded. The owner later authorized one-vault synthetic in-app verification; mocked checks alone do not establish provider or in-app behavior.

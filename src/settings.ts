@@ -63,9 +63,14 @@ export class Settings {
                 : false;
             const loaded = this.buildLoadedSettings(plaintext);
             this.hydrate(loaded);
-            reconcileSettingsInPlace(this.settings, loaded);
             this.baseline = cloneSettings(loaded);
             this.loaded = true;
+            // Restored views can construct provider-dependent agents before
+            // this async disk/secret load completes. Publish the hydrated
+            // settings through the same path as later settings changes, so
+            // early subscribers rebuild their tool lists; later subscribers
+            // simply read the already-hydrated settings in their constructor.
+            this.adoptSettings(loaded);
             if (migrated) await this.saveSettings();
         } catch {
             // Continue with defaults - plugin should still function

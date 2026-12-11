@@ -311,4 +311,6 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 
 - 2026-12-10: Rounded chat header controls were checked by before/after screenshots and computed styles in the running app; the mobile CSS probe used computed dimensions because adding the mobile body class can hide the desktop layout. Provider-configuration acceptance was checked separately from microphone/audio behavior. No procedure change.
 
-- 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid/live-plugin checks were explicitly excluded by the task; mocked checks do not establish provider or in-app behavior.
+- 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid calls remain excluded. The owner later authorized one-vault synthetic in-app verification; mocked checks alone do not establish provider or in-app behavior.
+
+- 2026-12-11 follow-up: In-app discovery exposed configured providers with missing media tools. A real Settings + PromptManager test reproduced main's missed initial hydration notification only when the agent was constructed first. Publishing through the existing settings-adoption event fixes both orders without timers; the original path fails the new test.

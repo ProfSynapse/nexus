@@ -193,3 +193,25 @@ artifact ID; never re-submit. No owner footage is needed for this first probe.
 Production build passed (schema drift, full ESLint, mobile imports, CLI and connector type checks, TypeScript, bundle and size budget). Full Jest run: 7,535 passed, 137 gated tests skipped, 597 suites passed. Final focused recovery/source tests also passed after the final storage-failure guard; source snapshots and networking are mocked. A deliberate sample-count-minus-one mutation failed four MP4 assertions, then was restored. Capability comparison script test passed. Registry validation exited zero with six pre-existing model-variant warnings; catalog and lane gates, streaming wiring and all five touched skill-package structures passed. No paid smoke call was performed.
 
 The owner subsequently authorized installing the committed draft-PR development build into one specified vault, conditional on community-plugin Sync being disabled. This local installation and its evidence are tracked separately from this source review; no broad Obsidian restart, settings edit or release is authorized.
+
+## Separate startup fix discovered during in-app validation
+
+The first live discovery showed configured, enabled providers but no registered
+media tools. `Settings.loadSettings()` on existing main hydrates credentials and
+reconciles settings without notifying existing subscribers. Restored views can
+initialize agents before background settings load; an early PromptManager sees
+defaults and never learns that credentials became ready. This is an existing
+startup ordering race (also reproduced against main's original settings-load
+path), observed live on plugin reload; a whole-app cold start was not performed.
+The relevant settings/lifecycle code predates the cache-persistence commits and
+this video branch, although timing changes can expose it.
+
+Its own commit publishes hydrated settings through the existing `adoptSettings`
+notification path. Early agents update on that event; later agents read the
+hydrated settings when constructed. No timer, retry loop, credential/settings
+write, or discovery-time workaround. A real Settings + PromptManager test gates
+disk load behind a promise and hydrates a synthetic credential; both startup
+orders expose image/audio/video tools and the source-video schema without an
+HTTP call. The early-agent case fails with main's previous load path.
+
+After the separate startup fix, the full mocked suite passed again: 7,539 tests passed, 137 gated tests skipped, 598 suites passed. The original main hydration path failed the early-agent regression case and passed the settings-first case.
