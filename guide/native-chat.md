@@ -26,9 +26,23 @@ Type special characters to trigger context-aware suggestions:
 | `/` | Tool hints — browse and insert available tools |
 | `@` | Custom prompts — invoke saved prompts |
 | `[[` | Note links — reference vault notes inline |
+| `![[` | Attach a vault recording for GPT-6.3 Astra |
 | `#` | Workspace data — pull in workspace context |
 
 ---
+
+## Ask about audio or video
+
+Choose **GPT-6.3 Astra**, type `![[`, select a recording from your vault, and ask a question. For example, try `![[Recordings/demo.mp4]] When does the warning first appear, and what does the presenter say then?`
+
+- **Audio** works through OpenAI, ChatGPT (Codex), and OpenRouter. You can ask about speech, music, or background sounds in MP3, WAV, M4A, OGG, or audio WebM. Keep each clip under 20 minutes. Nexus limits inline audio to 50 MiB after base64 encoding. The provider may reject a smaller file if decoded audio exceeds 64 MiB.
+- **MP4 video** requires the direct OpenAI API. Nexus uploads the recording to OpenAI so Astra can inspect selected frames and listen to the soundtrack. Nexus requests deletion when the turn ends and sets a one-hour expiry in case cleanup fails. Nexus limits total media to 100 MiB per turn.
+
+Sending a media embed shares the recording with the selected provider. Use an ordinary link like `[[Recordings/demo.mp4]]` to mention a file without attaching it. Nexus keeps the path in chat history. Attach the file again to have Astra inspect it on a later turn. Retrying the same message sends its attachments again.
+
+For a one-shot `prompt execute` text request, put full vault paths in `contextFiles` alongside any notes. Use `gpt-6.3-astra` with `openai` or `openai-codex`, or `openai/gpt-6.3-astra` with `openrouter`.
+
+See OpenAI's [audio guide](https://developers.openai.com/api/docs/guides/audio-understanding) and [video guide](https://developers.openai.com/api/docs/guides/tools-video-understanding).
 
 ## Tool Calls
 

@@ -22,6 +22,7 @@ import {
   SearchResult,
   ToolCall
 } from './types';
+import type { MediaInput } from '../core/MediaInput';
 import { BRAND_NAME } from '../../../constants/branding';
 import { BaseCache, CacheManager } from '../utils/CacheManager';
 import { LLMCostCalculator } from '../utils/LLMCostCalculator';
@@ -120,6 +121,8 @@ export abstract class BaseAdapter {
   abstract readonly name: string;
   abstract readonly baseUrl: string;
   
+  uploadVideo?(bytes: ArrayBuffer, signal?: AbortSignal): Promise<Extract<MediaInput, { kind: 'video' }>>;
+
   protected apiKey: string;
   protected currentModel: string;
   protected config: ProviderConfig;
@@ -572,7 +575,7 @@ export abstract class BaseAdapter {
   async generate(prompt: string, options?: GenerateOptions): Promise<LLMResponse> {
     // Search requests need fresh provider results; a cached ordinary answer can
     // neither perform the requested search nor report its current citations.
-    if (options?.disableCache || options?.webSearch) {
+    if (options?.disableCache || options?.webSearch || options?.media?.length) {
       return this.generateUncached(prompt, options);
     }
 

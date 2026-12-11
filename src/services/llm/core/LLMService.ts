@@ -10,6 +10,7 @@ import { LLMProviderSettings, LLMProviderConfig } from '../../../types';
 import { IToolExecutor } from '../adapters/shared/ToolExecutionUtils';
 import { AdapterRegistry } from './AdapterRegistry';
 import { ModelDiscoveryService } from './ModelDiscoveryService';
+import { disposeMedia, isMediaPath, prepareMedia } from './MediaInput';
 import { FileContentService } from './FileContentService';
 import { StreamingOrchestrator, StreamingOptions, StreamYield, ConversationMessage } from './StreamingOrchestrator';
 import { VaultOperations } from '../../../core/VaultOperations';
@@ -196,12 +197,14 @@ export class LLMService {
       
       // Add file content if filepaths provided
       let filesIncluded: string[] = [];
-      if (options.filepaths && options.filepaths.length > 0) {
+      const mediaPaths = options.filepaths?.filter(isMediaPath) ?? [];
+      const textPaths = options.filepaths?.filter(path => !isMediaPath(path)) ?? [];
+      if (textPaths.length > 0) {
         if (this.fileContentService) {
-          const fileContent = await this.fileContentService.gatherFileContent(options.filepaths);
+          const fileContent = await this.fileContentService.gatherFileContent(textPaths);
           if (fileContent.length > 0) {
             fullPrompt = `Context from files:\n\n${fileContent}\n\n---\n\nUser request: ${options.userPrompt}`;
-            filesIncluded = options.filepaths;
+            filesIncluded = textPaths;
           }
         }
       }
@@ -223,7 +226,16 @@ export class LLMService {
         thinkingEffort: options.thinkingEffort
       };
 
-      const result: LLMResponse = await adapter.generate(fullPrompt, generateOptions);
+      if (mediaPaths.length) {
+        generateOptions.media = await prepareMedia(this.vault, adapter, provider, model, mediaPaths, options.abortSignal);
+        filesIncluded.push(...mediaPaths);
+      }
+      let result: LLMResponse;
+      try {
+        result = await adapter.generate(fullPrompt, generateOptions);
+      } finally {
+        await disposeMedia(generateOptions.media);
+      }
 
       return {
         success: true,
@@ -301,7 +313,20 @@ export class LLMService {
     // 5-field preservation (tool_call_id / tool_calls / reasoning_details /
     // thought_signature / name) is now guaranteed by type, not by an inline
     // mapper. See docs/plans/canonical-message-pipeline-plan.md (Phase 3).
-    yield* orchestrator.generateResponseStream(messages, options);
+    if (!options?.mediaPaths?.length) {
+      yield* orchestrator.generateResponseStream(messages, options);
+      return;
+    }
+    const provider = options.provider || this.settings.defaultModel.provider;
+    const model = options.model || this.settings.defaultModel.model;
+    const adapter = this.adapterRegistry.getAdapter(provider);
+    if (!adapter) throw new Error(`Provider not available: ${provider}`);
+    const media = await prepareMedia(this.vault, adapter, provider, model, options.mediaPaths, options.abortSignal);
+    try {
+      yield* orchestrator.generateResponseStream(messages, { ...options, media });
+    } finally {
+      await disposeMedia(media);
+    }
   }
 
   /** Get a specific adapter instance for direct access */

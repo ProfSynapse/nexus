@@ -164,3 +164,5 @@ Probed the official Linux CLI 1.5.15 in a disposable profile with a local Gemini
 - 2026-12-08: Image model update exercised the existing procedure. No procedure change; image-specific live findings recorded in nexus-model-updates.
 
 - 2026-12-08 follow-up: Verified image Interactions transport and every ordered image output through the real public image tool. Image-specific findings recorded in nexus-model-updates; no text-stream procedure change.
+
+- 2026-12-11 | A public audio sample with an audible interruption tested audio comprehension in both buffered and streaming calls. Verified hosted video with a public MP4 and checked the DELETE result. No procedure change.

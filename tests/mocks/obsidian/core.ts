@@ -186,6 +186,10 @@ export function requestUrl(request: RequestUrlRequest): Promise<RequestUrlRespon
   return requestUrlImpl(request);
 }
 
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  return Buffer.from(buffer).toString('base64');
+}
+
 export function normalizePath(path: string): string {
   return path.replace(/\\/g, '/').replace(/\/+/g, '/');
 }

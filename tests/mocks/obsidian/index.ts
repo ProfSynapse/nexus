@@ -21,6 +21,7 @@ export {
   MarkdownView,
   requestUrl,
   __setRequestUrlMock,
+  arrayBufferToBase64,
   normalizePath,
   htmlToMarkdown,
   prepareFuzzySearch,

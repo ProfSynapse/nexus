@@ -179,6 +179,8 @@ export class ModelRegistry {
       maxOutputTokens: modelSpec.maxTokens,
       supportsJSON: modelSpec.capabilities.supportsJSON,
       supportsImages: modelSpec.capabilities.supportsImages,
+      supportsAudioInput: modelSpec.capabilities.supportsAudioInput,
+      supportsVideoInput: modelSpec.capabilities.supportsVideoInput,
       supportsFunctions: modelSpec.capabilities.supportsFunctions,
       supportsStreaming: modelSpec.capabilities.supportsStreaming,
       supportsThinking: modelSpec.capabilities.supportsThinking,

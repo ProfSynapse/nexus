@@ -23,6 +23,7 @@
  * enabled with OAuth state), StreamingOrchestrator (for streaming inference).
  */
 
+import { withMedia } from '../shared/MediaMessages';
 import { BaseAdapter } from '../BaseAdapter';
 import { acceptsSamplingParams } from '../shared/SamplingParams';
 import {
@@ -336,7 +337,7 @@ export class OpenAICodexAdapter extends BaseAdapter {
 
       const requestBody: Record<string, unknown> = {
         model,
-        input,
+        input: withMedia(input, options?.media),
         stream: true,
         store: false
       };
@@ -401,6 +402,7 @@ export class OpenAICodexAdapter extends BaseAdapter {
         method: 'POST',
         headers: this.buildCodexHeaders(),
         body: JSON.stringify(requestBody),
+        signal: options?.abortSignal,
         timeoutMs: STREAMING_REQUEST_TIMEOUT_MS
       });
 

@@ -1,3 +1,4 @@
+import { mediaEmbeds } from '../llm/core/MediaInput';
 import { ChatTurnStore } from './ChatTurnStore';
 /**
  * StreamingResponseService - Manages streaming response generation
@@ -282,6 +283,8 @@ export class StreamingResponseService {
       const llmOptions: Record<string, unknown> = {
         provider: options?.provider || defaultModel.provider,
         model: options?.model || defaultModel.model,
+        mediaPaths: !options?.operationOrigin || options.operationOrigin === 'native-chat'
+          ? mediaEmbeds(userMessage) : undefined,
         // systemPrompt intentionally omitted - already in messages array
         tools: openAITools,
         toolChoice: openAITools.length > 0 ? 'auto' : undefined,

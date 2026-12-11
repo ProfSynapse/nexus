@@ -20,6 +20,34 @@ import { ModelSpec } from '../modelTypes';
 // Requesty provides access to models from other providers
 // Each model has its own specific API name in Requesty
 export const REQUESTY_MODELS: ModelSpec[] = [
+  // https://router.requesty.ai/v1/models (verified 2026-12-11).
+  {
+    provider: 'requesty',
+    name: 'GPT-6.3 Astra',
+    apiName: 'openai/gpt-6.3-astra',
+    releaseDate: '2026-12-11',
+    contextWindow: 1050000,
+    maxTokens: 128000,
+    inputCostPerMillion: 8,
+    outputCostPerMillion: 40,
+    cacheReadCostPerMillion: 0.4,
+    cacheWriteCostPerMillion: 10,
+    promptPricingTiers: [{
+      minPromptTokens: 272001,
+      inputCostPerMillion: 16,
+      outputCostPerMillion: 60,
+      cacheReadCostPerMillion: 0.8,
+      cacheWriteCostPerMillion: 20
+    }],
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   // https://router.requesty.ai/v1/models (verified 2026-11-19).
   {
     provider: 'requesty',

@@ -198,7 +198,7 @@ export class StreamingOrchestrator {
       if (
         error instanceof LLMProviderError &&
         error.code === 'RATE_LIMIT_ERROR' &&
-        error.provider === 'openai-codex'
+        error.provider === 'openai-codex' && !options?.media?.length
       ) {
         const fallbackAdapter = this.adapterRegistry.getAdapter('openai');
         if (fallbackAdapter) {

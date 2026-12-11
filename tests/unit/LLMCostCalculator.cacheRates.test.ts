@@ -111,7 +111,7 @@ describe('model specs carry cache rates', () => {
       if (spec.apiName === 'gpt-6.2-sol' || spec.apiName === 'gpt-6.1-sol') {
         expect(spec.cacheReadCostPerMillion).toBeCloseTo(0.10, 6);
         expect(spec.cacheWriteCostPerMillion).toBeCloseTo(2.50, 6);
-      } else if (spec.apiName === 'gpt-6.2-astra') {
+      } else if (spec.apiName === 'gpt-6.2-astra' || spec.apiName === 'gpt-6.3-astra') {
         expect(spec.cacheReadCostPerMillion).toBeCloseTo(0.40, 6);
         expect(spec.cacheWriteCostPerMillion).toBeCloseTo(10, 6);
       } else if (spec.apiName === 'gpt-6.1-terra') {

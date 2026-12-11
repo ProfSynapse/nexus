@@ -6,6 +6,8 @@
  * Uses OpenAI's REST API over requestUrl with buffered SSE replay.
  */
 
+import { uploadOpenAIVideo } from './OpenAIVideoInput';
+import { withMedia } from '../shared/MediaMessages';
 import { BaseAdapter } from '../BaseAdapter';
 import { acceptsSamplingParams } from '../shared/SamplingParams';
 import {
@@ -37,6 +39,7 @@ import { mapOpenAIThinkingEffort } from '../../utils/ThinkingEffortMapper';
 
 interface OpenAIResponsesTool {
   type: string;
+  execution?: 'server';
   name?: string;
   description?: string | null;
   parameters?: unknown;
@@ -162,6 +165,22 @@ export class OpenAIAdapter extends BaseAdapter {
     this.initializeCache();
   }
 
+  uploadVideo(bytes: ArrayBuffer, signal?: AbortSignal) {
+    return uploadOpenAIVideo(this.apiKey, bytes, signal);
+  }
+
+  private applyMedia(params: OpenAIResponsesRequest, options?: GenerateOptions): void {
+    if (!options?.media?.length) return;
+    // Stateful tool continuations already reference the original media.
+    if (!params.previous_response_id) {
+      const items = Array.isArray(params.input) ? params.input : [{ role: 'user', content: params.input }];
+      params.input = withMedia(items, options.media);
+    }
+    if (options.media.some(input => input.kind === 'video')) {
+      params.tools = [...(params.tools ?? []), { type: 'video_read', execution: 'server' }];
+    }
+  }
+
   /**
    * Generate response without caching
    */
@@ -275,6 +294,7 @@ export class OpenAIAdapter extends BaseAdapter {
           responseParams.include.push('reasoning.encrypted_content');
         }
 
+        this.applyMedia(responseParams, options);
         lastRequestSummary = this.buildStreamingRequestSummary(responseParams, options, prompt);
 
         const nodeStream = await this.requestStream({
@@ -283,7 +303,8 @@ export class OpenAIAdapter extends BaseAdapter {
           method: 'POST',
           headers: this.buildOpenAIHeaders(),
           body: JSON.stringify(responseParams),
-          timeoutMs: 120_000
+          signal: options?.abortSignal,
+          timeoutMs: options?.media?.length ? 300_000 : 120_000
         });
 
         return nodeStream;
@@ -644,13 +665,15 @@ export class OpenAIAdapter extends BaseAdapter {
       responseParams.include = ['reasoning.encrypted_content'];
     }
 
+    this.applyMedia(responseParams, options);
     const response = await this.request<OpenAIResponsesResponse>({
       url: `${this.baseUrl}/responses`,
       operation: 'generation',
       method: 'POST',
       headers: this.buildOpenAIHeaders(),
       body: JSON.stringify(responseParams),
-      timeoutMs: 60_000
+      signal: options?.abortSignal,
+      timeoutMs: options?.media?.length ? 300_000 : 60_000
     });
     this.assertOk(response, `OpenAI generation failed: HTTP ${response.status}`);
 

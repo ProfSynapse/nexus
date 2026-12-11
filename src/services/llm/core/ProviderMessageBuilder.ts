@@ -11,6 +11,7 @@
  * - Generic: Chat Completions API message arrays
  */
 
+import type { MediaInput } from './MediaInput';
 import { ConversationContextBuilder } from '../../chat/ConversationContextBuilder';
 import type { GoogleMessage as GoogleContextMessage } from '../../chat/builders/IContextBuilder';
 import { ToolResult } from '../adapters/shared/ToolExecutionUtils';
@@ -70,6 +71,7 @@ interface OpenAIContinuationItem {
 
 // Internal options type used during streaming orchestration
 export interface GenerateOptionsInternal {
+  media?: MediaInput[];
   /** Text emitted alongside the tool calls in the immediately preceding response. */
   assistantResponseText?: string;
   abortSignal?: AbortSignal;
@@ -91,6 +93,8 @@ export interface GenerateOptionsInternal {
 }
 
 export interface StreamingOptions {
+  mediaPaths?: string[];
+  media?: MediaInput[];
   /** Individual tool calls permitted before onToolLimitReached is consulted. */
   maxToolCalls?: number;
   abortSignal?: AbortSignal;
@@ -388,6 +392,7 @@ export class ProviderMessageBuilder {
     const userPrompt = latestUserMessage?.role === 'user' ? getMessageText(latestUserMessage) : '';
 
     const shared: Omit<GenerateOptionsInternal, 'model' | 'systemPrompt'> = {
+      media: options?.media,
       abortSignal: options?.abortSignal,
       temperature: options?.temperature,
       maxTokens: options?.maxTokens,

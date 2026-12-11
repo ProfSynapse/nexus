@@ -455,7 +455,7 @@ export class ExecutePromptsTool extends BaseTool<BatchExecutePromptParams, Batch
               contextFiles: {
                 type: 'array',
                 items: { type: 'string' },
-                description: 'File paths to include as context (text requests only)'
+                description: 'Vault paths for text requests. GPT-6.3 Astra accepts audio via openai, openai-codex and openrouter. MP4 requires openai and uploads a temporary file. Include media only when the user requests analysis.'
               },
               workspace: {
                 type: 'string',
