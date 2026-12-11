@@ -50,6 +50,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
       if (job.kind !== 'video') {
         return this.prepareResult(false, undefined, `Generated artifact kind "${job.kind}" is not supported yet.`);
       }
+      if (!job.providerJobId && job.status === 'failed') return this.prepareResult(false, { jobId: job.id, status: job.request?.submissionOutcome ?? 'failed', requestKeys: job.request?.requestKeys }, job.error ?? 'Submission was refused before a provider job existed.');
       if (job.status === 'completed' && job.result) return this.prepareResult(true, { ...job.result, jobId: job.id });
 
       const provider = parseVideoProvider(job.provider);

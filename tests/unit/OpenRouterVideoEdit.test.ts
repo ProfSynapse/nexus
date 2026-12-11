@@ -10,6 +10,9 @@ import { getVideoModel } from '../../src/services/llm/types/VideoTypes';
 import { DEFAULT_LLM_PROVIDER_SETTINGS } from '../../src/types/llm/ProviderTypes';
 import * as readUrl from '../../src/services/video/ReadVideoUrl';
 
+import listing from '../fixtures/openRouterVideoModels20261211.json';
+const evidence = { url: listing.url, fetchedAt: listing.fetchedAt, model: listing.data.find(x => x.id === 'google/gemini-omni-1.2-flash') };
+const modelReply = () => ({ status: 200, json: listing });
 const omni = 'google/gemini-omni-1.2-flash';
 function fixture() {
   const bytes = sampleMp4();
@@ -37,19 +40,20 @@ function fixture() {
 }
 
 describe('OpenRouter source video', () => {
+  beforeEach(() => __setRequestUrlMock(async () => modelReply()));
   afterEach(() => jest.restoreAllMocks());
   it('dry run measures fractional source timing, estimates cost and sends nothing', async () => {
-    const f = fixture(); const wire = jest.fn(); __setRequestUrlMock(wire);
+    const f = fixture(); const wire = jest.fn(async (_options: { method?: string }) => modelReply()); __setRequestUrlMock(wire);
     const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, dryRun: true, referenceImages: ['style.png'] });
     expect(result.success).toBe(true);
-    expect(result.data).toMatchObject({ status: 'dry_run', sourceMetadata: { frameCount: 121, frameRate: 30 }, priceEstimate: { amount: 4 * 0.069504 } });
+    expect(result.data).toMatchObject({ status: 'dry_run', sourceMetadata: { frameCount: 121, frameRate: 30 }, priceEstimate: { amount: null }, acceptance: 'provider acceptance: NOT VERIFIED for this model and task' });
     const text = JSON.stringify(result);
     expect(text).toContain('sha256'); expect(text).not.toContain('never-real-key'); expect(text).not.toContain('base64,');
-    expect(wire).not.toHaveBeenCalled(); expect(f.vault.createBinary).not.toHaveBeenCalled(); expect(f.vault.adapter.append).not.toHaveBeenCalled();
+    expect(wire.mock.calls.every(([options]) => options.method !== 'POST')).toBe(true); expect(f.vault.createBinary).not.toHaveBeenCalled(); expect(f.vault.adapter.append).not.toHaveBeenCalled();
   });
   it('precomputed UTF-8 size equals the real serialized request and includes unicode', async () => {
     const f = fixture(); const service = new VideoGenerationService(f.deps.app, f.vault, { llmSettings: f.deps.llmSettings });
-    const prepared = await prepareOpenRouterVideo(f.vault, service.resolveRequest({ ...f.params, prompt: '雪 🌞', referenceImages: ['style.png'] }));
+    const prepared = await prepareOpenRouterVideo(f.vault, service.resolveRequest({ ...f.params, prompt: '雪 🌞', referenceImages: ['style.png'] }), evidence);
     const body = serializeVideoRequest(prepared);
     expect(new TextEncoder().encode(body).byteLength).toBe(prepared.bodyBytes);
     const json = JSON.parse(body);
@@ -68,9 +72,9 @@ describe('OpenRouter source video', () => {
     { firstFrameImage: 'style.png', error: /combined/ },
     { model: 'google/veo-3.1-fast', error: /public HTTPS/ },
   ])('rejects invalid input before a wire request: %j', async ({ error, ...change }) => {
-    const f = fixture(); const wire = jest.fn(); __setRequestUrlMock(wire);
+    const f = fixture(); const wire = jest.fn(async (_options: { method?: string }) => modelReply()); __setRequestUrlMock(wire);
     const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, ...change });
-    expect(result.success).toBe(false); expect(result.error).toMatch(error); expect(wire).not.toHaveBeenCalled();
+    expect(result.success).toBe(false); expect(result.error).toMatch(error); expect(wire.mock.calls.every(([options]) => options.method !== 'POST')).toBe(true);
   });
   it('refuses source or envelope overflow before reading or encoding files', async () => {
     const f = fixture(); f.source.stat.size = NEXUS_VIDEO_SOURCE_BYTES + 1;
@@ -88,7 +92,7 @@ describe('OpenRouter source video', () => {
   it('persists before polling; a fresh tool resumes the edit and measures the output', async () => {
     const f = fixture(); let complete = false; let submissions = 0;
     __setRequestUrlMock(async options => {
-      if (options.url.endsWith('/models')) return { status: 200, json: { data: [{ id: omni, supported_tasks: ['generate', 'edit', 'extend'], input_modalities: [{ type: 'video' }] }] } };
+      if (options.url.endsWith('/models')) return { status: 200, json: { data: [{ id: omni, supported_durations: [3, 4, 5, 6], supported_tasks: ['generate', 'edit', 'extend'], input_modalities: [{ type: 'video' }] }] } };
       if (options.method === 'POST') { submissions++; const body = JSON.parse(String(options.body)); expect(body.task).toBe('edit'); return { status: 202, json: { id: 'edit-1', status: 'pending', polling_url: 'https://openrouter.ai/api/v1/videos/edit-1' } }; }
       expect(f.vault.adapter.append).toHaveBeenCalled();
       if (options.url.includes('/content')) return { status: 200, arrayBuffer: sampleMp4(97, 24) };
@@ -108,9 +112,50 @@ describe('OpenRouter source video', () => {
     expect(again.success).toBe(true); expect(f.vault.createBinary).toHaveBeenCalledTimes(1);
   });
   it('handles a provider size refusal with its words and actual sent sizes', async () => {
-    const f = fixture(); __setRequestUrlMock(async options => options.url.endsWith('/models') ? { status: 200, json: { data: [{ id: omni, supported_tasks: ['edit'], input_modalities: [{ type: 'video' }] }] } } : { status: 413, json: { error: { message: 'Clip too large for this endpoint' } } });
+    const f = fixture(); __setRequestUrlMock(async options => options.url.endsWith('/models') ? { status: 200, json: { data: [{ id: omni, supported_durations: [3, 4, 5, 6], supported_tasks: ['edit'], input_modalities: [{ type: 'video' }] }] } } : { status: 413, json: { error: { message: 'Clip too large for this endpoint' } } });
     const result = await new GenerateVideoTool(f.deps).execute(f.params);
     expect(result.error).toMatch(/Clip too large.*source bytes:.*request UTF-8 bytes:.*not documented.*not billed/s);
+  });
+  it('records the actual aspect_ratio refusal with its field, keys, count and no automatic retry', async () => {
+    const f = fixture(); let posts = 0;
+    const providerMessage = 'This model does not accept aspect_ratio (or a size that implies one) when task is edit.';
+    __setRequestUrlMock(async options => options.url.endsWith('/models') ? modelReply() : (++posts, { status: 400, json: { error: { message: providerMessage } } }));
+    const result = await new GenerateVideoTool(f.deps).execute(f.params);
+    expect(result.success).toBe(false); expect(result.error).toContain('Provider refused field(s) aspect_ratio, size');
+    expect(result.error).toContain(providerMessage); expect(posts).toBe(1);
+    expect(result.data).toMatchObject({ status: 'refused', refusalCount: 1, offendingFields: ['aspect_ratio', 'size'] });
+    const jobId = (result.data as { jobId: string }).jobId;
+    const events = Array.from(f.records.values()).join('');
+    expect(events).toContain(providerMessage); expect(events).toContain('submittedAt'); expect(events).toContain('requestKeys');
+    expect(events).not.toMatch(/Restyle as|source.mp4|style.png|data:video|never-real-key/);
+    const checked = await new CheckGeneratedArtifactTool(f.deps).execute({ jobId });
+    expect(checked.success).toBe(false); expect(checked.error).toBe(providerMessage); expect(posts).toBe(1);
+    const preview = await new GenerateVideoTool(f.deps).execute({ ...f.params, dryRun: true });
+    expect(preview.data).toMatchObject({ refusalCount: 1, acceptance: 'provider acceptance: NOT VERIFIED for this model and task' });
+  });
+  it('uses only keys/kinds from a persisted accepted shape after a fresh tool starts', async () => {
+    const f = fixture(); let posts = 0;
+    __setRequestUrlMock(async options => options.url.endsWith('/models') ? modelReply() : options.method === 'POST'
+      ? (++posts, { status: 202, json: { id: 'accepted-shape', status: 'pending' } }) : { status: 200, json: { status: 'pending' } });
+    await new GenerateVideoTool(f.deps).execute({ ...f.params, referenceImages: ['style.png'], timeoutMs: 1, pollIntervalMs: 1 });
+    const preview = await new GenerateVideoTool(f.deps).execute({ ...f.params, prompt: 'A different private prompt', referenceImages: ['style.png'], dryRun: true });
+    expect(preview.success).toBe(true); expect(String((preview.data as { acceptance: string }).acceptance)).toMatch(/matches a shape accepted on .*NOT verified/);
+    const otherShape = await new GenerateVideoTool(f.deps).execute({ ...f.params, dryRun: true });
+    expect(otherShape.data).toMatchObject({ acceptance: 'provider acceptance: NOT VERIFIED for this model and task' });
+    expect(posts).toBe(1); expect(Array.from(f.records.values()).join('')).not.toMatch(/Restyle as|source.mp4|style.png|A different private prompt/);
+  });
+  it('omits inherited and explicit output controls on Omni edit; audio off is not a silence promise', async () => {
+    const f = fixture();
+    const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, referenceImages: ['style.png'], aspectRatio: '9:16', resolution: '1080p', seed: 7, generateAudio: false, dryRun: true });
+    expect(result.success).toBe(true);
+    const data = result.data as { request: Record<string, unknown>; validationBasis: Record<string, { action: string }> };
+    expect(Object.keys(data.request).sort()).toEqual(['duration', 'input_references', 'model', 'prompt', 'provider', 'task']);
+    for (const key of ['aspect_ratio', 'resolution', 'size', 'generate_audio', 'seed', 'fps']) expect(data.validationBasis[key].action).toBe('omitted');
+    expect(data.request.duration).toBe(4);
+  });
+  it('explains fractional requested seconds accurately and still measures fractional source duration', async () => {
+    const f = fixture(); const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, seconds: 5.1, dryRun: true });
+    expect(result.error).toMatch(/positive whole number.*fractional durations/);
   });
   it('fails closed when live capabilities no longer include edit', async () => {
     const f = fixture(); const wire = jest.fn(async () => ({ status: 200, json: { data: [{ id: omni, supported_tasks: ['generate'], input_modalities: [{ type: 'video' }] }] } })); __setRequestUrlMock(wire);
@@ -118,7 +163,7 @@ describe('OpenRouter source video', () => {
   });
   it('does not retry a no-training routing refusal with relaxed privacy', async () => {
     const f = fixture();
-    const wire = jest.fn(async options => options.url.endsWith('/models') ? { status: 200, json: { data: [{ id: omni, supported_tasks: ['edit'], input_modalities: [{ type: 'video' }] }] } } : { status: 404, json: { error: { message: 'No endpoints found matching your data policy' } } });
+    const wire = jest.fn(async options => options.url.endsWith('/models') ? { status: 200, json: { data: [{ id: omni, supported_durations: [3, 4, 5, 6], supported_tasks: ['edit'], input_modalities: [{ type: 'video' }] }] } } : { status: 404, json: { error: { message: 'No endpoints found matching your data policy' } } });
     __setRequestUrlMock(wire);
     const result = await new GenerateVideoTool(f.deps).execute(f.params);
     expect(result.error).toMatch(/No endpoints found.*data_collection=deny.*No training-capable fallback/s);
@@ -127,7 +172,7 @@ describe('OpenRouter source video', () => {
   });
   it('returns the provider recovery id even if local job persistence fails', async () => {
     const f = fixture(); jest.mocked(f.vault.adapter.append).mockRejectedValue(new Error('disk full'));
-    __setRequestUrlMock(async options => options.url.endsWith('/models') ? { status: 200, json: { data: [{ id: omni, supported_tasks: ['edit'], input_modalities: [{ type: 'video' }] }] } } : { status: 202, json: { id: 'accepted-before-disk-error', status: 'pending', polling_url: 'https://openrouter.ai/api/v1/videos/accepted-before-disk-error' } });
+    __setRequestUrlMock(async options => options.url.endsWith('/models') ? { status: 200, json: { data: [{ id: omni, supported_durations: [3, 4, 5, 6], supported_tasks: ['edit'], input_modalities: [{ type: 'video' }] }] } } : { status: 202, json: { id: 'accepted-before-disk-error', status: 'pending', polling_url: 'https://openrouter.ai/api/v1/videos/accepted-before-disk-error' } });
     const result = await new GenerateVideoTool(f.deps).execute(f.params);
     expect(result.data).toMatchObject({ status: 'in_progress', providerJobId: 'accepted-before-disk-error' });
     expect(result.error).toMatch(/storage failed.*do not submit again/s);
@@ -137,7 +182,7 @@ describe('OpenRouter source video', () => {
     const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, dryRun: true });
     expect(result.success).toBe(true);
     const text = JSON.stringify(result.data);
-    expect(text).toContain('10–15s'); expect(text).toContain('24 fps'); expect(text).toContain('Aspect ratio differs'); expect(text).toContain('does not crop or pad');
+    expect(text).toContain('10–15s'); expect(text).toContain('24 fps'); expect(text).toContain('Generation-shape caution (not verified for edit/extend)'); expect(text).toContain('does not crop or pad');
   });
   it('reads a caller URL, redacts its token, warns of 24fps, and never hosts media', async () => {
     const f = fixture(); const download = jest.spyOn(readUrl, 'readVideoUrl').mockResolvedValue(f.bytes);

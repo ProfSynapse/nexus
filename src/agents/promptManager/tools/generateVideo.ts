@@ -9,6 +9,7 @@ import type { VideoAspectRatio, VideoModelDeclaration, VideoProvider, VideoResol
 import { listConfiguredVideoModels } from '../../../services/llm/types/VideoTypes';
 import { describeModelsByProvider, groupModels } from '../../../services/llm/mediaModelText';
 import { VideoGenerationService } from '../../../services/video/VideoGenerationService';
+import { VideoSubmissionError } from '../../../services/video/VideoRequestEvidence';
 import { VideoGenerationTimeoutError } from '../../../services/video/VideoGenerationTypes';
 import type { VideoEditInputs } from '../../../services/video/VideoGenerationTypes';
 import { ArtifactJobStore, type ArtifactJobRecord } from '../../../services/artifacts/ArtifactJobStore';
@@ -51,7 +52,7 @@ export function buildGenerateVideoDescription(settings: LLMProviderSettings | nu
   const sources = [...direct, ...(models.some(model => model.provider === 'openrouter') ? ['OpenRouter video models'] : [])];
   const reference = models.some(model => model.supportsReferenceImage) ? ', optionally guided by a reference image,' : '';
   const using = sources.length > 0 ? ` using ${sources.join(' or ')}` : '';
-  const editing = models.some(model => model.sourceVideo) ? ' Edit or extend a source video; dryRun previews sizes, hashes, timing warnings and estimated cost without a paid submission. Vault sources require data-URL support; caller HTTPS sources are never hosted by Nexus.' : '';
+  const editing = models.some(model => model.sourceVideo) ? ' Edit or extend a source video; dryRun previews validation evidence, unverified provider acceptance, sizes, hashes, timing warnings and estimated cost without a paid submission. Vault sources require data-URL support; caller HTTPS sources are never hosted by Nexus.' : '';
   return `Generate MP4 video files in the vault from a text prompt${reference}${using}.${editing}`;
 }
 
@@ -76,6 +77,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
     this.llmSettings = dependencies.llmSettings;
     this.videoService = new VideoGenerationService(dependencies.app, dependencies.vault, {
       llmSettings: dependencies.llmSettings,
+      artifactJobsPath: dependencies.artifactJobsPath,
     });
     this.jobStore = new ArtifactJobStore(dependencies.vault, dependencies.artifactJobsPath);
   }
@@ -108,6 +110,19 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       if (acceptedId) await this.jobStore.update(acceptedId, { status: 'completed', result: { ...result } });
       return this.prepareResult(true, { ...result, ...(acceptedId ? { jobId: acceptedId } : {}) });
     } catch (error) {
+      if (error instanceof VideoSubmissionError) {
+        const refused = error.details.httpStatus >= 400 && error.details.httpStatus < 500;
+        try {
+          const record = await this.jobStore.create({ kind: 'video', provider: 'openrouter', model: error.details.model,
+            providerJobId: '', status: 'failed', outputPath: params.outputPath, error: error.details.providerMessage,
+            request: { ...error.details, submissionOutcome: refused ? 'refused' : 'unknown' },
+          });
+          const refusalCount = (await this.jobStore.list()).filter(job => job.model === error.details.model && job.request?.task === error.details.task && job.request?.submissionOutcome === 'refused').length;
+          return this.prepareResult(false, { status: refused ? 'refused' : 'unknown', jobId: record.id, refusalCount, offendingFields: error.details.offendingFields, requestKeys: error.details.requestKeys }, error.message);
+        } catch (storeError) {
+          return this.prepareResult(false, { status: refused ? 'refused' : 'unknown', requestKeys: error.details.requestKeys }, error.message + ' Audit record could not be saved: ' + String(storeError));
+        }
+      }
       if (error instanceof VideoGenerationTimeoutError) {
         const outputPath = error.details.outputPath || params.outputPath;
         let job: ArtifactJobRecord | null = null;
@@ -174,18 +189,18 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
     properties.aspectRatio = {
       type: 'string',
       enum: ASPECT_RATIO_ORDER.filter(ratio => models.some(model => model.aspectRatios.includes(ratio))),
-      description: `Optional output aspect ratio. Defaults to Video generation settings or model default. Supported per model: ${groupModels(models, model => model.aspectRatios.join(', '))}`,
+      description: `Optional generation output aspect ratio. Edit/extend omit undeclared output controls, including settings defaults. Supported per model: ${groupModels(models, model => model.aspectRatios.join(', '))}`,
     };
     properties.resolution = {
       type: 'string',
       enum: RESOLUTION_ORDER.filter(resolution => models.some(model => model.resolutions.includes(resolution))),
-      description: `Optional output resolution. Defaults to Video generation settings or model default. Supported per model: ${groupModels(models, model => model.resolutions.join(', '))}`,
+      description: `Optional generation output resolution. Edit/extend omit undeclared output controls, including settings defaults. Supported per model: ${groupModels(models, model => model.resolutions.join(', '))}`,
     };
 
     const withDurations = models.filter(model => model.durations?.length);
     properties.seconds = {
       type: 'number',
-      description: `Optional clip duration in seconds. Supported per model: ${groupModels(withDurations, model => `${formatDurations(model.durations ?? [])}s`)}`,
+      description: `Positive whole seconds only.${models.some(model => model.sourceVideo) ? ' Omni uploaded-source edit/extend requires seconds per OpenRouter task guide; edit source length preservation is not verified.' : ''} Supported per model: ${groupModels(withDurations, model => `${formatDurations(model.durations ?? [])}s`)}`,
     };
 
     const withReference = models.filter(model => model.supportsReferenceImage);
@@ -201,11 +216,11 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
     if (withAudio.length > 0 || alwaysAudio.length > 0) {
       const notes = [
         ...(withAudio.length > 0 ? [`Can be set on ${describeModelsByProvider(withAudio)}.`] : []),
-        ...(alwaysAudio.length > 0 ? [`Always on, and false is rejected, on ${describeModelsByProvider(alwaysAudio)}.`] : []),
+        ...(alwaysAudio.length > 0 ? [`Generation audio is always on; false is rejected for generation on ${describeModelsByProvider(alwaysAudio)}.`] : []),
       ];
       properties.generateAudio = {
         type: 'boolean',
-        description: `Whether to ask the provider to generate audio. ${notes.join(' ')}`,
+        description: `Whether to ask the provider to generate audio. Edit/extend omit this without task-specific support; omission leaves the provider default and does not promise silence. ${notes.join(' ')}`,
       };
     }
 
@@ -237,7 +252,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       if (seeded.length) properties.seed = { type: 'integer', description: 'Optional seed (determinism not guaranteed). Only ' + describeModelsByProvider(seeded) };
     }
     if (models.some(model => model.provider === 'openrouter')) {
-      properties.dryRun = { type: 'boolean', description: 'OpenRouter only. Validate and preview request (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; source URLs are read for measurements.' };
+      properties.dryRun = { type: 'boolean', description: 'OpenRouter only. Validate and preview request with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; source URLs are read for measurements.' };
       properties.allowTraining = { type: 'boolean', description: 'OpenRouter only. Default false sends provider.data_collection=deny, excluding providers that train. Does not prevent retention; video has no ZDR route. True explicitly allows training-capable providers subject to account policy.' };
     }
     return properties;

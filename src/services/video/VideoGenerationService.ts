@@ -28,11 +28,14 @@ import type {
   VideoGenerationFinalizeResult,
 } from './VideoGenerationTypes';
 import { readMp4Metadata, videoTimingWarnings, type VideoMetadata } from './Mp4Metadata';
-import { prepareOpenRouterVideo, describeVideoRequest } from './OpenRouterVideoRequest';
+import { describeVideoRequest } from './OpenRouterVideoRequest';
+import { ArtifactJobStore } from '../artifacts/ArtifactJobStore';
+import { videoRequestShape } from './VideoRequestEvidence';
 import { VideoGenerationTimeoutError } from './VideoGenerationTypes';
 
 export interface VideoGenerationServiceOptions {
   llmSettings: LLMProviderSettings | null;
+  artifactJobsPath?: string;
 }
 
 export class VideoGenerationService {
@@ -52,8 +55,18 @@ export class VideoGenerationService {
     const outputPath = this.normalizeOutputPath(request.outputPath);
     this.validateOutputExtension(outputPath);
     this.assertOutputAvailable(outputPath, request.overwrite);
-    const prepared = await prepareOpenRouterVideo(this.vault, resolved);
+    const adapter = this.adapters.get('openrouter');
+    if (!(adapter instanceof OpenRouterVideoAdapter)) throw new Error('OpenRouter video provider is not configured.');
+    const prepared = await adapter.prepareRequest(resolved);
+    const shape = videoRequestShape(prepared.body);
+    const records = await new ArtifactJobStore(this.vault, this.options.artifactJobsPath).list();
+    const accepted = records.find(job => job.kind === 'video' && job.provider === resolved.provider && job.model === resolved.model && job.request?.task === (resolved.task ?? 'generate') && job.request?.submissionOutcome === 'accepted' && JSON.stringify(job.request.requestShape) === JSON.stringify(shape));
+    const acceptance = accepted
+      ? 'provider acceptance: matches a shape accepted on ' + (typeof accepted.request?.acceptedAt === 'string' ? accepted.request.acceptedAt : accepted.createdAt) + '. Keys and value kinds only; content, values, provider routing and successful completion are NOT verified.'
+      : 'provider acceptance: NOT VERIFIED for this model and task';
     return { status: 'dry_run', path: outputPath, provider: resolved.provider, model: resolved.model,
+      acceptance, requestShape: shape, validationBasis: prepared.validationBasis, declaration: prepared.declaration,
+      refusalCount: records.filter(job => job.model === resolved.model && job.request?.task === (resolved.task ?? 'generate') && job.request?.submissionOutcome === 'refused').length,
       request: await describeVideoRequest(prepared), requestBytes: prepared.bodyBytes,
       sourceMetadata: prepared.sourceMetadata, sourceBytes: prepared.sourceBytes, sourceSha256: prepared.sourceSha256, warnings: prepared.warnings, priceEstimate: prepared.estimate,
       note: 'No paid submission, upload or output write. Caller-supplied source URLs are read to measure MP4 samples; reference bytes and signed URLs are redacted.' };
@@ -71,10 +84,10 @@ export class VideoGenerationService {
     this.validateOutputExtension(outputPath);
 
     this.assertOutputAvailable(outputPath, request.overwrite);
-    if (resolved.provider === 'openrouter') resolved.prepared = await prepareOpenRouterVideo(this.vault, resolved);
+    if (adapter instanceof OpenRouterVideoAdapter) resolved.prepared = await adapter.prepareRequest(resolved);
     const summary = { seconds: resolved.seconds, aspectRatio: resolved.aspectRatio, resolution: resolved.resolution,
       task: resolved.task, sourceMetadata: resolved.prepared?.sourceMetadata, warnings: resolved.prepared?.warnings };
-    resolved.onJobAccepted = request.onJobAccepted ? job => request.onJobAccepted!({ ...job, outputPath, overwrite: request.overwrite, request: summary }) : undefined;
+    resolved.onJobAccepted = request.onJobAccepted ? job => request.onJobAccepted!({ ...job, outputPath, overwrite: request.overwrite, request: { ...summary, ...job.request } }) : undefined;
     let result: VideoGenerationAdapterResult;
     try {
       result = await adapter.generate(resolved);
@@ -246,16 +259,16 @@ export class VideoGenerationService {
       const alternatives = availability.filter(p => p.enabled && p.configured).flatMap(p => p.models).filter(m => m.sourceVideo?.transports.includes('data-url')).map(m => m.id);
       throw new Error('This model needs a public HTTPS address. Nexus will not publish the file for you. Configured models that accept vault files: ' + (alternatives.join(', ') || 'none') + '.');
     }
-    const sourceGeometry = hasSource && request.task !== 'generate' && model.sourceVideo?.followsSource;
+    const sourceGeometry = hasSource && request.task !== 'generate';
     const aspectRatio = sourceGeometry ? model.defaultAspectRatio : this.resolveAspectRatio(request.aspectRatio, model);
     const resolution = sourceGeometry ? model.defaultResolution : this.resolveResolution(request.resolution, model);
 
     if (request.seconds !== undefined && (!Number.isFinite(request.seconds) || !Number.isInteger(request.seconds) || request.seconds <= 0)) {
-      throw new Error('seconds must be greater than 0.');
+      throw new Error('seconds must be a positive whole number of seconds; fractional durations (for example 5.1) are not accepted. Omit seconds only where the task documentation allows it.');
     }
 
     if (request.seconds !== undefined && model.durations && !model.durations.includes(request.seconds)) throw new Error('Unsupported seconds for this model. Supported: ' + model.durations.join(', ') + '.');
-    if (model.audioAlwaysOn && request.generateAudio === false) {
+    if (!sourceGeometry && model.audioAlwaysOn && request.generateAudio === false) {
       throw new Error('Video model "' + model.id + '" always generates audio and has no option to turn it off. Omit generateAudio, or describe a silent scene in the prompt.');
     }
 

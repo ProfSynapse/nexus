@@ -15,6 +15,10 @@ export interface VideoEditInputs {
 }
 
 export interface VideoJobRequestSummary {
+  submissionOutcome?: 'accepted' | 'refused' | 'unknown';
+  acceptedAt?: string;
+  requestShape?: unknown;
+  requestKeys?: string[];
   seconds?: number;
   aspectRatio?: VideoAspectRatio;
   resolution?: VideoResolution;

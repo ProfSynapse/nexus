@@ -260,3 +260,16 @@ A subagent can also be a **remote agent**: a Hermes or OpenClaw agent running on
 Connected, available agents are listed in the native chat system prompt, and the model delegates with `prompt sub --target <agent id>`. Leaving out `--target` in native chat runs a normal local subagent. You can keep chatting while the remote agent works; its final answer is delivered into the chat that started it. Check on or stop a running job from the agents status menu. The external API route described above does not accept remote targets.
 
 A remote agent does not get access to your vault or Nexus tools. It receives only the task and the context the model includes with it, so that context has to be self-contained. Jobs are saved before they are sent and are recovered after a plugin reload; if you change an agent's address or key while a job is running, the job asks for attention instead of moving to the new server.
+
+Video dry runs report per-field evidence and **provider acceptance: NOT VERIFIED
+for this model and task** until a local record matches a previously accepted
+request shape (keys and value kinds only). A matching shape does not verify new
+values, content, routing, successful output or timing. Edit/extend omit generation
+geometry, audio and seed controls without task-specific evidence; settings do not
+fill them in. Omni uploaded-video edits/extensions still require positive whole
+`seconds` per OpenRouter's editing guide. Published generation ratios are not
+verified for edits; keep the source padded for the first test. Unknown output
+resolution means the edit price estimate can be unknown. Provider refusals leave
+a failed artifact audit record (message, model/task, time and request keys) and
+are never automatically retried. CLI tool previews use `--dry-run=true` after
+`--`; an outer `--dry-run` only previews the CLI envelope.

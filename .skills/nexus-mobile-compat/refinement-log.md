@@ -114,3 +114,5 @@ The new modules (trace compactor, tool-result trimming, turn checkpoints) add no
 - 2026-12-08 follow-up: Mask PNG processing uses bounded Web Compression Streams, with no new dependencies, canvas color conversion, or Node imports. Existing graph and store checks apply; no procedure change.
 
 - 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid calls remain excluded. The owner later authorized one-vault synthetic in-app verification; mocked checks alone do not establish provider or in-app behavior.
+
+- 2026-12-11: Owner-reported source-edit rejection showed a dry-run pass was being read as provider acceptance. Added recorded-discovery task-control/body tests, refusal auditing and accepted keys/kinds evidence. Testing mock-honesty reference now distinguishes discovery, validation and acceptance. No paid/live model verification authorized; in-app dry runs remain local.

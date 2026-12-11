@@ -1,5 +1,7 @@
 # OpenRouter source-video editing: evidence and review
 
+**Correction after the first provider refusal:** see [task-specific request evidence](openrouter-video-task-fix-2026-12-11.md). Generation ratios do not establish edit geometry. The corrected Omni edit omits aspect_ratio/resolution/size/audio/seed and retains documented required duration. Dry-run validation is not provider acceptance.
+
 Read **2026-12-11**. Public metadata and documentation only; no live generation,
 upload, user media, installed-plugin edit, Obsidian reload, release or merge.
 
@@ -7,7 +9,7 @@ upload, user media, installed-plugin edit, Obsidian reload, release or merge.
 
 | OpenRouter model ID | Listed tasks | Source transport | Images / frame anchors | Input limits found | Output timing / geometry |
 | --- | --- | --- | --- | --- | --- |
-| `google/gemini-omni-1.2-flash` | generate, edit, extend | HTTPS or video data URL | Up to 6 images (Google); first/last without source | Edit source ≤15s (Google guide); byte/resolution/input-fps caps not documented | Google: 24 fps, 3–15s, 360p/720p/1080p/4K, 16:9 or 9:16; frame preservation not guaranteed |
+| `google/gemini-omni-1.2-flash` | generate, edit, extend | HTTPS or video data URL | Up to 6 images (Google); first/last without source | Edit source ≤15s (Google guide); byte/resolution/input-fps caps not documented | Generation: Google advertises 24 fps, 3–15s, 360p/720p/1080p/4K, 16:9 or 9:16. Edit geometry not verified; do not send generation defaults |
 | `google/gemini-omni-1.1-flash` | generate, edit, extend | HTTPS or video data URL | Same conservative provider controls | Current Google guide maps 1.1 to 1.2; source limits from that guide, gateway behavior unverified | Listing output 3–10s; Google current family page 24 fps, two aspect ratios; legacy gateway timing unverified |
 | `alibaba/happywan` | generate, edit, extend | Public HTTPS only | Advertises up to 50 images, first/last; source+anchors rejected locally | Input bytes/seconds/resolution/fps not documented | 24 fps; generation 2–45s, 480p/720p/1080p; input frame count not promised |
 | `alibaba/happywan-prime` | generate, edit, extend | Public HTTPS only | Same as HappyWan | Not documented | Same advertised capabilities as HappyWan |
@@ -63,7 +65,7 @@ upload service is added. The caller chooses and supplies any externally hosted U
    Matching numbers do not prove matching motion/content. Source and requested
    output shape are reported; mismatches warn. No crop, padding, resampling or
    trimming occurs. In particular, a 30 fps source is warned against Omni's 24 fps,
-   and an arbitrary cinematic ratio is warned against Omni's two output shapes.
+   and an arbitrary cinematic ratio keeps a conservative generation-shape warning labelled not verified for edit. These are not proven edit output constraints.
 
 3. **Additional inputs.** Text prompts, vault style images, first/last images and
    seeds follow declarations and preflight guards. Source+frame anchors and

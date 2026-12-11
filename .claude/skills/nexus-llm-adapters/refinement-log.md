@@ -166,3 +166,5 @@ Probed the official Linux CLI 1.5.15 in a disposable profile with a local Gemini
 - 2026-12-08 follow-up: Verified image Interactions transport and every ordered image output through the real public image tool. Image-specific findings recorded in nexus-model-updates; no text-stream procedure change.
 
 - 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid calls remain excluded. The owner later authorized one-vault synthetic in-app verification; mocked checks alone do not establish provider or in-app behavior.
+
+- 2026-12-11: Owner-reported source-edit rejection showed a dry-run pass was being read as provider acceptance. Added recorded-discovery task-control/body tests, refusal auditing and accepted keys/kinds evidence. Testing mock-honesty reference now distinguishes discovery, validation and acceptance. No paid/live model verification authorized; in-app dry runs remain local.

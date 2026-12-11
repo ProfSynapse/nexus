@@ -733,7 +733,7 @@ describe('OpenRouterVideoAdapter', () => {
       seconds: 5,
       pollIntervalMs: 1,
       timeoutMs: 1000,
-    })).rejects.toThrow('does not support resolution "1080p"');
+    })).rejects.toThrow('resolution is not a listed value');
   });
 });
 

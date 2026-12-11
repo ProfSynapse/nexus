@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T12:35:04.484Z",
+  "generatedAt": "2026-12-11T13:29:46.848Z",
   "selector": "--help",
   "toolCount": 80,
   "agentCount": 13,
@@ -1816,7 +1816,7 @@
     {
       "agent": "promptManager",
       "tool": "generateVideo",
-      "description": "Generate MP4 video files in the vault from a text prompt, optionally guided by a reference image, using Google Gemini Omni Flash or OpenRouter video models. Edit or extend a source video; dryRun previews sizes, hashes, timing warnings and estimated cost without a paid submission. Vault sources require data-URL support; caller HTTPS sources are never hosted by Nexus.",
+      "description": "Generate MP4 video files in the vault from a text prompt, optionally guided by a reference image, using Google Gemini Omni Flash or OpenRouter video models. Edit or extend a source video; dryRun previews validation evidence, unverified provider acceptance, sizes, hashes, timing warnings and estimated cost without a paid submission. Vault sources require data-URL support; caller HTTPS sources are never hosted by Nexus.",
       "command": "prompt generate-video",
       "usage": "prompt generate-video <prompt> [--provider <provider>] [--model <model>] <outputPath> [--overwrite] [--aspect-ratio <aspectRatio>] [--resolution <resolution>] [--seconds <seconds>] [--reference-image <referenceImage>] [--generate-audio] [--negative-prompt <negativePrompt>] [--source-video-path <sourceVideoPath>] [--source-video-url <sourceVideoUrl>] [--task <task>] [--reference-images <referenceImages>] [--first-frame-image <firstFrameImage>] [--last-frame-image <lastFrameImage>] [--seed <seed>] [--dry-run] [--allow-training] [--poll-interval-ms <pollIntervalMs>] [--timeout-ms <timeoutMs>]",
       "arguments": [
@@ -1866,7 +1866,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional output aspect ratio. Defaults to Video generation settings or model default. Supported per model: 16:9, 9:16 on google: gemini-omni-1.2-flash; 16:9, 9:16 on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, runway/gen-4.5, google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; 16:9, 9:16, 1:1 on openrouter: bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (One of: [\"16:9\", \"9:16\", \"1:1\"])"
+          "description": "[OPTIONAL] Optional generation output aspect ratio. Edit/extend omit undeclared output controls, including settings defaults. Supported per model: 16:9, 9:16 on google: gemini-omni-1.2-flash; 16:9, 9:16 on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, runway/gen-4.5, google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; 16:9, 9:16, 1:1 on openrouter: bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (One of: [\"16:9\", \"9:16\", \"1:1\"])"
         },
         {
           "name": "resolution",
@@ -1874,7 +1874,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional output resolution. Defaults to Video generation settings or model default. Supported per model: 360p, 720p, 1080p, 4k on google: gemini-omni-1.2-flash; 720p, 1080p, 4k on openrouter: google/veo-3.1-fast, google/veo-3.1; 720p, 1080p on openrouter: google/veo-3.1-lite, x-ai/grok-imagine-video-1.5, alibaba/wan-3.0; 720p on openrouter: bytedance/seedance-2.5, runway/gen-4.5, black-forest-labs/flux-video-edit; 720p, 1080p, 2k, 4k on openrouter: black-forest-labs/flux-3-video; 2k on openrouter: minimax/hailuo-3; 360p, 720p, 1080p, 4k on openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; 480p, 720p on openrouter: bytedance/seedance-2.5-flash, x-ai/grok-imagine-video; 480p, 720p, 1080p on openrouter: alibaba/happywan, alibaba/happywan-prime (One of: [\"360p\", \"480p\", \"720p\", \"1080p\", \"2k\", \"4k\"])"
+          "description": "[OPTIONAL] Optional generation output resolution. Edit/extend omit undeclared output controls, including settings defaults. Supported per model: 360p, 720p, 1080p, 4k on google: gemini-omni-1.2-flash; 720p, 1080p, 4k on openrouter: google/veo-3.1-fast, google/veo-3.1; 720p, 1080p on openrouter: google/veo-3.1-lite, x-ai/grok-imagine-video-1.5, alibaba/wan-3.0; 720p on openrouter: bytedance/seedance-2.5, runway/gen-4.5, black-forest-labs/flux-video-edit; 720p, 1080p, 2k, 4k on openrouter: black-forest-labs/flux-3-video; 2k on openrouter: minimax/hailuo-3; 360p, 720p, 1080p, 4k on openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; 480p, 720p on openrouter: bytedance/seedance-2.5-flash, x-ai/grok-imagine-video; 480p, 720p, 1080p on openrouter: alibaba/happywan, alibaba/happywan-prime (One of: [\"360p\", \"480p\", \"720p\", \"1080p\", \"2k\", \"4k\"])"
         },
         {
           "name": "seconds",
@@ -1882,7 +1882,7 @@
           "type": "number",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional clip duration in seconds. Supported per model: 3-10s on google: gemini-omni-1.2-flash; 4, 6, 8s on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1; 4-30s on openrouter: bytedance/seedance-2.5, bytedance/seedance-2.5-flash; 1-15s on openrouter: x-ai/grok-imagine-video-1.5, x-ai/grok-imagine-video; 2-10s on openrouter: runway/gen-4.5; 5-20s on openrouter: black-forest-labs/flux-3-video; 5-15s on openrouter: minimax/hailuo-3; 2-30s on openrouter: alibaba/wan-3.0; 3-15s on openrouter: google/gemini-omni-1.2-flash; 2-45s on openrouter: alibaba/happywan, alibaba/happywan-prime; 3-10s on openrouter: google/gemini-omni-1.1-flash (number)"
+          "description": "[OPTIONAL] Positive whole seconds only. Omni uploaded-source edit/extend requires seconds per OpenRouter task guide; edit source length preservation is not verified. Supported per model: 3-10s on google: gemini-omni-1.2-flash; 4, 6, 8s on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1; 4-30s on openrouter: bytedance/seedance-2.5, bytedance/seedance-2.5-flash; 1-15s on openrouter: x-ai/grok-imagine-video-1.5, x-ai/grok-imagine-video; 2-10s on openrouter: runway/gen-4.5; 5-20s on openrouter: black-forest-labs/flux-3-video; 5-15s on openrouter: minimax/hailuo-3; 2-30s on openrouter: alibaba/wan-3.0; 3-15s on openrouter: google/gemini-omni-1.2-flash; 2-45s on openrouter: alibaba/happywan, alibaba/happywan-prime; 3-10s on openrouter: google/gemini-omni-1.1-flash (number)"
         },
         {
           "name": "referenceImage",
@@ -1898,7 +1898,7 @@
           "type": "boolean",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Whether to ask the provider to generate audio. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video. Always on, and false is rejected, on google: gemini-omni-1.2-flash; openrouter: google/gemini-omni-1.2-flash. (boolean)"
+          "description": "[OPTIONAL] Whether to ask the provider to generate audio. Edit/extend omit this without task-specific support; omission leaves the provider default and does not promise silence. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video. Generation audio is always on; false is rejected for generation on google: gemini-omni-1.2-flash; openrouter: google/gemini-omni-1.2-flash. (boolean)"
         },
         {
           "name": "negativePrompt",
@@ -1970,7 +1970,7 @@
           "type": "boolean",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] OpenRouter only. Validate and preview request (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; source URLs are read for measurements. (boolean)"
+          "description": "[OPTIONAL] OpenRouter only. Validate and preview request with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; source URLs are read for measurements. (boolean)"
         },
         {
           "name": "allowTraining",

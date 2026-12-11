@@ -1,4 +1,5 @@
 import { TFile, Vault } from 'obsidian';
+import { taskOutputControls, VIDEO_TASK_GUIDE, type VideoModelEvidence, type VideoValidationBasis } from './VideoRequestEvidence';
 import { tryResolveVaultPath } from '../../core/vaultPath';
 import { getVideoModel, type VideoModelDeclaration } from '../llm/types/VideoTypes';
 import { arrayBufferToBase64, getImageMimeType } from './adapters/videoAdapterUtils';
@@ -18,6 +19,8 @@ export interface PreparedVideoRequest {
   body: Record<string, unknown>;
   assets: Asset[];
   bodyBytes: number;
+  validationBasis: VideoValidationBasis;
+  declaration?: VideoModelEvidence;
   sourceMetadata?: VideoMetadata;
   sourceBytes?: number;
   sourceSha256?: string;
@@ -55,7 +58,7 @@ async function vaultAsset(vault: Vault, path: string, video: boolean): Promise<A
   return bytes;
 }
 
-export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVideoGenerationRequest): Promise<PreparedVideoRequest> {
+export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVideoGenerationRequest, declaration?: VideoModelEvidence): Promise<PreparedVideoRequest> {
   const model = getVideoModel('openrouter', request.model);
   if (!model) throw new Error('Unknown video model.');
   const caps = model.sourceVideo;
@@ -84,7 +87,7 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
   if (request.seed !== undefined && (!caps?.seed || !Number.isSafeInteger(request.seed))) throw new Error('This model does not advertise a seed, or seed is not an integer.');
   if (hasSource && task !== 'generate' && caps?.followsSource && (request.explicitOutputControls || request.generateAudio !== undefined || request.seed !== undefined || request.firstFrameImage || request.lastFrameImage || images.length)) throw new Error('This edit/extend route follows the source. Omit resolution, aspectRatio, generateAudio, seed, reference images and frame images.');
   if (hasSource && task === 'edit' && caps?.editDuration === 'omit' && request.seconds !== undefined) throw new Error('Omit seconds when editing with this model: output follows source duration.');
-  if (hasSource && task !== 'generate' && caps?.editDuration === 'required' && request.seconds === undefined) throw new Error('This model requires seconds for an uploaded source edit/extension.');
+
   if (task === 'extend' && caps?.followsSource && request.seconds !== undefined && (request.seconds < 2 || request.seconds > 10)) throw new Error('This extension route accepts a 2–10 second added segment.');
   if (task === 'extend' && caps?.maxExtendSeconds && request.seconds !== undefined && request.seconds > caps.maxExtendSeconds) throw new Error(`This model extends by at most ${caps.maxExtendSeconds} seconds per turn.`);
 
@@ -93,14 +96,9 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
     model: request.model,
     prompt: negative && model.negativePrompt === 'appended' ? `${request.prompt}\n\nDo not include: ${negative}` : request.prompt,
   };
-  if (!(hasSource && task !== 'generate' && caps?.followsSource)) {
-    body.resolution = request.resolution === '4k' || request.resolution === '2k' ? request.resolution.toUpperCase() : request.resolution;
-    body.aspect_ratio = request.aspectRatio;
-  }
+  const controls = taskOutputControls({ ...request, task }, model, declaration);
+  Object.assign(body, controls.fields);
   if (caps) body.task = task;
-  if (request.seconds !== undefined) body.duration = request.seconds;
-  if (request.generateAudio !== undefined) body.generate_audio = request.generateAudio;
-  if (request.seed !== undefined) body.seed = request.seed;
   const provider: Record<string, unknown> = { data_collection: request.allowTraining === true ? 'allow' : 'deny' };
   if (negative && model.negativePrompt === 'native') provider.options = { 'google-vertex': { parameters: { negativePrompt: negative } } };
   body.provider = provider;
@@ -144,20 +142,35 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
   if (hasSource && !caps?.advertisedFrameRate) warnings.push('Output frame rate is not documented.');
   if (task === 'edit' && sourceMetadata && caps?.warnEditAboveSeconds && sourceMetadata.durationSeconds > caps.warnEditAboveSeconds) warnings.push(`Source is ${sourceMetadata.durationSeconds}s. Google model guide allows 15s, but Google's gemini-omni-flash-api skill says 10s; this 10–15s range may be refused. See the documented discrepancy before submitting.`);
   if (sourceMetadata) {
+    if (task !== 'generate') warnings.push('Published generation aspect ratios are not verified for ' + task + '. Keep the source padded to a published generation shape for the first test; Nexus does not impose or send output geometry. ' + VIDEO_TASK_GUIDE);
     const sourceRatio = sourceMetadata.width / sourceMetadata.height;
     const [w, h] = request.aspectRatio.split(':').map(Number);
-    const outputShape = caps?.followsSource && task !== 'generate' ? `source ${sourceMetadata.width}:${sourceMetadata.height}` : request.aspectRatio;
+    const outputShape = task === 'edit' || caps?.followsSource && task !== 'generate' ? `source ${sourceMetadata.width}:${sourceMetadata.height}` : request.aspectRatio;
     warnings.push(`Source shape ${sourceMetadata.width}x${sourceMetadata.height} (${sourceRatio.toFixed(4)}:1). Requested output shape ${outputShape}.`);
-    if (!(caps?.followsSource && task !== 'generate') && Math.abs(sourceRatio - w / h) > 0.001) warnings.push(`Aspect ratio differs: source ${sourceRatio.toFixed(4)}:1, requested ${request.aspectRatio}. Nexus does not crop or pad; prepare the source yourself first if framing must match.`);
+    if (Math.abs(sourceRatio - w / h) > 0.001) warnings.push(`Generation-shape caution (not verified for edit/extend): source ${sourceRatio.toFixed(4)}:1, generation setting ${request.aspectRatio}. Nexus does not crop or pad; prepare the source yourself first if framing must match.`);
   }
   if (hasSource) warnings.push(`Source size, resolution and frame-rate provider limits: not documented unless stated in ${caps?.limitSource}. Nexus caps do not guarantee provider acceptance.`);
   if (hasSource && caps?.followsSource && sourceMetadata && Math.min(sourceMetadata.width, sourceMetadata.height) > 720) warnings.push('This model downsizes input above 720p; source resolution will not be preserved.');
-  return { body, assets, bodyBytes, sourceMetadata, sourceBytes, sourceSha256, warnings, estimate: estimatePrice(model, request, sourceMetadata, images.length) };
+  const validationBasis: VideoValidationBasis = {
+    ...controls.basis,
+    model: { action: 'validated', scope: 'live model identity', basis: declaration?.fetchedAt ? declaration.url + ', fetched ' + declaration.fetchedAt : 'Local declaration only; live listing unavailable' },
+    task: { action: 'sent', scope: 'model-wide supported_tasks', basis: declaration?.fetchedAt ? declaration.url + ', fetched ' + declaration.fetchedAt : 'Local declaration only; live listing unavailable' },
+    prompt: { action: 'sent', scope: 'API request', basis: VIDEO_TASK_GUIDE + '; read 2026-12-11. Prompt nonempty checked locally.' },
+    input_references: { action: refs.length ? 'sent' : 'omitted', scope: 'input modalities + reference transport documentation', basis: (declaration?.url ?? 'Local model declaration') + ', fetched ' + (declaration?.fetchedAt ?? 'not available') + '; https://openrouter.ai/docs/api_reference/videos#reference-urls, read 2026-12-11' },
+    referenceImageCount: { action: 'validated', scope: 'Nexus conservative cap, provider documentation', basis: caps?.limitSource ?? 'Local model declaration; model-wide image support only. Task composition not verified.' },
+    frame_images: { action: frames.length ? 'sent' : 'omitted', scope: 'model-wide frame roles', basis: 'Local composition restriction; live supported_frame_images. Source plus anchors refused, not assumed supported.' },
+    provider: { action: 'sent', scope: 'routing data policy', basis: 'https://openrouter.ai/docs/guides/overview/multimodal/video-generation#provider-routing, read 2026-12-11. data_collection denies training unless caller opts out; not a retention guarantee.' },
+    sourceMetadata: { action: 'validated', scope: 'measured locally', basis: 'MP4 video sample tables stsz/stz2/stts/stsd, not duration times assumed fps.' },
+    sourceLimits: { action: 'validated', scope: 'provider documentation', basis: caps?.limitSource ?? 'No source limit documented' },
+    bodyBytes: { action: 'validated', scope: 'Nexus safety limits', basis: 'Nexus limit (the provider publishes none): 12 MiB per local file, 20 MiB encoded UTF-8 JSON; exact base64 size before encoding.' },
+  };
+  return { validationBasis, declaration, body, assets, bodyBytes, sourceMetadata, sourceBytes, sourceSha256, warnings, estimate: estimatePrice(model, request, sourceMetadata, images.length) };
 }
 
 function estimatePrice(model: VideoModelDeclaration, request: ResolvedVideoGenerationRequest, source: VideoMetadata | undefined, imageCount: number): PreparedVideoRequest['estimate'] {
   const skus = model.sourceVideo?.pricing;
   const basis = 'Snapshot rates from OpenRouter videos/models, read 2026-12-11. Estimate only; endpoint, minimum billing and input-video billing may differ. Final charge is usage.cost.';
+  if (source && request.task === 'edit' && !model.sourceVideo?.followsSource) return { currency: 'USD', amount: null, basis: basis + ' Edit output resolution is not requested or verified; provider price tier is unknown. Source duration is ' + source.durationSeconds + 's.' };
   if (request.task === 'extend') return { currency: 'USD', amount: null, basis: `${basis} Extension billing on added versus combined duration is not documented for this route.` };
   if (!skus) return { currency: 'USD', amount: null, basis: 'Not documented in the local declaration. Read the live video model pricing_skus before submitting.' };
   const resolution = source && model.sourceVideo?.followsSource ? (Math.min(source.width, source.height) > 480 ? '720p' : '480p') : request.resolution;

@@ -76,3 +76,13 @@ it red. Both are written up as symptoms in `troubleshooting.md`: the **bounded**
 per-discontiguity fuzzy penalty, and the fact that the scoring ladder in
 `src/agents/searchManager/tools/searchContent.ts` is a **single scale**. Read
 those before touching either file.
+
+## Dry-run validation is not provider acceptance
+
+A dry run proves only its declared checks. Model-wide discovery lists do not
+establish per-task parameter support. Report each check's source and timestamp,
+leave undeclared optional task controls out, and label acceptance unverified
+until a local accepted-job record exists. A matching keys-and-kinds shape does
+not establish content/value acceptance or successful generation. Keep regression
+fixtures from real refusals, and snapshots of free discovery responses, distinct
+from mocked successful jobs.

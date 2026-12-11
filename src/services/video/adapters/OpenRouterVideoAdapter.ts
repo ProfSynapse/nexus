@@ -24,7 +24,8 @@ import {
   sleep,
 } from './videoAdapterUtils';
 import { ProviderHttpClient, ProviderHttpError } from '../../llm/adapters/shared/ProviderHttpClient';
-import { prepareOpenRouterVideo, serializeVideoRequest } from '../OpenRouterVideoRequest';
+import { prepareOpenRouterVideo, serializeVideoRequest, type PreparedVideoRequest } from '../OpenRouterVideoRequest';
+import { VIDEO_MODELS_URL, VideoSubmissionError, videoRequestShape } from '../VideoRequestEvidence';
 
 export interface OpenRouterVideoAdapterConfig {
   apiKey: string;
@@ -35,6 +36,7 @@ export interface OpenRouterVideoAdapterConfig {
 
 interface OpenRouterVideoModelMetadata {
   id: string;
+  declaration?: Record<string, unknown>;
   name?: string;
   supported_resolutions?: string[];
   supported_aspect_ratios?: string[];
@@ -82,7 +84,7 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
 
     const unavailable = getUnavailableVideoModelReason('openrouter', request.model);
     if (unavailable) throw new Error(unavailable);
-    await this.validateAgainstModelMetadata(request);
+    request.prepared ??= await this.prepareRequest(request);
 
     const started = Date.now();
     let job = await this.submitJob(request);
@@ -91,7 +93,7 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
     }
 
     try {
-      await request.onJobAccepted?.({ provider: this.provider, model: request.model, providerJobId: job.id!, pollingUrl: job.polling_url, outputPath: '' });
+      await request.onJobAccepted?.({ provider: this.provider, model: request.model, providerJobId: job.id!, pollingUrl: job.polling_url, outputPath: '', request: { task: request.task ?? 'generate', submissionOutcome: 'accepted', acceptedAt: new Date().toISOString(), requestShape: videoRequestShape(request.prepared.body), requestKeys: Object.keys(request.prepared.body).sort() } });
     } catch (error) {
       throw new VideoGenerationTimeoutError('Provider accepted the job but local job persistence failed. Do not resubmit: ' + String(error), {
         provider: this.provider, model: request.model, providerJobId: job.id, pollingUrl: job.polling_url, timeoutMs: request.timeoutMs,
@@ -205,7 +207,8 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
     }));
   }
 
-  private async validateAgainstModelMetadata(request: ResolvedVideoGenerationRequest): Promise<void> {
+  async prepareRequest(request: ResolvedVideoGenerationRequest): Promise<PreparedVideoRequest> {
+    request.task ??= request.sourceVideoPath || request.sourceVideoUrl ? 'edit' : 'generate';
     const models = await this.fetchModelMetadata();
     const model = models.find(candidate => candidate.id === request.model);
     if (request.sourceVideoPath || request.sourceVideoUrl || request.task === 'edit' || request.task === 'extend') {
@@ -213,29 +216,21 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
         throw new Error('Live video listing no longer confirms this source/task, or could not be read. No paid call was made. Refresh model declarations before trying again.');
       }
     }
-    if (!model) {
-      return;
-    }
     for (const role of [request.firstFrameImage ? 'first_frame' : undefined, request.lastFrameImage ? 'last_frame' : undefined]) {
-      if (role && (!this.liveMetadata || !model.supported_frame_images?.includes(role))) throw new Error('Live listing no longer advertises the requested frame image. No paid call was made.');
+      if (role && (!this.liveMetadata || !model?.supported_frame_images?.includes(role))) throw new Error('Live listing no longer advertises the requested frame image. No paid call was made.');
     }
-
-    const supportedResolutions = this.asResolutions(model.supported_resolutions);
-    if (supportedResolutions.length && !supportedResolutions.includes(request.resolution)) {
-      throw new Error(`OpenRouter model "${request.model}" does not support resolution "${request.resolution}". Supported: ${supportedResolutions.join(', ')}.`);
-    }
-
-    if (model.supported_aspect_ratios?.length && !model.supported_aspect_ratios.includes(request.aspectRatio)) {
-      throw new Error(`OpenRouter model "${request.model}" does not support aspect ratio "${request.aspectRatio}". Supported: ${model.supported_aspect_ratios.join(', ')}.`);
-    }
-
-    if (request.seconds && model.supported_durations?.length && !model.supported_durations.includes(request.seconds)) {
-      throw new Error(`OpenRouter model "${request.model}" does not support ${request.seconds}-second clips. Supported durations: ${model.supported_durations.join(', ')}.`);
-    }
+    if ((request.referenceImage || request.referenceImages?.length) && this.liveMetadata && !model?.input_modalities?.includes('image')) throw new Error('Live model listing does not declare image input. No paid call was made.');
+    return prepareOpenRouterVideo(this.config.vault, request, {
+      url: VIDEO_MODELS_URL,
+      fetchedAt: this.liveMetadata ? new Date(this.modelCacheTimestamp).toISOString() : undefined,
+      model: this.liveMetadata ? model?.declaration : undefined,
+      unavailable: this.liveMetadata ? undefined : 'Live listing could not be read; local fallback is not provider acceptance.',
+    });
   }
 
   private async submitJob(request: ResolvedVideoGenerationRequest): Promise<OpenRouterVideoJob> {
     const prepared = request.prepared ?? await prepareOpenRouterVideo(this.config.vault, request);
+    const submittedAt = new Date().toISOString();
     try {
       const response = await ProviderHttpClient.requestOk({
         provider: 'openrouter', operation: 'video submission', timeoutMs: 120_000,
@@ -244,18 +239,18 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
       });
       return this.asJob(response.json);
     } catch (error) {
-      if (error instanceof ProviderHttpError && error.response.status === 404 && request.allowTraining !== true) {
-        throw new Error(error.technicalMessage + '. No eligible video endpoint satisfied routing (including provider.data_collection=deny). No training-capable fallback was attempted. Keep no-training routing, or explicitly choose allowTraining only after reviewing the provider policy.');
-      }
-      if (error instanceof ProviderHttpError && [400, 413, 422].includes(error.response.status)) {
-        throw new Error(error.technicalMessage + '. Sent source bytes: ' + (prepared.sourceBytes ?? 0) +
-          '; request UTF-8 bytes: ' + prepared.bodyBytes + '. Provider input/body limit is not documented. ' +
-          'Reduce media size or use caller-supplied HTTPS. OpenRouter documents submit 4xx as not billed.');
-      }
-      if (error instanceof ProviderHttpError && error.response.status >= 500) {
-        throw new Error(error.technicalMessage + '. Submission outcome is unknown and may be billed. Do not resubmit blindly; inspect OpenRouter activity first.');
-      }
-      throw error;
+      if (!(error instanceof ProviderHttpError)) throw error;
+      const status = error.response.status;
+      let message = error.technicalMessage;
+      const providerMessage = isRecord(error.response.json) && isRecord(error.response.json.error) ? getString(error.response.json.error.message) ?? message : message;
+      const offendingFields = ['aspect_ratio', 'resolution', 'size', 'duration', 'generate_audio', 'fps', 'seed', 'input_references', 'frame_images'].filter(field => providerMessage.includes(field));
+      if (offendingFields.length) message = 'Provider refused field(s) ' + offendingFields.join(', ') + ' for ' + request.model + ' task ' + (request.task ?? 'generate') + ': ' + providerMessage;
+      if (status === 404 && request.allowTraining !== true) message += '. No eligible video endpoint satisfied routing (including provider.data_collection=deny). No training-capable fallback was attempted.';
+      if ([400, 413, 422].includes(status)) message += '. Sent source bytes: ' + (prepared.sourceBytes ?? 0) + '; request UTF-8 bytes: ' + prepared.bodyBytes + '. Provider input/body limit is not documented. For size refusals reduce media or use caller HTTPS. OpenRouter documents submit 4xx as not billed.';
+      if (status >= 500) message += '. Submission outcome is unknown and may be billed. Inspect OpenRouter activity before any new submission.';
+      message += ' No automatic resubmission was attempted; the caller decides whether to retry.';
+      throw new VideoSubmissionError(message, { model: request.model, task: request.task ?? 'generate', httpStatus: status, providerMessage,
+        submittedAt, requestKeys: Object.keys(prepared.body).sort(), requestShape: videoRequestShape(prepared.body), offendingFields });
     }
 
   }
@@ -310,7 +305,6 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
       const response = await requestUrl({
         url: `${this.baseUrl}/videos/models`,
         method: 'GET',
-        headers: this.getHeaders(),
       });
 
       if (response.status < 200 || response.status >= 300) {
@@ -400,6 +394,7 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
 
     return {
       id,
+      declaration: value,
       name: getString(value.name),
       supported_resolutions: toStringArray(value.supported_resolutions),
       supported_aspect_ratios: toStringArray(value.supported_aspect_ratios),

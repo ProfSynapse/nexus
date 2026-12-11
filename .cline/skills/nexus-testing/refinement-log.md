@@ -314,3 +314,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid calls remain excluded. The owner later authorized one-vault synthetic in-app verification; mocked checks alone do not establish provider or in-app behavior.
 
 - 2026-12-11 follow-up: In-app discovery exposed configured providers with missing media tools. A real Settings + PromptManager test reproduced main's missed initial hydration notification only when the agent was constructed first. Publishing through the existing settings-adoption event fixes both orders without timers; the original path fails the new test.
+
+- 2026-12-11: Owner-reported source-edit rejection showed a dry-run pass was being read as provider acceptance. Added recorded-discovery task-control/body tests, refusal auditing and accepted keys/kinds evidence. Testing mock-honesty reference now distinguishes discovery, validation and acceptance. No paid/live model verification authorized; in-app dry runs remain local.

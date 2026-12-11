@@ -142,3 +142,16 @@ nexus use \
   `prompt check-generated-artifact`, don't expect the bytes inline.
 - **`action` overwrites** — `replace` needs anchor text (`start`/`end`); `create`
   refuses to clobber; append/prepend are safe additive writes.
+
+Video dry runs report per-field evidence and **provider acceptance: NOT VERIFIED
+for this model and task** until a local record matches a previously accepted
+request shape (keys and value kinds only). A matching shape does not verify new
+values, content, routing, successful output or timing. Edit/extend omit generation
+geometry, audio and seed controls without task-specific evidence; settings do not
+fill them in. Omni uploaded-video edits/extensions still require positive whole
+`seconds` per OpenRouter's editing guide. Published generation ratios are not
+verified for edits; keep the source padded for the first test. Unknown output
+resolution means the edit price estimate can be unknown. Provider refusals leave
+a failed artifact audit record (message, model/task, time and request keys) and
+are never automatically retried. CLI tool previews use `--dry-run=true` after
+`--`; an outer `--dry-run` only previews the CLI envelope.

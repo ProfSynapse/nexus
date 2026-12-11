@@ -37,7 +37,7 @@ describe('generateVideo schema follows the configured providers', () => {
     expect(properties.aspectRatio.enum).toEqual(['16:9', '9:16']);
     expect(properties.resolution.enum).toEqual(['360p', '720p', '1080p', '4k']);
     expect(properties.seconds.description).toContain('3-10s');
-    expect(properties.generateAudio.description).toMatch(/Always on, and false is rejected, on google: gemini-omni-1\.2-flash/);
+    expect(properties.generateAudio.description).toMatch(/Generation audio is always on; false is rejected for generation on google: gemini-omni-1\.2-flash/);
     expect(properties.negativePrompt.description).toMatch(/Added to the prompt/);
     expect(text).not.toMatch(/veo|kling|seedance|runway|grok|openrouter/i);
   });
