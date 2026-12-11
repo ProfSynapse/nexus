@@ -10,7 +10,8 @@ import { LLMProviderSettings, LLMProviderConfig } from '../../../types';
 import { IToolExecutor } from '../adapters/shared/ToolExecutionUtils';
 import { AdapterRegistry } from './AdapterRegistry';
 import { ModelDiscoveryService } from './ModelDiscoveryService';
-import { disposeMedia, isMediaPath, prepareMedia } from './MediaInput';
+import { ModelRegistry } from '../adapters/ModelRegistry';
+import { disposeMedia, isMediaPath, prepareMedia, withRecordingGuidance, type MediaBudget } from './MediaInput';
 import { FileContentService } from './FileContentService';
 import { StreamingOrchestrator, StreamingOptions, StreamYield, ConversationMessage } from './StreamingOrchestrator';
 import { VaultOperations } from '../../../core/VaultOperations';
@@ -308,22 +309,30 @@ export class LLMService {
       this.settings,
       this.toolExecutor
     );
-    // Pass messages straight through — input is already `ConversationMessage[]`
-    // post-M7, so the previous shallow-copy remap was a vestigial no-op. The
-    // 5-field preservation (tool_call_id / tool_calls / reasoning_details /
-    // thought_signature / name) is now guaranteed by type, not by an inline
-    // mapper. See docs/plans/canonical-message-pipeline-plan.md (Phase 3).
-    if (!options?.mediaPaths?.length) {
+    const provider = options?.provider || this.settings.defaultModel.provider;
+    const model = options?.model || this.settings.defaultModel.model;
+    const capabilities = options?.operationOrigin === 'native-chat' && options.tools?.length
+      ? ModelRegistry.findModel(provider, model)?.capabilities : undefined;
+    const canAttach = capabilities?.supportsAudioInput || capabilities?.supportsVideoInput;
+    if (!options?.mediaPaths?.length && !canAttach) {
       yield* orchestrator.generateResponseStream(messages, options);
       return;
     }
-    const provider = options.provider || this.settings.defaultModel.provider;
-    const model = options.model || this.settings.defaultModel.model;
     const adapter = this.adapterRegistry.getAdapter(provider);
     if (!adapter) throw new Error(`Provider not available: ${provider}`);
-    const media = await prepareMedia(this.vault, adapter, provider, model, options.mediaPaths, options.abortSignal);
+    const signal = options?.abortSignal;
+    const budget: MediaBudget = { paths: new Set(), declined: new Set(), totalBytes: 0, inlineBytes: 0 };
+    const media = options?.mediaPaths?.length
+      ? await prepareMedia(this.vault, adapter, provider, model, options.mediaPaths, signal, budget) : [];
+    const mediaAttachment = canAttach && adapter.name === provider ? {
+      provider, model, signal,
+      attach: async (path: string, confirm: () => Promise<boolean>) => {
+        media.push(...await prepareMedia(this.vault, adapter, provider, model, [path], signal, budget, confirm));
+      }
+    } : undefined;
     try {
-      yield* orchestrator.generateResponseStream(messages, { ...options, media });
+      const tools = mediaAttachment ? withRecordingGuidance(options?.tools ?? [], Boolean(capabilities?.supportsVideoInput)) : options?.tools;
+      yield* orchestrator.generateResponseStream(messages, { ...options, tools, media, mediaAttachment });
     } finally {
       await disposeMedia(media);
     }

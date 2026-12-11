@@ -68,6 +68,7 @@ export const TOOL_EXECUTION_POLICY_CATALOG: Readonly<Record<string, Readonly<Too
   'memoryManager/updateWorkspace': vaultWrite,
 
   'promptManager/archive': vaultWrite,
+  'promptManager/attachMedia': externalWrite,
   'promptManager/checkGeneratedArtifact': externalWrite,
   'promptManager/create': vaultWrite,
   'promptManager/execute': destructive,

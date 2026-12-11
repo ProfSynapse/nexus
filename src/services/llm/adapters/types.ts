@@ -14,6 +14,7 @@ export type SupportedProvider = 'openai' | 'openai-codex' | 'openrouter' | 'anth
 
 export interface GenerateOptions {
   media?: MediaInput[];
+  previousMediaCount?: number;
   abortSignal?: AbortSignal;
   model?: string;
   temperature?: number;

@@ -26,23 +26,32 @@ Type special characters to trigger context-aware suggestions:
 | `/` | Tool hints — browse and insert available tools |
 | `@` | Custom prompts — invoke saved prompts |
 | `[[` | Note links — reference vault notes inline |
-| `![[` | Attach a vault recording for GPT-6.3 Astra |
+| `![[` | Attach a vault recording for Astra or Gemini |
 | `#` | Workspace data — pull in workspace context |
 
 ---
 
 ## Ask about audio or video
 
-Choose **GPT-6.3 Astra**, type `![[`, select a recording from your vault, and ask a question. For example, try `![[Recordings/demo.mp4]] When does the warning first appear, and what does the presenter say then?`
+Choose **GPT-6.3 Astra** or a supported **Gemini** model. You can let the model find a recording or choose one yourself.
 
-- **Audio** works through OpenAI, ChatGPT (Codex), and OpenRouter. You can ask about speech, music, or background sounds in MP3, WAV, M4A, OGG, or audio WebM. Keep each clip under 20 minutes. Nexus limits inline audio to 50 MiB after base64 encoding. The provider may reject a smaller file if decoded audio exceeds 64 MiB.
-- **MP4 video** requires the direct OpenAI API. Nexus uploads the recording to OpenAI so Astra can inspect selected frames and listen to the soundtrack. Nexus requests deletion when the turn ends and sets a one-hour expiry in case cleanup fails. Nexus limits total media to 100 MiB per turn.
+- **Ask the model to choose.** Try “Find the newest MP3 in Recordings and tell me what interrupted the speaker.” Nexus can list the folder, then use `prompt attach-media "Recordings/daily meeting.mp3"`. Check the path, model and provider in the confirmation before selecting **Send recording**. Cancel to keep the file private.
+- **Choose the file yourself.** Type `![[`, pick a recording, and ask a question. You can also paste an exact vault path in an embed like `![[Recordings/demo.mp4]] When does the warning first appear, and what does the presenter say then?` Sending an embed shares the file directly. An ordinary link like `[[Recordings/demo.mp4]]` mentions the file without attaching it.
 
-Sending a media embed shares the recording with the selected provider. Use an ordinary link like `[[Recordings/demo.mp4]]` to mention a file without attaching it. Nexus keeps the path in chat history. Attach the file again to have Astra inspect it on a later turn. Retrying the same message sends its attachments again.
+| Model and connection | Audio | MP4 video |
+|---|---|---|
+| GPT-6.3 Astra through the OpenAI API | Yes | Yes |
+| GPT-6.3 Astra through ChatGPT (Codex) or OpenRouter | Yes | No |
+| Gemini through the Google API, including Gemini 4 Neon | Yes | Yes |
 
-For a one-shot `prompt execute` text request, put full vault paths in `contextFiles` alongside any notes. Use `gpt-6.3-astra` with `openai` or `openai-codex`, or `openai/gpt-6.3-astra` with `openrouter`.
+Use MP3, WAV, M4A, OGG or audio WebM. Google also accepts FLAC, AAC and Opus. Nexus stores the path in chat history. Attach the recording again for a fresh analysis on a later turn. Retrying a message sends its explicit embeds again.
 
-See OpenAI's [audio guide](https://developers.openai.com/api/docs/guides/audio-understanding) and [video guide](https://developers.openai.com/api/docs/guides/tools-video-understanding).
+- **Astra** accepts audio clips under 20 minutes. Nexus limits inline audio to 50 MiB after encoding. OpenAI may reject smaller files if decoded audio exceeds 64 MiB. For MP4, Nexus uploads a temporary file to OpenAI, requests deletion at the end of the turn and sets a one-hour expiry. OpenAI disables further Nexus tool calls while inspecting video, so ask for follow-up vault edits in a new message.
+- **Gemini** receives recordings inline. Nexus limits the combined encoded media to 95 MiB. Use a shorter clip if your model rejects a large request. All providers have a 100 MiB total limit in Nexus before encoding.
+
+For external CLI or MCP calls, use a `prompt execute` text request with full vault paths in `contextFiles` alongside any notes. Specify the provider and model, for example `google` with `gemini-4-neon`, or `openai` with `gpt-6.3-astra`. The interactive `prompt attach-media` command requires a running native chat turn.
+
+See OpenAI's [audio guide](https://developers.openai.com/api/docs/guides/audio-understanding) and [video guide](https://developers.openai.com/api/docs/guides/tools-video-understanding), and Google's [audio](https://ai.google.dev/gemini-api/docs/audio) and [video](https://ai.google.dev/gemini-api/docs/video-understanding) guides.
 
 ## Tool Calls
 

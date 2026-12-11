@@ -8,6 +8,7 @@
  * This enables tools to work on ALL platforms (desktop + mobile).
  */
 
+import type { ToolRuntimeContext } from '../../../../types/tools/ToolRuntimeContext';
 import { SupportedProvider } from '../types';
 import type { ToolExecutionOrigin } from '../../../../types/tools/ToolOperationTypes';
 
@@ -65,6 +66,7 @@ export interface ToolMetadata {
 }
 
 export interface ToolExecutionContext {
+  mediaAttachment?: ToolRuntimeContext['mediaAttachment'];
   sessionId?: string;
   workspaceId?: string;
   imageProvider?: 'google' | 'openrouter' | 'openai';

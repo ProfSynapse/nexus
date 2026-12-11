@@ -13,6 +13,7 @@ export function withMedia(
     if (input.kind === 'video') {
       return { type: 'input_video_reference', execution: 'server', file_id: input.fileId };
     }
+    if (input.kind === 'inlineVideo') throw new Error('Inline video requires Google.');
     return protocol === 'chat'
       ? { type: 'input_audio', input_audio: { data: input.data, format: input.format } }
       : { type: 'input_audio', audio_url: `data:${input.mime};base64,${input.data}` };

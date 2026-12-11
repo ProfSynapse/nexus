@@ -303,12 +303,14 @@ export class GoogleAdapter extends BaseAdapter {
         operation: 'streaming generation',
         method: 'POST',
         headers: this.buildGoogleHeaders(),
-        body: JSON.stringify(this.buildGenerateContentBody(request)),
+        body: JSON.stringify(this.buildGenerateContentBody(request, options?.media)),
         timeoutMs: this.isGemini4StandardModel(model) ? 900_000 : 120_000,
         signal: options?.abortSignal
       });
 
       const webSources = new Map<string, SearchResult>();
+      // Gemini emits complete function calls, sometimes in separate SSE frames.
+      let nextCallIndex = 0;
       yield* this.processNodeStream(nodeStream, {
         debugLabel: 'Google',
         yieldMetadataUpdates: true,
@@ -368,7 +370,8 @@ export class GoogleAdapter extends BaseAdapter {
           const parts = response.candidates?.[0]?.content?.parts || [];
           const toolCalls = parts
             .filter((part: GooglePart) => Boolean(part.functionCall))
-            .map((part: GooglePart, index: number) => {
+            .map((part: GooglePart) => {
+              const index = nextCallIndex++;
               const functionCall = part.functionCall;
               if (!functionCall) {
                 return null;
@@ -533,7 +536,7 @@ export class GoogleAdapter extends BaseAdapter {
       operation: 'generation',
       method: 'POST',
       headers: this.buildGoogleHeaders(),
-      body: JSON.stringify(this.buildGenerateContentBody(request)),
+      body: JSON.stringify(this.buildGenerateContentBody(request, options?.media)),
       timeoutMs: this.isGemini4StandardModel(model) ? 900_000 : 60_000
     });
     this.assertOk(response, `Google generation failed: HTTP ${response.status}`);
@@ -605,9 +608,22 @@ export class GoogleAdapter extends BaseAdapter {
       : `${this.baseUrl}/models/${encodedModel}:generateContent`;
   }
 
-  private buildGenerateContentBody(request: GoogleRequest): Record<string, unknown> {
+  private buildGenerateContentBody(request: GoogleRequest, media?: GenerateOptions['media']): Record<string, unknown> {
+    const contents = request.contents.slice();
+    if (media?.length) {
+      // Function responses also have role user. Keep the recording on the
+      // original prompt when replaying a tool turn, without mutating history.
+      let index = contents.length - 1;
+      while (index >= 0 && (contents[index].role !== 'user' || contents[index].parts?.some(p => p.functionResponse))) index--;
+      if (index < 0) throw new Error('Media requires a user message.');
+      const parts = media.map(input => {
+        if (input.kind === 'video') throw new Error('Gemini requires inline media.');
+        return { inlineData: { mimeType: input.mime, data: input.data } };
+      });
+      contents[index] = { ...contents[index], parts: [...parts, ...(contents[index].parts ?? [])] };
+    }
     return {
-      contents: request.contents,
+      contents,
       generationConfig: request.config.generationConfig,
       systemInstruction: request.config.systemInstruction,
       tools: request.config.tools,

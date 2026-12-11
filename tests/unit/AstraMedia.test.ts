@@ -100,7 +100,7 @@ describe('Astra recording input', () => {
     if (fail) await expect(run()).rejects.toThrow(/bad clip/);
     else expect(await run()).toContain('turn.completed');
     expect(calls).toEqual(['POST files', 'POST responses', 'DELETE files/file-temp']);
-    expect(tools).toEqual([expect.objectContaining({ name: 'getTools' }), { type: 'web_search' },
+    expect(tools).toEqual([{ type: 'web_search' },
       { type: 'video_read', execution: 'server' }]);
     expect(input).toEqual([...messages.slice(0, 2), { role: 'user', content: [
       { type: 'input_video_reference', execution: 'server', file_id: 'file-temp' },

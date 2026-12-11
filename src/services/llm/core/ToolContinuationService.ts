@@ -368,6 +368,7 @@ export class ToolContinuationService {
         {
           sessionId: options?.sessionId,
           workspaceId: options?.workspaceId,
+          mediaAttachment: options?.mediaAttachment?.provider === provider ? options.mediaAttachment : undefined,
           imageProvider: options?.imageProvider,
           imageModel: options?.imageModel,
           transcriptionProvider: options?.transcriptionProvider,

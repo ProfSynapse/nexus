@@ -171,13 +171,21 @@ export class OpenAIAdapter extends BaseAdapter {
 
   private applyMedia(params: OpenAIResponsesRequest, options?: GenerateOptions): void {
     if (!options?.media?.length) return;
-    // Stateful tool continuations already reference the original media.
-    if (!params.previous_response_id) {
+    // The previous response already holds earlier attachments. New recordings
+    // selected by a tool follow its function_call_output on this request only.
+    if (params.previous_response_id) {
+      const added = options.media.slice(options.previousMediaCount ?? options.media.length);
+      if (added.length && Array.isArray(params.input)) {
+        params.input = [...params.input, ...withMedia([{ role: 'user', content: 'Requested recording attached.' }], added)];
+      }
+    } else {
       const items = Array.isArray(params.input) ? params.input : [{ role: 'user', content: params.input }];
       params.input = withMedia(items, options.media);
     }
     if (options.media.some(input => input.kind === 'video')) {
-      params.tools = [...(params.tools ?? []), { type: 'video_read', execution: 'server' }];
+      // Hosted video rejects tools that hand control back to the client.
+      params.tools = [...(params.tools ?? []).filter(tool => tool.type !== 'function'),
+        { type: 'video_read', execution: 'server' }];
     }
   }
 

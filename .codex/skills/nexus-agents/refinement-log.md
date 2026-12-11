@@ -43,3 +43,5 @@ whole skill.
 - 2026-10-07 | Remote delegation reused prompt sub with a target and trusted runtime identity; generated catalogs and dispatch mutation checks caught routing regressions. | No procedure change.
 
 - 2026-10-07 | OpenClaw uses the existing prompt sub target path and trusted originating-chat context. No tool schema changed; existing tool verification guidance applied without correction. | No change to procedure.
+
+- 2026-12-11 | Recording selection needs a trusted per-turn callback. Documented eager registration for runtime context consumers in protocols/add-tool.md after checking LazyTool.execute and testing native dispatch.
