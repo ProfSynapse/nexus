@@ -25,6 +25,7 @@ import {
 } from './videoAdapterUtils';
 import { ProviderHttpClient, ProviderHttpError } from '../../llm/adapters/shared/ProviderHttpClient';
 import { prepareOpenRouterVideo, serializeVideoRequest, type PreparedVideoRequest } from '../OpenRouterVideoRequest';
+import { resolveVideoBilling, type VideoBilling } from '../VideoBilling';
 import { VIDEO_MODELS_URL, VideoSubmissionError, videoRequestShape } from '../VideoRequestEvidence';
 
 export interface OpenRouterVideoAdapterConfig {
@@ -55,7 +56,8 @@ interface OpenRouterVideoJob {
   output_url?: string;
   url?: string;
   error?: unknown;
-  costUSD?: number;
+  generationId?: string;
+  usage?: unknown;
 }
 
 export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
@@ -143,7 +145,7 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
       providerJobId: job.id,
       pollingUrl: job.polling_url,
       durationSeconds: request.seconds,
-      costUSD: job.costUSD,
+      billing: await this.readGenerationBilling(job),
     };
   }
 
@@ -184,9 +186,28 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
         providerJobId: current.id || job.providerJobId,
         pollingUrl: current.polling_url || job.pollingUrl,
         durationSeconds: job.request?.seconds,
-        costUSD: current.costUSD,
+        billing: await this.readGenerationBilling(current),
       },
     };
+  }
+
+  /** Metadata only: no video download, prompt or media resubmission. */
+  async lookupBilling(providerJobId: string, pollingUrl?: string): Promise<VideoBilling> {
+    try { return await this.readGenerationBilling(await this.pollJob({ id: providerJobId, polling_url: pollingUrl })); }
+    catch { return this.readGenerationBilling({ id: providerJobId }); }
+  }
+
+  private async readGenerationBilling(job: OpenRouterVideoJob): Promise<VideoBilling> {
+    const id = job.generationId ?? job.id;
+    if (!id) return resolveVideoBilling(job.usage, undefined, undefined, 'No generation id available');
+    try {
+      const response = await ProviderHttpClient.requestOk({ provider: 'openrouter', operation: 'video billing metadata',
+        url: this.baseUrl + '/generation?id=' + encodeURIComponent(id), method: 'GET',
+        headers: { Authorization: 'Bearer ' + this.config.apiKey }, timeoutMs: 10_000, retries: 0 });
+      const data = isRecord(response.json) && isRecord(response.json.data) ? response.json.data : undefined;
+      if (data?.id !== id) return resolveVideoBilling(job.usage, undefined, id, 'Generation record identity missing or mismatched');
+      return resolveVideoBilling(job.usage, response.json, id);
+    } catch { return resolveVideoBilling(job.usage, undefined, id, 'Read failed; no submission was retried'); }
   }
 
   async listModels(): Promise<VideoModelDeclaration[]> {
@@ -378,7 +399,8 @@ export class OpenRouterVideoAdapter implements VideoGenerationAdapter {
       output_url: getString(value.output_url),
       url: getString(value.url),
       error: value.error,
-      costUSD: isRecord(value.usage) ? getNumber(value.usage.cost) : undefined,
+      generationId: getString(value.generation_id),
+      usage: value.usage,
     };
   }
 

@@ -30,6 +30,8 @@ import type {
 import { readMp4Metadata, videoTimingWarnings, type VideoMetadata } from './Mp4Metadata';
 import { describeVideoRequest } from './OpenRouterVideoRequest';
 import { ArtifactJobStore } from '../artifacts/ArtifactJobStore';
+import { resolveVideoBilling, videoCostFields } from './VideoBilling';
+import { summarizeVideoRequest, videoOutputControls } from './VideoJobSummary';
 import { videoRequestShape } from './VideoRequestEvidence';
 import { VideoGenerationTimeoutError } from './VideoGenerationTypes';
 
@@ -85,8 +87,7 @@ export class VideoGenerationService {
 
     this.assertOutputAvailable(outputPath, request.overwrite);
     if (adapter instanceof OpenRouterVideoAdapter) resolved.prepared = await adapter.prepareRequest(resolved);
-    const summary = { seconds: resolved.seconds, aspectRatio: resolved.aspectRatio, resolution: resolved.resolution,
-      task: resolved.task, sourceMetadata: resolved.prepared?.sourceMetadata, warnings: resolved.prepared?.warnings };
+    const summary = summarizeVideoRequest(resolved);
     resolved.onJobAccepted = request.onJobAccepted ? job => request.onJobAccepted!({ ...job, outputPath, overwrite: request.overwrite, request: { ...summary, ...job.request } }) : undefined;
     let result: VideoGenerationAdapterResult;
     try {
@@ -110,10 +111,9 @@ export class VideoGenerationService {
       mimeType: result.mimeType,
       promptLength: request.prompt.length,
       videoSize: result.videoData.byteLength,
-      costUSD: result.costUSD,
+      ...videoCostFields(result.billing, result.costUSD),
       durationSeconds: measurements.outputMetadata?.durationSeconds,
-      aspectRatio: resolved.aspectRatio,
-      resolution: resolved.resolution,
+      ...videoOutputControls(summary),
       providerJobId: result.providerJobId,
       pollingUrl: result.pollingUrl,
       ...(resolved.retiredModel ? { requestedModel: resolved.retiredModel.id } : {}),
@@ -161,10 +161,9 @@ export class VideoGenerationService {
           mimeType: check.result.mimeType,
           promptLength: 0,
           videoSize: check.result.videoData.byteLength,
-          costUSD: check.result.costUSD,
+          ...videoCostFields(check.result.billing, check.result.costUSD),
           durationSeconds: measurements.outputMetadata?.durationSeconds,
-          aspectRatio: job.request?.aspectRatio || '16:9',
-          resolution: job.request?.resolution || '720p',
+          ...videoOutputControls(job.request ?? {}),
           providerJobId: check.result.providerJobId || latestProviderJobId,
           pollingUrl: check.result.pollingUrl || latestPollingUrl,
           note: `Video generation completed and saved to ${outputPath}.`,
@@ -202,6 +201,17 @@ export class VideoGenerationService {
       pollingUrl: latestPollingUrl,
       note: `Video generation is still running. The requested output path is ${outputPath}; check this job again later to save the completed media there.`,
     };
+  }
+
+  async refreshCompletedBilling(job: PendingVideoGenerationJob, result: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const adapter = this.adapters.get(job.provider);
+    const billing = adapter instanceof OpenRouterVideoAdapter ? await adapter.lookupBilling(job.providerJobId, job.pollingUrl)
+      : job.provider === 'openrouter' ? resolveVideoBilling(undefined, undefined, job.providerJobId, 'OpenRouter billing provider is not configured') : undefined;
+    const rest = { ...result };
+    delete rest.aspectRatio;
+    delete rest.resolution;
+    const fallback = typeof result.costUSD === 'number' ? result.costUSD : undefined;
+    return { ...rest, ...videoCostFields(billing, fallback), ...videoOutputControls(job.request ?? {}) };
   }
 
   hasAvailableProviders(): boolean {

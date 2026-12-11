@@ -10,6 +10,7 @@ import { getVideoModel } from '../../src/services/llm/types/VideoTypes';
 import { DEFAULT_LLM_PROVIDER_SETTINGS } from '../../src/types/llm/ProviderTypes';
 import * as readUrl from '../../src/services/video/ReadVideoUrl';
 
+import { ArtifactJobStore } from '../../src/services/artifacts/ArtifactJobStore';
 import listing from '../fixtures/openRouterVideoModels20261211.json';
 const evidence = { url: listing.url, fetchedAt: listing.fetchedAt, model: listing.data.find(x => x.id === 'google/gemini-omni-1.2-flash') };
 const modelReply = () => ({ status: 200, json: listing });
@@ -110,6 +111,49 @@ describe('OpenRouter source video', () => {
     expect(JSON.stringify(final.data)).toContain('Frame count differs'); expect(submissions).toBe(1);
     const again = await new CheckGeneratedArtifactTool(f.deps).execute({ jobId });
     expect(again.success).toBe(true); expect(f.vault.createBinary).toHaveBeenCalledTimes(1);
+  });
+  it('persists BYOK fee separately, repairs old completed edit controls and refreshes without media IO', async () => {
+    const f = fixture(); let posts = 0, downloads = 0, metadata = 0;
+    __setRequestUrlMock(async options => {
+      if (options.url.endsWith('/models')) return modelReply();
+      if (options.url.includes('/generation?')) {
+        metadata++; expect(options.method).toBe('GET'); expect(options.body).toBeUndefined();
+        expect([...new URL(options.url).searchParams.keys()]).toEqual(['id']);
+        return { status: 200, json: { data: { id: 'charge-job', total_cost: 0, is_byok: true, upstream_inference_cost: 0 } } };
+      }
+      if (options.url.includes('/content')) { downloads++; return { status: 200, arrayBuffer: sampleMp4(97, 24) }; }
+      if (options.method === 'POST') posts++;
+      return { status: options.method === 'POST' ? 202 : 200, json: { id: 'charge-job', generation_id: 'charge-job', status: 'completed', usage: { cost: 0, is_byok: true } } };
+    });
+    const generated = await new GenerateVideoTool(f.deps).execute(f.params);
+    expect(generated.success).toBe(true); expect(generated.data).toMatchObject({ cost: 'NOT REPORTED', billing: { openRouterCostUSD: 0, isByok: true, status: 'not_reported' }, outputControls: { aspectRatio: 'not sent for an edit', resolution: 'not sent for an edit' } });
+    const id = (generated.data as { jobId: string }).jobId; const store = new ArtifactJobStore(f.vault); const record = (await store.get(id))!;
+    expect(record.request?.aspectRatio).toBeUndefined(); expect(record.request?.resolution).toBeUndefined();
+    await store.update(id, { request: { ...record.request, aspectRatio: '16:9', resolution: '720p' }, result: { ...record.result, costUSD: 0, aspectRatio: '16:9', resolution: '720p' } });
+    const checked = await new CheckGeneratedArtifactTool(f.deps).execute({ jobId: id });
+    expect(checked.success).toBe(true); expect(checked.data).toMatchObject({ cost: 'NOT REPORTED' });
+    const saved = (await new ArtifactJobStore(f.vault).get(id))!;
+    expect(saved.result?.costUSD).toBeUndefined(); expect(saved.result?.aspectRatio).toBeUndefined(); expect(saved.result?.resolution).toBeUndefined();
+    expect(saved.request?.aspectRatio).toBeUndefined(); expect(saved.request?.resolution).toBeUndefined();
+    expect(saved.result?.billing).toMatchObject({ openRouterCostUSD: 0, isByok: true });
+    expect(posts).toBe(1); expect(downloads).toBe(1); expect(metadata).toBe(2); expect(f.vault.createBinary).toHaveBeenCalledTimes(1);
+    f.deps.llmSettings.providers.openrouter.enabled = false;
+    const offline = await new CheckGeneratedArtifactTool(f.deps).execute({ jobId: id });
+    expect(offline.success).toBe(true); expect(offline.data).toMatchObject({ cost: 'NOT REPORTED', billing: { status: 'not_reported', note: expect.stringContaining('not configured') } });
+    expect(metadata).toBe(2); expect(posts).toBe(1); expect(downloads).toBe(1);
+  });
+  it('keeps a completed output and reported video charge if generation billing lookup fails', async () => {
+    const f = fixture(); let posts = 0, lookups = 0;
+    __setRequestUrlMock(async options => {
+      if (options.url.endsWith('/models')) return modelReply();
+      if (options.url.includes('/generation?')) { lookups++; return { status: 500, json: { error: { message: 'Metadata not available' } } }; }
+      if (options.url.includes('/content')) return { status: 200, arrayBuffer: sampleMp4(97, 24) };
+      if (options.method === 'POST') posts++;
+      return { status: 200, json: { id: 'charge-job', status: 'completed', usage: { cost: 0.42, is_byok: false } } };
+    });
+    const result = await new GenerateVideoTool(f.deps).execute(f.params);
+    expect(result.success).toBe(true); expect(result.data).toMatchObject({ cost: 0.42, costUSD: 0.42, billing: { source: 'OpenRouter video status: usage.cost' } });
+    expect(posts).toBe(1); expect(lookups).toBe(1); expect(f.vault.createBinary).toHaveBeenCalledTimes(1);
   });
   it('handles a provider size refusal with its words and actual sent sizes', async () => {
     const f = fixture(); __setRequestUrlMock(async options => options.url.endsWith('/models') ? { status: 200, json: { data: [{ id: omni, supported_durations: [3, 4, 5, 6], supported_tasks: ['edit'], input_modalities: [{ type: 'video' }] }] } } : { status: 413, json: { error: { message: 'Clip too large for this endpoint' } } });

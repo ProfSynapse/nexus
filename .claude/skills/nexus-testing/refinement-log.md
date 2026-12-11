@@ -316,3 +316,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-11 follow-up: In-app discovery exposed configured providers with missing media tools. A real Settings + PromptManager test reproduced main's missed initial hydration notification only when the agent was constructed first. Publishing through the existing settings-adoption event fixes both orders without timers; the original path fails the new test.
 
 - 2026-12-11: Owner-reported source-edit rejection showed a dry-run pass was being read as provider acceptance. Added recorded-discovery task-control/body tests, refusal auditing and accepted keys/kinds evidence. Testing mock-honesty reference now distinguishes discovery, validation and acceptance. No paid/live model verification authorized; in-app dry runs remain local.
+
+- 2026-12-11: Video billing read found a zero BYOK platform fee with no direct provider charge. Added source-aware billing and cached completed-job regression tests. Testing mock-honesty now distinguishes platform fees from a full job cost. No generation submission or upload authorized.

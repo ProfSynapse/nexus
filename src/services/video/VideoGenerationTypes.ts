@@ -1,3 +1,4 @@
+import type { VideoBilling } from './VideoBilling';
 import type { VideoAspectRatio, VideoProvider, VideoResolution, VideoTask } from '../llm/types/VideoTypes';
 import type { RetiredModel } from '../llm/types/RetiredMediaModels';
 import type { VideoMetadata } from './Mp4Metadata';
@@ -15,6 +16,7 @@ export interface VideoEditInputs {
 }
 
 export interface VideoJobRequestSummary {
+  outputControls?: { aspectRatio: string; resolution: string };
   submissionOutcome?: 'accepted' | 'refused' | 'unknown';
   acceptedAt?: string;
   requestShape?: unknown;
@@ -74,6 +76,7 @@ export interface VideoGenerationAdapterResult {
   pollingUrl?: string;
   durationSeconds?: number;
   costUSD?: number;
+  billing?: VideoBilling;
 }
 
 export interface GenerateVideoResult {
@@ -85,9 +88,12 @@ export interface GenerateVideoResult {
   promptLength: number;
   videoSize: number;
   costUSD?: number;
+  billing?: VideoBilling;
+  cost?: number | 'NOT REPORTED';
   durationSeconds?: number;
-  aspectRatio: VideoAspectRatio;
-  resolution: VideoResolution;
+  aspectRatio?: VideoAspectRatio;
+  resolution?: VideoResolution;
+  outputControls?: { aspectRatio: string; resolution: string };
   providerJobId?: string;
   pollingUrl?: string;
   /** The retired model id the caller asked for, when it was replaced. */

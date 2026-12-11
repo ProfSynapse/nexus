@@ -86,3 +86,7 @@ until a local accepted-job record exists. A matching keys-and-kinds shape does
 not establish content/value acceptance or successful generation. Keep regression
 fixtures from real refusals, and snapshots of free discovery responses, distinct
 from mocked successful jobs.
+
+## A fee is not a full job cost
+
+Billing tests must distinguish missing metadata, a genuine zero, and a zero platform fee on a BYOK route whose provider charge is unreported. Preserve source and timestamp; never substitute a default zero or a platform fee for an unknown total. Completed-job metadata refresh must be tested without another media download or submission.

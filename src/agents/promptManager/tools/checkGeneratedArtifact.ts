@@ -9,6 +9,7 @@ import { ArtifactJobStore } from '../../../services/artifacts/ArtifactJobStore';
 import { VideoGenerationService } from '../../../services/video/VideoGenerationService';
 import type { PendingVideoGenerationJob } from '../../../services/video/VideoGenerationTypes';
 import type { VideoAspectRatio, VideoProvider, VideoResolution } from '../../../services/llm/types/VideoTypes';
+import { correctVideoJobSummary } from '../../../services/video/VideoJobSummary';
 import { isVideoMetadata } from '../../../services/video/Mp4Metadata';
 
 export interface CheckGeneratedArtifactParams extends CommonParameters {
@@ -30,7 +31,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
     super(
       'checkGeneratedArtifact',
       'Check Generated Artifact',
-      'Check a previously timed-out generated artifact job and save the completed output to its requested vault path.',
+      'Check a generated artifact job and save completed output. Completed video records refresh billing metadata without downloading or generating media; unknown total cost is NOT REPORTED.',
       '1.0.0'
     );
 
@@ -51,11 +52,17 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
         return this.prepareResult(false, undefined, `Generated artifact kind "${job.kind}" is not supported yet.`);
       }
       if (!job.providerJobId && job.status === 'failed') return this.prepareResult(false, { jobId: job.id, status: job.request?.submissionOutcome ?? 'failed', requestKeys: job.request?.requestKeys }, job.error ?? 'Submission was refused before a provider job existed.');
-      if (job.status === 'completed' && job.result) return this.prepareResult(true, { ...job.result, jobId: job.id });
 
       const provider = parseVideoProvider(job.provider);
       if (!provider) {
         return this.prepareResult(false, undefined, `Generated artifact provider "${job.provider}" is not supported for video jobs.`);
+      }
+
+      const request = correctVideoJobSummary(parseVideoRequest(job.request) ?? {});
+      if (job.status === 'completed' && job.result) {
+        const result = await this.videoService.refreshCompletedBilling({ ...job, provider, request }, job.result);
+        await this.jobStore.update(job.id, { result, request: { ...job.request, ...request, aspectRatio: request.aspectRatio, resolution: request.resolution, seconds: request.seconds } });
+        return this.prepareResult(true, { ...result, jobId: job.id });
       }
 
       const result = await this.videoService.finalizePendingJob({
@@ -65,7 +72,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
         providerJobId: job.providerJobId,
         pollingUrl: job.pollingUrl,
         overwrite: job.overwrite,
-        request: parseVideoRequest(job.request),
+        request,
       }, {
         pollIntervalMs: params.pollIntervalMs,
         timeoutMs: params.timeoutMs,
@@ -73,6 +80,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
 
       const updated = await this.jobStore.update(job.id, {
         status: result.status,
+        request: { ...job.request, ...request, aspectRatio: request.aspectRatio, resolution: request.resolution, seconds: request.seconds },
         providerJobId: result.providerJobId,
         pollingUrl: result.pollingUrl,
         error: result.status === 'failed' ? result.error : undefined,
@@ -131,6 +139,7 @@ function parseVideoRequest(request: Record<string, unknown> | undefined): Pendin
   }
 
   return {
+    requestKeys: Array.isArray(request.requestKeys) ? request.requestKeys.filter((v): v is string => typeof v === 'string') : undefined,
     seconds: typeof request.seconds === 'number' ? request.seconds : undefined,
     aspectRatio: parseAspectRatio(request.aspectRatio),
     resolution: parseResolution(request.resolution),
