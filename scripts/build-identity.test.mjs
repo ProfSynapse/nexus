@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
@@ -18,6 +18,9 @@ test('real Git clean, tracked-dirty, untracked and unknown builds remain disting
     git(['-c', 'user.name=Nexus build test', '-c', 'user.email=nexus@example.invalid', '-c', 'core.hooksPath=', '-c', 'commit.gpgSign=false', 'commit', '--quiet', '-m', 'fixture']);
     const commit = git(['rev-parse', 'HEAD']);
     assert.deepEqual(readBuildIdentity(dir), { commit, dirty: false });
+    const archive = join(dir, 'unpacked-archive');
+    mkdirSync(archive);
+    assert.deepEqual(readBuildIdentity(archive), { commit: null, dirty: null });
     writeFileSync(join(dir, 'source.txt'), 'changed code');
     assert.deepEqual(readBuildIdentity(dir), { commit, dirty: true });
     writeFileSync(join(dir, 'source.txt'), 'committed code');
@@ -35,6 +38,6 @@ test('actual esbuild definition reaches the browser-safe runtime as the exact so
       platform: 'browser', format: 'cjs', define: { __NEXUS_BUILD_IDENTITY__: JSON.stringify(metadata) } });
     const exported = { exports: {} };
     new Function('module', result.outputFiles[0].text)(exported);
-    assert.deepEqual(exported.exports.getBuildIdentity(), metadata);
+    assert.deepEqual(exported.exports.getBuildIdentity(), { ...metadata, state: metadata.commit === null || metadata.dirty === null ? 'unknown' : metadata.dirty ? 'dirty' : 'clean' });
   }
 });

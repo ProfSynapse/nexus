@@ -1,10 +1,11 @@
 import type { ResolvedVideoGenerationRequest, VideoJobRequestSummary } from './VideoGenerationTypes';
+import { getBuildIdentity, parseBuildIdentity } from '../../utils/buildIdentity';
 
 /** Summaries describe the wire body, never inherited settings. requestKeys are
  * also available on older accepted jobs, so a completed read can repair them.
  */
 export function correctVideoJobSummary(request: VideoJobRequestSummary): VideoJobRequestSummary {
-  const corrected = { ...request };
+  const corrected = { ...request, pluginBuild: parseBuildIdentity(request.pluginBuild) };
   if (!request.requestKeys) return corrected; // Older jobs without evidence remain unknown.
   const omitted = 'not sent for ' + (request.task === 'edit' ? 'an edit' : request.task === 'extend' ? 'an extension' : 'this request');
   corrected.outputControls = {
@@ -19,6 +20,7 @@ export function correctVideoJobSummary(request: VideoJobRequestSummary): VideoJo
 
 export function summarizeVideoRequest(request: ResolvedVideoGenerationRequest): VideoJobRequestSummary {
   return correctVideoJobSummary({
+    pluginBuild: getBuildIdentity(),
     seconds: request.seconds, aspectRatio: request.aspectRatio, resolution: request.resolution,
     sourceUrlCheck: request.prepared?.sourceUrlCheck ? { ...request.prepared.sourceUrlCheck, path: '[redacted]', query: '[redacted]' } : undefined,
     task: request.task, sourceMetadata: request.prepared?.sourceMetadata, warnings: request.prepared?.warnings,

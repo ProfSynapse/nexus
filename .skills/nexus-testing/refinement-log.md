@@ -324,3 +324,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-11 | A conservative task filter silently removed an explicit cost control; a real HappyWan edit consequently used the dearer provider default. | Added sent-or-refused coverage for every fixture model/task/control, mutation proof, and live-rate exposure with unmeasured source formulas to `references/mock-honesty.md`.
 
 - 2026-12-11 | The installed development bundle retained the release manifest and showed only copy time, leaving its commit unverifiable to callers; command help also hid an accepted file transport. | Added installed-hash/build-stamp and synthetic CLI transport evidence guidance in `references/mock-honesty.md`. No reload during an active paid lane.
+
+- 2026-12-11 | A dry-run stamp alone cannot attribute a paid job across a later plugin reload. | Added distinct submit/check build evidence and legacy-unknown guidance to `references/mock-honesty.md`; tests cover persisted acceptance, refusal, completion and resumed receipts, plus plain plugin version output.

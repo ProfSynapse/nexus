@@ -105,3 +105,9 @@ source-commit/dirty-state stamp, not its manifest version or copy timestamp.
 Keep the installed commit distinct from a newer, uninstalled PR head. Verify
 file transport through the real CLI with synthetic input; a private-address
 refusal proves the transport reached the tool without a media fetch.
+
+
+A resumed paid job retains its submitting build, even if a different build
+finishes or checks it later. Test with distinct submit/check stamps and assert
+the stored request and returned receipt; legacy receipts stay unknown. Check
+plain version against the selected plugin resource, not the shared CLI bundle.

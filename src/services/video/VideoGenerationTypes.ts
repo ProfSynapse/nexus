@@ -3,6 +3,7 @@ import type { VideoAspectRatio, VideoProvider, VideoResolution, VideoTask, Video
 import type { RetiredModel } from '../llm/types/RetiredMediaModels';
 import type { VideoMetadata } from './Mp4Metadata';
 import type { PreparedVideoRequest } from './OpenRouterVideoRequest';
+import type { BuildIdentity } from '../../utils/buildIdentity';
 
 export interface VideoEditInputs {
   sourceVideoPath?: string;
@@ -16,6 +17,8 @@ export interface VideoEditInputs {
 }
 
 export interface VideoJobRequestSummary {
+  /** Immutable submitting build; never replaced by the build that polls later. */
+  pluginBuild?: BuildIdentity;
   outputControls?: { aspectRatio: string; resolution: string };
   sourceUrlCheck?: { host: string; port: number; path: string; query: string; resolver: string; checkedAt: string; measurement: string };
   submissionOutcome?: 'accepted' | 'refused' | 'unknown';
@@ -85,6 +88,7 @@ export interface VideoGenerationAdapterResult {
 }
 
 export interface GenerateVideoResult {
+  pluginBuild?: BuildIdentity;
   status: 'completed';
   path: string;
   provider: VideoProvider;
@@ -125,6 +129,7 @@ export interface VideoGenerationCheckOptions {
 }
 
 export interface PendingVideoGenerationResult {
+  pluginBuild?: BuildIdentity;
   status: 'in_progress';
   path: string;
   provider: VideoProvider;
@@ -135,6 +140,7 @@ export interface PendingVideoGenerationResult {
 }
 
 export interface FailedVideoGenerationResult {
+  pluginBuild?: BuildIdentity;
   status: 'failed';
   path: string;
   provider: VideoProvider;

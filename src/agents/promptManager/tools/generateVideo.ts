@@ -11,6 +11,7 @@ import { describeModelsByProvider, groupModels } from '../../../services/llm/med
 import { VideoGenerationService } from '../../../services/video/VideoGenerationService';
 import { redactVideoUrlError } from '../../../services/video/PublicVideoUrl';
 import { VideoSubmissionError } from '../../../services/video/VideoRequestEvidence';
+import { getBuildIdentity } from '../../../utils/buildIdentity';
 import { VideoGenerationTimeoutError } from '../../../services/video/VideoGenerationTypes';
 import type { VideoEditInputs } from '../../../services/video/VideoGenerationTypes';
 import { ArtifactJobStore, type ArtifactJobRecord } from '../../../services/artifacts/ArtifactJobStore';
@@ -85,12 +86,13 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
 
   async execute(params: GenerateVideoParams): Promise<CommonResult> {
     let acceptedId: string | undefined;
+    const pluginBuild = getBuildIdentity();
     try {
       if (params.dryRun) return this.prepareResult(true, await this.videoService.dryRun(params));
       const result = await this.videoService.generate({
         ...params,
         onJobAccepted: async accepted => {
-          const job = await this.jobStore.create({ ...accepted, kind: 'video', request: accepted.request ? { ...accepted.request } : undefined });
+          const job = await this.jobStore.create({ ...accepted, kind: 'video', request: { ...accepted.request, pluginBuild } });
           acceptedId = job.id;
         },
         prompt: params.prompt,
@@ -117,12 +119,12 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
         try {
           const record = await this.jobStore.create({ kind: 'video', provider: 'openrouter', model: error.details.model,
             providerJobId: '', status: 'failed', outputPath: params.outputPath, error: error.details.providerMessage,
-            request: { ...error.details, submissionOutcome: refused ? 'refused' : 'unknown' },
+            request: { ...error.details, pluginBuild, submissionOutcome: refused ? 'refused' : 'unknown' },
           });
           const refusalCount = (await this.jobStore.list()).filter(job => job.model === error.details.model && job.request?.task === error.details.task && job.request?.submissionOutcome === 'refused').length;
-          return this.prepareResult(false, { status: refused ? 'refused' : 'unknown', jobId: record.id, refusalCount, offendingFields: error.details.offendingFields, requestKeys: error.details.requestKeys }, error.message);
+          return this.prepareResult(false, { pluginBuild, status: refused ? 'refused' : 'unknown', jobId: record.id, refusalCount, offendingFields: error.details.offendingFields, requestKeys: error.details.requestKeys }, error.message);
         } catch (storeError) {
-          return this.prepareResult(false, { status: refused ? 'refused' : 'unknown', requestKeys: error.details.requestKeys }, error.message + ' Audit record could not be saved: ' + String(storeError));
+          return this.prepareResult(false, { pluginBuild, status: refused ? 'refused' : 'unknown', requestKeys: error.details.requestKeys }, error.message + ' Audit record could not be saved: ' + String(storeError));
         }
       }
       if (error instanceof VideoGenerationTimeoutError) {
@@ -140,7 +142,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
             outputPath,
             overwrite: params.overwrite === true,
             promptPreview: redactVideoUrlError(params.prompt.slice(0, 240), params.sourceVideoUrl),
-            request: error.details.request ? { ...error.details.request } : undefined,
+            request: { ...error.details.request, pluginBuild },
           })
           : null;
         } catch (storeError) {
@@ -151,6 +153,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
           false,
           {
             status: 'in_progress',
+            pluginBuild,
             jobId: job?.id,
             path: outputPath,
             provider: error.details.provider,
@@ -173,7 +176,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       }
       return this.prepareResult(
         false,
-        acceptedId ? { jobId: acceptedId, status: 'in_progress', note: 'Accepted job recorded; use check-generated-artifact. Do not submit again.' } : undefined,
+        acceptedId ? { pluginBuild, jobId: acceptedId, status: 'in_progress', note: 'Accepted job recorded; use check-generated-artifact. Do not submit again.' } : { pluginBuild },
         `Video generation failed: ${error instanceof Error ? error.message : String(error)}`
       );
     }

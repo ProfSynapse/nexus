@@ -1,7 +1,7 @@
 import { App, normalizePath, TFolder, Vault } from 'obsidian';
 import type { LLMProviderSettings } from '../../types/llm/ProviderTypes';
 import { tryResolveVaultPath } from '../../core/vaultPath';
-import { getBuildIdentity } from '../../utils/buildIdentity';
+import { getBuildIdentity, parseBuildIdentity } from '../../utils/buildIdentity';
 import {
   buildVideoProviderAvailability,
   resolveDefaultVideoSelection,
@@ -106,6 +106,7 @@ export class VideoGenerationService {
     const measurements = this.measureResult(result.videoData, resolved.prepared?.sourceMetadata, resolved.prepared?.warnings);
     return {
       ...measurements,
+      pluginBuild: summary.pluginBuild,
       status: 'completed',
       path: outputPath,
       provider: resolved.provider,
@@ -156,6 +157,7 @@ export class VideoGenerationService {
         const measurements = this.measureResult(check.result.videoData, job.request?.sourceMetadata, job.request?.warnings);
         return {
           ...measurements,
+          pluginBuild: parseBuildIdentity(job.request?.pluginBuild),
           status: 'completed',
           path: outputPath,
           provider: job.provider,
@@ -175,6 +177,7 @@ export class VideoGenerationService {
       if (check.status === 'failed') {
         return {
           status: 'failed',
+          pluginBuild: parseBuildIdentity(job.request?.pluginBuild),
           path: outputPath,
           provider: job.provider,
           model: job.model,
@@ -196,6 +199,7 @@ export class VideoGenerationService {
 
     return {
       status: 'in_progress',
+      pluginBuild: parseBuildIdentity(job.request?.pluginBuild),
       path: outputPath,
       provider: job.provider,
       model: job.model,
@@ -213,7 +217,7 @@ export class VideoGenerationService {
     delete rest.aspectRatio;
     delete rest.resolution;
     const fallback = typeof result.costUSD === 'number' ? result.costUSD : undefined;
-    return { ...rest, ...videoCostFields(billing, fallback), ...videoOutputControls(job.request ?? {}) };
+    return { ...rest, pluginBuild: parseBuildIdentity(job.request?.pluginBuild ?? result.pluginBuild), ...videoCostFields(billing, fallback), ...videoOutputControls(job.request ?? {}) };
   }
 
   hasAvailableProviders(): boolean {

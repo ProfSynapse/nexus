@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "d0091a54898fbecc";
+export const NEXUS_CLI_ASSETS_HASH = "33d86e30389692f0";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -298,6 +298,34 @@ function formatContextSnapshot(snapshot) {
   return lines.join("\\n") + "\\n";
 }
 
+// src/utils/buildIdentity.ts
+function parseBuildIdentity(value) {
+  if (!value || typeof value !== "object") return { commit: null, dirty: null, state: "unknown" };
+  const raw = value;
+  const commit = typeof raw.commit === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(raw.commit) ? raw.commit : null;
+  const dirty = typeof raw.dirty === "boolean" ? raw.dirty : null;
+  return { commit, dirty, state: commit === null || dirty === null ? "unknown" : dirty ? "dirty" : "clean" };
+}
+var NEXUS_BUILD_RESOURCE_URI = "nexus://build";
+function formatBuildIdentity(identity) {
+  return \`source commit: \${identity.commit ?? "UNKNOWN"}; working tree: \${identity.state.toUpperCase()}\`;
+}
+
+// cli/version.ts
+function parsePluginBuildSnapshot(result) {
+  const response = result;
+  const text = response?.contents?.find((c) => c.uri === NEXUS_BUILD_RESOURCE_URI)?.text;
+  if (typeof text !== "string") throw new Error("Plugin build UNKNOWN: this plugin did not return build metadata.");
+  const value = JSON.parse(text);
+  if (!value || typeof value !== "object" || !("pluginBuild" in value)) throw new Error("Plugin build UNKNOWN: this plugin does not expose build metadata.");
+  const raw = value;
+  return { vault: typeof raw.vault === "string" ? raw.vault : null, pluginBuild: parseBuildIdentity(raw.pluginBuild) };
+}
+function formatPluginBuildSnapshot(snapshot) {
+  return \`Nexus plugin (\${snapshot.vault ?? "vault UNKNOWN"}): \${formatBuildIdentity(snapshot.pluginBuild)}
+\`;
+}
+
 // cli/commandLine.ts
 var CONTEXT_VALUE_FLAGS = /* @__PURE__ */ new Set([
   "memory",
@@ -308,7 +336,7 @@ var CONTEXT_VALUE_FLAGS = /* @__PURE__ */ new Set([
   "operation-id",
   "vault"
 ]);
-var CONTEXT_BOOLEAN_FLAGS = /* @__PURE__ */ new Set(["json", "dry-run", "help"]);
+var CONTEXT_BOOLEAN_FLAGS = /* @__PURE__ */ new Set(["json", "dry-run", "help", "version"]);
 var TRANSPORT_FLAG_RE = /^([a-z0-9][a-z0-9-]*)-(stdin|file)$/;
 function parseTransportFlag(token) {
   if (!token.startsWith("--")) return null;
@@ -328,7 +356,7 @@ var MISPLACEABLE_CONTEXT_FLAGS = /* @__PURE__ */ new Set([
   "json",
   "dry-run"
 ]);
-var VERBS = ["tools", "use", "playbook", "context", "vaults", "doctor", "help"];
+var VERBS = ["tools", "use", "playbook", "context", "vaults", "doctor", "version", "help"];
 function editDistance(a, b) {
   const rows = Array.from({ length: a.length + 1 }, (_, i) => {
     const row = new Array(b.length + 1).fill(0);
@@ -774,6 +802,9 @@ function buildUsage() {
   }
   return \`nexus \\u2014 drive a running Nexus (Obsidian) vault from the shell (no MCP config)
 
+Plugin build: UNKNOWN in offline help. Read the selected vault's live source
+commit and CLEAN / DIRTY / UNKNOWN state with nexus version --vault <name>.
+
 Two verbs: DISCOVER what you can do, then EXECUTE. Discovery returns schemas, never
 vault content \\u2014 don't loop it hunting for data. Search/list return LOCATIONS; read
 before you act. You cannot escape the vault (no ../~/absolute paths).
@@ -791,6 +822,7 @@ COMMANDS
                                      session and its workspace (read-only)
   nexus vaults                       List open Nexus vaults (live sockets + vault folder)
   nexus doctor [--vault <name>]      Check connectivity and SQLite cache persistence
+  nexus version [--vault <name>]     Read the running plugin's source build (alias: --version)
   nexus --help                       This manual
 
 AVAILABLE VAULTS  (live; refreshed whenever help runs)
@@ -957,9 +989,26 @@ Run \\\`nexus --help\\\` for the manual.
 \`);
     return 2;
   }
-  const cmd = positionals[0];
+  if (flags.version === true && positionals.length && positionals[0] !== "version") {
+    process.stderr.write("Use nexus --version without another command.\\n");
+    return 2;
+  }
+  const cmd = flags.version === true ? "version" : positionals[0];
   const asJson = flags.json === true;
   const vaultFlag = typeof flags.vault === "string" ? flags.vault : void 0;
+  if (cmd === "version") {
+    try {
+      return await withClient(vaultFlag, async (client) => {
+        const snapshot = parsePluginBuildSnapshot(await client.readResource(NEXUS_BUILD_RESOURCE_URI));
+        process.stdout.write(asJson ? JSON.stringify(snapshot, null, 2) + "\\n" : formatPluginBuildSnapshot(snapshot));
+        return 0;
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stdout.write(asJson ? JSON.stringify({ vault: vaultFlag ?? null, pluginBuild: parseBuildIdentity(void 0), error: message }, null, 2) + "\\n" : "Nexus plugin build: UNKNOWN; " + message + "\\n");
+      return 1;
+    }
+  }
   if (!cmd) {
     process.stdout.write(buildUsage());
     return 0;

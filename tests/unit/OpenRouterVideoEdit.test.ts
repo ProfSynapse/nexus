@@ -10,6 +10,7 @@ import { getVideoModel } from '../../src/services/llm/types/VideoTypes';
 import { DEFAULT_LLM_PROVIDER_SETTINGS } from '../../src/types/llm/ProviderTypes';
 import * as publicUrl from '../../src/services/video/PublicVideoUrl';
 import * as readUrl from '../../src/services/video/ReadVideoUrl';
+import * as buildIdentity from '../../src/utils/buildIdentity';
 
 import { ArtifactJobStore } from '../../src/services/artifacts/ArtifactJobStore';
 import listing from '../fixtures/openRouterVideoModels20261211.json';
@@ -92,6 +93,8 @@ describe('OpenRouter source video', () => {
     expect(result.error).toContain('maximum is 15s');
   });
   it('persists before polling; a fresh tool resumes the edit and measures the output', async () => {
+    const submittedBuild = { commit: 'a'.repeat(40), dirty: true, state: 'dirty' as const };
+    const identitySpy = jest.spyOn(buildIdentity, 'getBuildIdentity').mockReturnValue(submittedBuild);
     const f = fixture(); let complete = false; let submissions = 0;
     __setRequestUrlMock(async options => {
       if (options.url.endsWith('/models')) return { status: 200, json: { data: [{ id: omni, supported_durations: [3, 4, 5, 6], supported_tasks: ['generate', 'edit', 'extend'], input_modalities: [{ type: 'video' }] }] } };
@@ -101,17 +104,22 @@ describe('OpenRouter source video', () => {
       return { status: 200, json: { status: complete ? 'completed' : 'pending', usage: complete ? { cost: 0.31 } : undefined } };
     });
     const initial = await new GenerateVideoTool(f.deps).execute({ ...f.params, timeoutMs: 1, pollIntervalMs: 1 });
-    expect(initial.data).toMatchObject({ status: 'in_progress', sourceMetadata: { frameCount: 121 } });
+    expect(initial.data).toMatchObject({ status: 'in_progress', pluginBuild: submittedBuild, sourceMetadata: { frameCount: 121 } });
     const jobId = (initial.data as { jobId: string }).jobId;
     expect(jobId).toMatch(/^artifact_/);
+    expect((await new ArtifactJobStore(f.vault).get(jobId))?.request?.pluginBuild).toEqual(submittedBuild);
     expect(Array.from(f.records.values()).join('')).not.toMatch(/base64,|never-real-key|sourceVideoUrl/);
     complete = true;
+    identitySpy.mockReturnValue({ commit: 'b'.repeat(40), dirty: false, state: 'clean' });
     const final = await new CheckGeneratedArtifactTool(f.deps).execute({ jobId });
     expect(final.success).toBe(true);
+    expect(final.data).toMatchObject({ pluginBuild: submittedBuild });
     expect(final.data).toMatchObject({ sourceMetadata: { frameCount: 121, frameRate: 30 }, outputMetadata: { frameCount: 97, frameRate: 24 }, durationSeconds: 97 / 24, costUSD: 0.31 });
     expect(JSON.stringify(final.data)).toContain('Frame count differs'); expect(submissions).toBe(1);
     const again = await new CheckGeneratedArtifactTool(f.deps).execute({ jobId });
     expect(again.success).toBe(true); expect(f.vault.createBinary).toHaveBeenCalledTimes(1);
+    expect(again.data).toMatchObject({ pluginBuild: submittedBuild });
+    expect((await new ArtifactJobStore(f.vault).get(jobId))?.request?.pluginBuild).toEqual(submittedBuild);
   });
   it('persists BYOK fee separately, repairs old completed edit controls and refreshes without media IO', async () => {
     const f = fixture(); let posts = 0, downloads = 0, metadata = 0;
@@ -162,6 +170,8 @@ describe('OpenRouter source video', () => {
     expect(result.error).toMatch(/Clip too large.*source bytes:.*request UTF-8 bytes:.*not documented.*not billed/s);
   });
   it('records the actual aspect_ratio refusal with its field, keys, count and no automatic retry', async () => {
+    const submittedBuild = { commit: 'a'.repeat(40), dirty: true, state: 'dirty' as const };
+    const identitySpy = jest.spyOn(buildIdentity, 'getBuildIdentity').mockReturnValue(submittedBuild);
     const f = fixture(); let posts = 0;
     const providerMessage = 'This model does not accept aspect_ratio (or a size that implies one) when task is edit.';
     __setRequestUrlMock(async options => options.url.endsWith('/models') ? modelReply() : (++posts, { status: 400, json: { error: { message: providerMessage } } }));
@@ -170,10 +180,14 @@ describe('OpenRouter source video', () => {
     expect(result.error).toContain(providerMessage); expect(posts).toBe(1);
     expect(result.data).toMatchObject({ status: 'refused', refusalCount: 1, offendingFields: ['aspect_ratio', 'size'] });
     const jobId = (result.data as { jobId: string }).jobId;
+    expect(result.data).toMatchObject({ pluginBuild: submittedBuild });
+    expect((await new ArtifactJobStore(f.vault).get(jobId))?.request?.pluginBuild).toEqual(submittedBuild);
     const events = Array.from(f.records.values()).join('');
     expect(events).toContain(providerMessage); expect(events).toContain('submittedAt'); expect(events).toContain('requestKeys');
     expect(events).not.toMatch(/Restyle as|source.mp4|style.png|data:video|never-real-key/);
+    identitySpy.mockReturnValue({ commit: 'b'.repeat(40), dirty: false, state: 'clean' });
     const checked = await new CheckGeneratedArtifactTool(f.deps).execute({ jobId });
+    expect(checked.data).toMatchObject({ pluginBuild: submittedBuild });
     expect(checked.success).toBe(false); expect(checked.error).toBe(providerMessage); expect(posts).toBe(1);
     const preview = await new GenerateVideoTool(f.deps).execute({ ...f.params, dryRun: true });
     expect(preview.data).toMatchObject({ refusalCount: 1, acceptance: 'provider acceptance: NOT VERIFIED for this model and task' });

@@ -10,6 +10,7 @@ import { VideoGenerationService } from '../../../services/video/VideoGenerationS
 import type { PendingVideoGenerationJob } from '../../../services/video/VideoGenerationTypes';
 import type { VideoAspectRatio, VideoProvider, VideoResolution } from '../../../services/llm/types/VideoTypes';
 import { correctVideoJobSummary } from '../../../services/video/VideoJobSummary';
+import { parseBuildIdentity } from '../../../utils/buildIdentity';
 import { isVideoMetadata } from '../../../services/video/Mp4Metadata';
 
 export interface CheckGeneratedArtifactParams extends CommonParameters {
@@ -51,7 +52,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
       if (job.kind !== 'video') {
         return this.prepareResult(false, undefined, `Generated artifact kind "${job.kind}" is not supported yet.`);
       }
-      if (!job.providerJobId && job.status === 'failed') return this.prepareResult(false, { jobId: job.id, status: job.request?.submissionOutcome ?? 'failed', requestKeys: job.request?.requestKeys }, job.error ?? 'Submission was refused before a provider job existed.');
+      if (!job.providerJobId && job.status === 'failed') return this.prepareResult(false, { pluginBuild: parseBuildIdentity(job.request?.pluginBuild), jobId: job.id, status: job.request?.submissionOutcome ?? 'failed', requestKeys: job.request?.requestKeys }, job.error ?? 'Submission was refused before a provider job existed.');
 
       const provider = parseVideoProvider(job.provider);
       if (!provider) {
@@ -139,6 +140,7 @@ function parseVideoRequest(request: Record<string, unknown> | undefined): Pendin
   }
 
   return {
+    pluginBuild: parseBuildIdentity(request.pluginBuild),
     requestKeys: Array.isArray(request.requestKeys) ? request.requestKeys.filter((v): v is string => typeof v === 'string') : undefined,
     seconds: typeof request.seconds === 'number' ? request.seconds : undefined,
     aspectRatio: parseAspectRatio(request.aspectRatio),
