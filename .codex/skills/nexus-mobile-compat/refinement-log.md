@@ -112,3 +112,5 @@ The new modules (trace compactor, tool-result trimming, turn checkpoints) add no
 - 2026-12-08: Image model update exercised the existing procedure. No procedure change; image-specific live findings recorded in nexus-model-updates.
 
 - 2026-12-08 follow-up: Mask PNG processing uses bounded Web Compression Streams, with no new dependencies, canvas color conversion, or Node imports. Existing graph and store checks apply; no procedure change.
+
+- 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid/live-plugin checks were explicitly excluded by the task; mocked checks do not establish provider or in-app behavior.

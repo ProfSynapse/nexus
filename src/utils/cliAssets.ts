@@ -7,7 +7,7 @@
  */
 
 /** Combined content hash — used to detect and refresh a stale on-disk install. */
-export const NEXUS_CLI_ASSETS_HASH = "9dd80cdf09967f13";
+export const NEXUS_CLI_ASSETS_HASH = "1cf12981e0bdccf3";
 
 /** Bundled standalone `nexus` CLI (written to <dataDir>/nexus-cli.js). */
 export const NEXUS_CLI_JS = `#!/usr/bin/env node
@@ -1260,6 +1260,10 @@ Everything else — the flag table, per-tool schemas, syntax rules, the live
 per-vault catalog (including any enabled app agents) — comes from \`nexus --help\`,
 \`nexus tools <tool>\`, and \`nexus playbook <name>\`. Prefer those over guessing;
 they're always current.
+For OpenRouter source-video edits, load \`nexus playbook prompt\` and discover
+\`prompt generate-video\`. Start with its dry run to inspect external media
+disclosure, no-training routing, exact sample counts, framing and estimated cost.
+Nexus never hosts a source file or guarantees frame-preserving edits.
 `;
 
 /** AGENTS.md pointer block for Codex / skill-less agents. */
@@ -1484,6 +1488,27 @@ Full live schema: \`nexus tools prompt execute\`. Saved prompts: \`prompt list\`
 5. **Run** \`prompt execute --prompts '[ … ]'\`. For images/audio/video it returns a
    job — poll \`prompt check-generated-artifact\`.
 6. **Checkpoint** with \`memory create-state\`.
+
+## Video editing through OpenRouter
+
+Use \`prompt generate-video\` with \`outputPath\`, a style prompt, and exactly one
+source: \`sourceVideoPath\` (vault-relative MP4, only models accepting video data
+URLs) or a caller-supplied \`sourceVideoUrl\` (public HTTPS, desktop measurement).
+Nexus never hosts files or creates links. Set \`dryRun: true\` first: inspect source
+sample counts/timing, aspect ratio, encoded size, hashes, privacy routing and price.
+Then submit the same request with \`dryRun: false\`. Media goes to OpenRouter and
+the selected provider; \`allowTraining\` defaults to false (\`data_collection: deny\`).
+This excludes training-capable routes; it does not prevent retention.
+
+\`task\` defaults to \`edit\` with a source; \`extend\` adds a segment. Model rules,
+\`referenceImages\`, first/last frames and seeds follow the configured declarations.
+Never assume frame preservation: compare \`sourceMetadata\` and \`outputMetadata\`.
+Frame counts come from MP4 sample tables, not duration multiplied by a guessed fps.
+Nexus does not crop, pad, resample, or trim footage. Non-fragmented MP4 only.
+Local bytes are capped at 12 MiB per file and the complete JSON at 20 MiB:
+**Nexus limit (the provider publishes none)**. A provider can still refuse less.
+Use the saved artifact job ID after a timeout or download error; never submit a
+second paid job to recover the first.
 
 ## Quoting the JSON
 

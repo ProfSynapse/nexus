@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T13:21:13.757Z",
+  "generatedAt": "2026-12-11T12:35:04.484Z",
   "selector": "--help",
   "toolCount": 80,
   "agentCount": 13,
@@ -1816,9 +1816,9 @@
     {
       "agent": "promptManager",
       "tool": "generateVideo",
-      "description": "Generate MP4 video files in the vault from a text prompt, optionally guided by a reference image, using Google Gemini Omni Flash or OpenRouter video models.",
+      "description": "Generate MP4 video files in the vault from a text prompt, optionally guided by a reference image, using Google Gemini Omni Flash or OpenRouter video models. Edit or extend a source video; dryRun previews sizes, hashes, timing warnings and estimated cost without a paid submission. Vault sources require data-URL support; caller HTTPS sources are never hosted by Nexus.",
       "command": "prompt generate-video",
-      "usage": "prompt generate-video <prompt> [--provider <provider>] [--model <model>] <outputPath> [--overwrite] [--aspect-ratio <aspectRatio>] [--resolution <resolution>] [--seconds <seconds>] [--reference-image <referenceImage>] [--generate-audio] [--negative-prompt <negativePrompt>] [--poll-interval-ms <pollIntervalMs>] [--timeout-ms <timeoutMs>]",
+      "usage": "prompt generate-video <prompt> [--provider <provider>] [--model <model>] <outputPath> [--overwrite] [--aspect-ratio <aspectRatio>] [--resolution <resolution>] [--seconds <seconds>] [--reference-image <referenceImage>] [--generate-audio] [--negative-prompt <negativePrompt>] [--source-video-path <sourceVideoPath>] [--source-video-url <sourceVideoUrl>] [--task <task>] [--reference-images <referenceImages>] [--first-frame-image <firstFrameImage>] [--last-frame-image <lastFrameImage>] [--seed <seed>] [--dry-run] [--allow-training] [--poll-interval-ms <pollIntervalMs>] [--timeout-ms <timeoutMs>]",
       "arguments": [
         {
           "name": "prompt",
@@ -1842,7 +1842,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional video model ID. Defaults to Video generation settings or the first available model for the provider. Available: google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, runway/gen-4.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, google/gemini-omni-1.2-flash, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime (One of: [\"gemini-omni-1.2-flash\", \"google/veo-3.1-fast\", \"google/veo-3.1-lite\", \"google/veo-3.1\", \"bytedance/seedance-2.5\", \"x-ai/grok-imagine-video-1.5\", \"runway/gen-4.5\", \"black-forest-labs/flux-3-video\", \"minimax/hailuo-3\", \"alibaba/wan-3.0\", \"google/gemini-omni-1.2-flash\", \"bytedance/seedance-2.5-flash\", \"alibaba/happywan\", \"alibaba/happywan-prime\"])"
+          "description": "[OPTIONAL] Optional video model ID. Defaults to Video generation settings or the first available model for the provider. Available: google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, runway/gen-4.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, google/gemini-omni-1.2-flash, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (One of: [\"gemini-omni-1.2-flash\", \"google/veo-3.1-fast\", \"google/veo-3.1-lite\", \"google/veo-3.1\", \"bytedance/seedance-2.5\", \"x-ai/grok-imagine-video-1.5\", \"runway/gen-4.5\", \"black-forest-labs/flux-3-video\", \"minimax/hailuo-3\", \"alibaba/wan-3.0\", \"google/gemini-omni-1.2-flash\", \"bytedance/seedance-2.5-flash\", \"alibaba/happywan\", \"alibaba/happywan-prime\", \"google/gemini-omni-1.1-flash\", \"x-ai/grok-imagine-video\", \"black-forest-labs/flux-video-edit\"])"
         },
         {
           "name": "outputPath",
@@ -1866,7 +1866,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional output aspect ratio. Defaults to Video generation settings or model default. Supported per model: 16:9, 9:16 on google: gemini-omni-1.2-flash; 16:9, 9:16 on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, runway/gen-4.5, google/gemini-omni-1.2-flash; 16:9, 9:16, 1:1 on openrouter: bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime (One of: [\"16:9\", \"9:16\", \"1:1\"])"
+          "description": "[OPTIONAL] Optional output aspect ratio. Defaults to Video generation settings or model default. Supported per model: 16:9, 9:16 on google: gemini-omni-1.2-flash; 16:9, 9:16 on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, runway/gen-4.5, google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; 16:9, 9:16, 1:1 on openrouter: bytedance/seedance-2.5, x-ai/grok-imagine-video-1.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (One of: [\"16:9\", \"9:16\", \"1:1\"])"
         },
         {
           "name": "resolution",
@@ -1874,7 +1874,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional output resolution. Defaults to Video generation settings or model default. Supported per model: 360p, 720p, 1080p, 4k on google: gemini-omni-1.2-flash; 720p, 1080p, 4k on openrouter: google/veo-3.1-fast, google/veo-3.1; 720p, 1080p on openrouter: google/veo-3.1-lite, x-ai/grok-imagine-video-1.5, alibaba/wan-3.0; 720p on openrouter: bytedance/seedance-2.5, runway/gen-4.5; 720p, 1080p, 2k, 4k on openrouter: black-forest-labs/flux-3-video; 2k on openrouter: minimax/hailuo-3; 360p, 720p, 1080p, 4k on openrouter: google/gemini-omni-1.2-flash; 480p, 720p on openrouter: bytedance/seedance-2.5-flash; 480p, 720p, 1080p on openrouter: alibaba/happywan, alibaba/happywan-prime (One of: [\"360p\", \"480p\", \"720p\", \"1080p\", \"2k\", \"4k\"])"
+          "description": "[OPTIONAL] Optional output resolution. Defaults to Video generation settings or model default. Supported per model: 360p, 720p, 1080p, 4k on google: gemini-omni-1.2-flash; 720p, 1080p, 4k on openrouter: google/veo-3.1-fast, google/veo-3.1; 720p, 1080p on openrouter: google/veo-3.1-lite, x-ai/grok-imagine-video-1.5, alibaba/wan-3.0; 720p on openrouter: bytedance/seedance-2.5, runway/gen-4.5, black-forest-labs/flux-video-edit; 720p, 1080p, 2k, 4k on openrouter: black-forest-labs/flux-3-video; 2k on openrouter: minimax/hailuo-3; 360p, 720p, 1080p, 4k on openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; 480p, 720p on openrouter: bytedance/seedance-2.5-flash, x-ai/grok-imagine-video; 480p, 720p, 1080p on openrouter: alibaba/happywan, alibaba/happywan-prime (One of: [\"360p\", \"480p\", \"720p\", \"1080p\", \"2k\", \"4k\"])"
         },
         {
           "name": "seconds",
@@ -1882,7 +1882,7 @@
           "type": "number",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional clip duration in seconds. Supported per model: 3-10s on google: gemini-omni-1.2-flash; 4, 6, 8s on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1; 4-30s on openrouter: bytedance/seedance-2.5, bytedance/seedance-2.5-flash; 1-15s on openrouter: x-ai/grok-imagine-video-1.5; 2-10s on openrouter: runway/gen-4.5; 5-20s on openrouter: black-forest-labs/flux-3-video; 5-15s on openrouter: minimax/hailuo-3; 2-30s on openrouter: alibaba/wan-3.0; 3-15s on openrouter: google/gemini-omni-1.2-flash; 2-45s on openrouter: alibaba/happywan, alibaba/happywan-prime (number)"
+          "description": "[OPTIONAL] Optional clip duration in seconds. Supported per model: 3-10s on google: gemini-omni-1.2-flash; 4, 6, 8s on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1; 4-30s on openrouter: bytedance/seedance-2.5, bytedance/seedance-2.5-flash; 1-15s on openrouter: x-ai/grok-imagine-video-1.5, x-ai/grok-imagine-video; 2-10s on openrouter: runway/gen-4.5; 5-20s on openrouter: black-forest-labs/flux-3-video; 5-15s on openrouter: minimax/hailuo-3; 2-30s on openrouter: alibaba/wan-3.0; 3-15s on openrouter: google/gemini-omni-1.2-flash; 2-45s on openrouter: alibaba/happywan, alibaba/happywan-prime; 3-10s on openrouter: google/gemini-omni-1.1-flash (number)"
         },
         {
           "name": "referenceImage",
@@ -1890,7 +1890,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Optional vault-relative image path to guide image-to-video or reference-to-video generation. Only on google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime (string)"
+          "description": "[OPTIONAL] Optional vault-relative image path to guide image-to-video or reference-to-video generation. Only on google: gemini-omni-1.2-flash; openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, minimax/hailuo-3, alibaba/wan-3.0, google/gemini-omni-1.2-flash, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash (string)"
         },
         {
           "name": "generateAudio",
@@ -1898,7 +1898,7 @@
           "type": "boolean",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Whether to ask the provider to generate audio. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime. Always on, and false is rejected, on google: gemini-omni-1.2-flash; openrouter: google/gemini-omni-1.2-flash. (boolean)"
+          "description": "[OPTIONAL] Whether to ask the provider to generate audio. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video. Always on, and false is rejected, on google: gemini-omni-1.2-flash; openrouter: google/gemini-omni-1.2-flash. (boolean)"
         },
         {
           "name": "negativePrompt",
@@ -1907,6 +1907,78 @@
           "required": false,
           "positional": false,
           "description": "[OPTIONAL] Optional things to leave out. Other models reject it. Sent to openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1. Added to the prompt as \"Do not include: ...\" on google: gemini-omni-1.2-flash. (string)"
+        },
+        {
+          "name": "sourceVideoPath",
+          "flag": "--source-video-path",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Vault-relative non-fragmented MP4. Sends bytes externally. Only openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash. Exclusive with sourceVideoUrl. Nexus limit (the provider publishes none): 12 MiB source, 20 MiB JSON body. (string)"
+        },
+        {
+          "name": "sourceVideoUrl",
+          "flag": "--source-video-url",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Caller-supplied public HTTPS direct MP4 URL. Desktop only: bounded download to measure samples, then passed to OpenRouter. Nexus never publishes files or creates links. Exclusive with sourceVideoPath. (string)"
+        },
+        {
+          "name": "task",
+          "flag": "--task",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Default edit with a source; generate otherwise. Capabilities: generate, edit, extend on openrouter: google/gemini-omni-1.2-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video; edit on openrouter: black-forest-labs/flux-video-edit. Frame preservation is not guaranteed. Duration rules: source edit/extend requires seconds on openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; seconds optional on openrouter: alibaba/happywan, alibaba/happywan-prime; omit seconds for edit on openrouter: x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (One of: [\"generate\", \"edit\", \"extend\"])"
+        },
+        {
+          "name": "referenceImages",
+          "flag": "--reference-images",
+          "type": "array<string>",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Vault-relative style images; exclusive with referenceImage. Limits: 6 on openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; 50 on openrouter: alibaba/happywan, alibaba/happywan-prime; 0 on openrouter: x-ai/grok-imagine-video, black-forest-labs/flux-video-edit. Cannot combine with frame anchors. Source+images rejected on openrouter: x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (Array of a string)"
+        },
+        {
+          "name": "firstFrameImage",
+          "flag": "--first-frame-image",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Vault-relative frame image. Use without source video or style references. Only openrouter: google/gemini-omni-1.2-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video (string)"
+        },
+        {
+          "name": "lastFrameImage",
+          "flag": "--last-frame-image",
+          "type": "string",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Vault-relative frame image. Use without source video or style references. Only openrouter: google/gemini-omni-1.2-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash (string)"
+        },
+        {
+          "name": "seed",
+          "flag": "--seed",
+          "type": "integer",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] Optional seed (determinism not guaranteed). Only openrouter: google/gemini-omni-1.2-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash (integer)"
+        },
+        {
+          "name": "dryRun",
+          "flag": "--dry-run",
+          "type": "boolean",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] OpenRouter only. Validate and preview request (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; source URLs are read for measurements. (boolean)"
+        },
+        {
+          "name": "allowTraining",
+          "flag": "--allow-training",
+          "type": "boolean",
+          "required": false,
+          "positional": false,
+          "description": "[OPTIONAL] OpenRouter only. Default false sends provider.data_collection=deny, excluding providers that train. Does not prevent retention; video has no ZDR route. True explicitly allows training-capable providers subject to account policy. (boolean)"
         },
         {
           "name": "pollIntervalMs",
@@ -1926,7 +1998,7 @@
         }
       ],
       "examples": [
-        "prompt generate-video \"prompt-value\" --provider \"provider-value\" --model \"model-value\" \"outputPath-value\" --aspect-ratio \"aspectRatio-value\" --resolution \"resolution-value\" --seconds 1 --reference-image \"referenceImage-value\" --negative-prompt \"negativePrompt-value\" --poll-interval-ms 1 --timeout-ms 1"
+        "prompt generate-video \"prompt-value\" --provider \"provider-value\" --model \"model-value\" \"outputPath-value\" --aspect-ratio \"aspectRatio-value\" --resolution \"resolution-value\" --seconds 1 --reference-image \"referenceImage-value\" --negative-prompt \"negativePrompt-value\" --source-video-path \"sourceVideoPath-value\" --source-video-url \"sourceVideoUrl-value\" --task \"task-value\" --reference-images \"value-1,value-2\" --first-frame-image \"firstFrameImage-value\" --last-frame-image \"lastFrameImage-value\" --seed 1 --poll-interval-ms 1 --timeout-ms 1"
       ]
     },
     {
