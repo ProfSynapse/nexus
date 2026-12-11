@@ -51,6 +51,27 @@ Full live schema: `nexus tools prompt execute`. Saved prompts: `prompt list`
    job — poll `prompt check-generated-artifact`.
 6. **Checkpoint** with `memory create-state`.
 
+## Video editing through OpenRouter
+
+Use `prompt generate-video` with `outputPath`, a style prompt, and exactly one
+source: `sourceVideoPath` (vault-relative MP4, only models accepting video data
+URLs) or a caller-supplied `sourceVideoUrl` (public HTTPS, desktop measurement).
+Nexus never hosts files or creates links. Set `dryRun: true` first: inspect source
+sample counts/timing, aspect ratio, encoded size, hashes, privacy routing and price.
+Then submit the same request with `dryRun: false`. Media goes to OpenRouter and
+the selected provider; `allowTraining` defaults to false (`data_collection: deny`).
+This excludes training-capable routes; it does not prevent retention.
+
+`task` defaults to `edit` with a source; `extend` adds a segment. Model rules,
+`referenceImages`, first/last frames and seeds follow the configured declarations.
+Never assume frame preservation: compare `sourceMetadata` and `outputMetadata`.
+Frame counts come from MP4 sample tables, not duration multiplied by a guessed fps.
+Nexus does not crop, pad, resample, or trim footage. Non-fragmented MP4 only.
+Local bytes are capped at 12 MiB per file and the complete JSON at 20 MiB:
+**Nexus limit (the provider publishes none)**. A provider can still refuse less.
+Use the saved artifact job ID after a timeout or download error; never submit a
+second paid job to recover the first.
+
 ## Quoting the JSON
 
 The `--prompts` value is JSON, so it carries literal double-quotes. Put it after

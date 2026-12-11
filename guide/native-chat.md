@@ -158,6 +158,25 @@ Native chat also exposes built-in prompt tools for media generation when compati
 
 `generateVideo` can return an in-progress result when the provider keeps rendering after the tool timeout. In that case, call `checkGeneratedArtifact` with the returned job ID instead of starting over.
 
+OpenRouter video editing accepts either a vault-relative `sourceVideoPath` on a
+model supporting inline video bytes, or your own public HTTPS `sourceVideoUrl`.
+Nexus never hosts your files. URL sources require desktop for a bounded, public
+address download used to measure the clip; vault-file sources also work on mobile.
+Use `dryRun: true` first to inspect sizes, hashes, estimated price, source timing
+and framing. It makes no paid submission and writes no output; URL dry runs read
+the source. `task` defaults to `edit` with a source; `extend` adds a segment.
+Optional style `referenceImages`, frame images and seeds depend on the model.
+Frame anchors cannot be combined with source videos or style references.
+
+Media submissions default to `provider.data_collection: deny` and fail if no
+eligible provider accepts that policy. `allowTraining: true` explicitly relaxes
+it; neither mode promises zero retention. Source and output measurements report
+MP4 sample counts, measured timing and dimensions. Providers can change cadence,
+duration and composition; Nexus never crops, pads, trims or resamples the result.
+Local media is capped at 12 MiB per file and the JSON request at 20 MiB — Nexus
+limits, because provider byte limits are not documented. Source containers must
+be non-fragmented MP4; variable timing and edit lists produce explicit warnings.
+
 ### Images, masks and layers
 
 Choose an image provider and model in your chat settings or ask for one explicitly. Reference images and masks use paths inside your vault; choose a destination for the output.

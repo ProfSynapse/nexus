@@ -30,6 +30,16 @@ Open **Settings -> Nexus -> Providers**, choose a provider, connect it, then sel
 - **Read aloud and `generateAudio`**: configure a speech-capable backend such as OpenAI, ElevenLabs, Google AI, Mistral, or OpenRouter, then choose defaults in **Settings &rarr; Nexus &rarr; Defaults &rarr; Voice**. This is a different surface from live voice and is not OpenAI-only
 - **`generateVideo`**: configure Google AI or OpenRouter, then choose defaults in **Settings &rarr; Nexus &rarr; Defaults &rarr; Video**. OpenRouter adds Gemini Omni 1.2 Flash, Seedance 2.5 Flash and HappyWan/Prime. The unavailable OpenRouter Kling v3.0 Pro route is removed; an explicit request asks you to choose another model.
 
+Source-video editing currently uses OpenRouter. Gemini Omni accepts vault MP4
+bytes; the other supported edit routes require your own public HTTPS source URL.
+Run a dry run before submission and read its timing, shape and size warnings.
+OpenRouter video requests default to no-training routing; this does not mean zero
+retention. Google documents 24 fps output and only 16:9 or 9:16 for Omni, so a
+30 fps source or a different crop will not have guaranteed alignment. Nexus does
+not reframe the source. Provider input-byte limits are not documented; Nexus caps
+inline files and JSON size itself. See [Native chat](native-chat.md) for inputs,
+privacy and artifact-job recovery.
+
 If you want ElevenLabs voices, sound effects, or music generation, enable the ElevenLabs app in **Settings &rarr; Nexus &rarr; Apps** and see [Apps](apps.md).
 
 ---
