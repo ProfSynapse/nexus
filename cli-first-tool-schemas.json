@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T13:21:13.757Z",
+  "generatedAt": "2026-12-11T20:44:14.099Z",
   "selector": "--help",
-  "toolCount": 80,
+  "toolCount": 81,
   "agentCount": 13,
   "agents": {
     "baseManager": 5,
@@ -12,7 +12,7 @@
     "data": 2,
     "ingestManager": 2,
     "memoryManager": 12,
-    "promptManager": 15,
+    "promptManager": 16,
     "searchManager": 4,
     "skills": 6,
     "storageManager": 6,
@@ -1463,6 +1463,26 @@
       ],
       "examples": [
         "prompt archive \"name-value\""
+      ]
+    },
+    {
+      "agent": "promptManager",
+      "tool": "attachMedia",
+      "description": "Native chat only. Attach one vault recording to the current model for user-requested analysis. Find its exact path with storage list. Ask if ambiguous. The user approves sharing before the file is read.",
+      "command": "prompt attach-media",
+      "usage": "prompt attach-media <path>",
+      "arguments": [
+        {
+          "name": "path",
+          "flag": "--path",
+          "type": "string",
+          "required": true,
+          "positional": true,
+          "description": "[REQUIRED] Full vault-relative recording path, including the extension. (string)"
+        }
+      ],
+      "examples": [
+        "prompt attach-media \"path-value\""
       ]
     },
     {

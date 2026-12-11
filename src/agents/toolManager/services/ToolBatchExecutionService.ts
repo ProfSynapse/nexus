@@ -83,6 +83,7 @@ export interface ToolBatchExecutionObserver {
 }
 
 export interface ToolBatchExecutionOptions {
+  mediaAttachment?: ToolRuntimeContext['mediaAttachment'];
   observer?: ToolBatchExecutionObserver;
   batchId?: string;
   operationId?: string;
@@ -478,6 +479,7 @@ export class ToolBatchExecutionService {
         sessionId: context.sessionId,
         source: options.operationOrigin === 'external-mcp' || !options.operationOrigin ? 'mcp' : 'internal',
         isSubagentBranch: options.operationOrigin === 'subagent',
+        mediaAttachment: options.operationOrigin === 'native-chat' ? options.mediaAttachment : undefined,
       };
       const toolResult = toolInstance instanceof SubagentTool
         ? await toolInstance.execute(params as unknown as SubagentToolParams, runtimeContext)

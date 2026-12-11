@@ -42,8 +42,10 @@ malformed arguments its schema will not reject.
 7. Register it in the agent constructor. `registerLazyTool({ slug, name,
    description, version, factory })` is the norm — metadata is available
    immediately and construction is deferred to first use. Use eager
-   `registerTool(new X())` only when construction needs dependencies the factory
-   closure cannot reach.
+   `registerTool(new X())` when construction needs dependencies the factory cannot
+   reach or the tool requires `ToolRuntimeContext`. Check `src/agents/LazyTool.ts`
+   before using lazy registration for a context consumer. Its wrapper currently
+   forwards only params, so the caller identity and per-turn callbacks are lost.
 8. If the tool must exist only under some condition (a credential, a platform,
    a service), register it conditionally here rather than registering a tool
    that always fails. See `../references/registration.md`.

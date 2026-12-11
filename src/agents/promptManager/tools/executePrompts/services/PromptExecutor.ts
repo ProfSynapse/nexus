@@ -125,6 +125,8 @@ export class PromptExecutor {
       // Execute the prompt
       const response = await this.llmService.executePrompt(executeParams);
       
+      if (!response.success) throw new Error(response.error || 'Prompt execution failed.');
+
       // Track usage
       if (response.cost && response.provider) {
         this.budgetValidator.trackUsage(

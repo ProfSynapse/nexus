@@ -6,6 +6,7 @@ import { BaseTool } from '../../../baseTool';
 import { getErrorMessage } from '../../../../utils/errorUtils';
 import { createResult } from '../../../../utils/schemaUtils';
 import { LLMProviderManager } from '../../../../services/llm/providers/ProviderManager';
+import { isMediaPath } from '../../../../services/llm/core/MediaInput';
 import { LLMService } from '../../../../services/llm/core/LLMService';
 import { AgentManager } from '../../../../services/AgentManager';
 import { CustomPromptStorageService } from '../../services/CustomPromptStorageService';
@@ -250,6 +251,12 @@ export class ExecutePromptsTool extends BaseTool<BatchExecutePromptParams, Batch
       // Normalize prompt configurations
       const normalizedPrompts = this.promptParser.normalizePromptConfigs(params.prompts);
 
+      if (runtimeContext?.source === 'internal' && normalizedPrompts.some(prompt =>
+        prompt.type === 'text' && prompt.contextFiles?.some(path => typeof path === 'string' && isMediaPath(path)))) {
+        return createResult<BatchExecutePromptResult>(false, undefined,
+          'For recordings in native chat use prompt attach-media with the full vault path. Respect any previous refusal.');
+      }
+
       // Initialize execution context with default values
       const executionContext = this.contextBuilder.initializeExecutionContext(
         'default',
@@ -455,7 +462,7 @@ export class ExecutePromptsTool extends BaseTool<BatchExecutePromptParams, Batch
               contextFiles: {
                 type: 'array',
                 items: { type: 'string' },
-                description: 'File paths to include as context (text requests only)'
+                description: 'Vault paths for text requests. In native chat use prompt attach-media for recordings. External callers may include requested recordings here. Gemini (google) and GPT-6.3 Astra (openai) accept audio and MP4. Astra on openai-codex and openrouter accepts audio only. OpenAI temporarily uploads MP4.'
               },
               workspace: {
                 type: 'string',

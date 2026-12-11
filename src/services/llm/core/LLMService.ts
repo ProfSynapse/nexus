@@ -10,6 +10,8 @@ import { LLMProviderSettings, LLMProviderConfig } from '../../../types';
 import { IToolExecutor } from '../adapters/shared/ToolExecutionUtils';
 import { AdapterRegistry } from './AdapterRegistry';
 import { ModelDiscoveryService } from './ModelDiscoveryService';
+import { ModelRegistry } from '../adapters/ModelRegistry';
+import { disposeMedia, isMediaPath, prepareMedia, withRecordingGuidance, type MediaBudget } from './MediaInput';
 import { FileContentService } from './FileContentService';
 import { StreamingOrchestrator, StreamingOptions, StreamYield, ConversationMessage } from './StreamingOrchestrator';
 import { VaultOperations } from '../../../core/VaultOperations';
@@ -196,12 +198,14 @@ export class LLMService {
       
       // Add file content if filepaths provided
       let filesIncluded: string[] = [];
-      if (options.filepaths && options.filepaths.length > 0) {
+      const mediaPaths = options.filepaths?.filter(isMediaPath) ?? [];
+      const textPaths = options.filepaths?.filter(path => !isMediaPath(path)) ?? [];
+      if (textPaths.length > 0) {
         if (this.fileContentService) {
-          const fileContent = await this.fileContentService.gatherFileContent(options.filepaths);
+          const fileContent = await this.fileContentService.gatherFileContent(textPaths);
           if (fileContent.length > 0) {
             fullPrompt = `Context from files:\n\n${fileContent}\n\n---\n\nUser request: ${options.userPrompt}`;
-            filesIncluded = options.filepaths;
+            filesIncluded = textPaths;
           }
         }
       }
@@ -223,7 +227,16 @@ export class LLMService {
         thinkingEffort: options.thinkingEffort
       };
 
-      const result: LLMResponse = await adapter.generate(fullPrompt, generateOptions);
+      if (mediaPaths.length) {
+        generateOptions.media = await prepareMedia(this.vault, adapter, provider, model, mediaPaths, options.abortSignal);
+        filesIncluded.push(...mediaPaths);
+      }
+      let result: LLMResponse;
+      try {
+        result = await adapter.generate(fullPrompt, generateOptions);
+      } finally {
+        await disposeMedia(generateOptions.media);
+      }
 
       return {
         success: true,
@@ -296,12 +309,33 @@ export class LLMService {
       this.settings,
       this.toolExecutor
     );
-    // Pass messages straight through — input is already `ConversationMessage[]`
-    // post-M7, so the previous shallow-copy remap was a vestigial no-op. The
-    // 5-field preservation (tool_call_id / tool_calls / reasoning_details /
-    // thought_signature / name) is now guaranteed by type, not by an inline
-    // mapper. See docs/plans/canonical-message-pipeline-plan.md (Phase 3).
-    yield* orchestrator.generateResponseStream(messages, options);
+    const provider = options?.provider || this.settings.defaultModel.provider;
+    const model = options?.model || this.settings.defaultModel.model;
+    const capabilities = options?.operationOrigin === 'native-chat' && options.tools?.length
+      ? ModelRegistry.findModel(provider, model)?.capabilities : undefined;
+    const canAttach = capabilities?.supportsAudioInput || capabilities?.supportsVideoInput;
+    if (!options?.mediaPaths?.length && !canAttach) {
+      yield* orchestrator.generateResponseStream(messages, options);
+      return;
+    }
+    const adapter = this.adapterRegistry.getAdapter(provider);
+    if (!adapter) throw new Error(`Provider not available: ${provider}`);
+    const signal = options?.abortSignal;
+    const budget: MediaBudget = { paths: new Set(), declined: new Set(), totalBytes: 0, inlineBytes: 0 };
+    const media = options?.mediaPaths?.length
+      ? await prepareMedia(this.vault, adapter, provider, model, options.mediaPaths, signal, budget) : [];
+    const mediaAttachment = canAttach && adapter.name === provider ? {
+      provider, model, signal,
+      attach: async (path: string, confirm: () => Promise<boolean>) => {
+        media.push(...await prepareMedia(this.vault, adapter, provider, model, [path], signal, budget, confirm));
+      }
+    } : undefined;
+    try {
+      const tools = mediaAttachment ? withRecordingGuidance(options?.tools ?? [], Boolean(capabilities?.supportsVideoInput)) : options?.tools;
+      yield* orchestrator.generateResponseStream(messages, { ...options, tools, media, mediaAttachment });
+    } finally {
+      await disposeMedia(media);
+    }
   }
 
   /** Get a specific adapter instance for direct access */

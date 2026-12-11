@@ -38,6 +38,8 @@ export interface ModelSpec {
   /** Model capabilities */
   capabilities: {
     supportsJSON: boolean;
+    supportsAudioInput?: boolean;
+    supportsVideoInput?: boolean;
     supportsImages: boolean;
     supportsFunctions: boolean;
     supportsStreaming: boolean;

@@ -13,6 +13,13 @@ export interface ToolRuntimeContext {
   sessionId?: string;
   source: 'internal' | 'mcp';
   isSubagentBranch: boolean;
+  /** Native chat only. Never accept a provider or attachment handler from tool arguments. */
+  mediaAttachment?: {
+    provider: string;
+    model: string;
+    signal?: AbortSignal;
+    attach(path: string, confirm: () => Promise<boolean>): Promise<void>;
+  };
 }
 
 export interface ToolRuntimeContextConsumer {

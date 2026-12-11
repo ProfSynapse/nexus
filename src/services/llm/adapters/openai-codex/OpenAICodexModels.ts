@@ -12,6 +12,27 @@
 import { ModelSpec } from '../modelTypes';
 
 export const OPENAI_CODEX_MODELS: ModelSpec[] = [
+  // Codex model catalog (default context, ChatGPT subscription) (verified 2026-12-11).
+  {
+    provider: 'openai-codex',
+    name: 'GPT-6.3 Astra',
+    apiName: 'gpt-6.3-astra',
+    releaseDate: '2026-12-11',
+    contextWindow: 272000,
+    maxTokens: 128000,
+    inputCostPerMillion: 0,
+    outputCostPerMillion: 0,
+    cacheReadCostPerMillion: 0,
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsAudioInput: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   // https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol (verified 2026-11-18).
   {
     provider: 'openai-codex',

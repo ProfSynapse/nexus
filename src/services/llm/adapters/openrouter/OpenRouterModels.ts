@@ -11,6 +11,34 @@ import { ModelSpec } from '../modelTypes';
 // OpenRouter provides access to models from other providers.
 // Keep this list alphabetized by display name for consistent dropdown ordering.
 export const OPENROUTER_MODELS: ModelSpec[] = [
+  // https://openrouter.ai/api/v1/models (verified 2026-12-11).
+  {
+    provider: 'openrouter',
+    name: 'GPT-6.3 Astra',
+    apiName: 'openai/gpt-6.3-astra',
+    releaseDate: '2026-12-11',
+    contextWindow: 1050000,
+    maxTokens: 128000,
+    inputCostPerMillion: 8,
+    outputCostPerMillion: 40,
+    cacheReadCostPerMillion: 0.4,
+    cacheWriteCostPerMillion: 10,
+    promptPricingTiers: [{
+      minPromptTokens: 272000,
+      inputCostPerMillion: 16,
+      outputCostPerMillion: 60,
+      cacheReadCostPerMillion: 0.8,
+      cacheWriteCostPerMillion: 20
+    }],
+    capabilities: {
+      supportsJSON: true,
+      supportsAudioInput: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   // https://openrouter.ai/api/v1/models (verified 2026-11-19).
   {
     provider: 'openrouter',

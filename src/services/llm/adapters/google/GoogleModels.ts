@@ -34,6 +34,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -55,6 +57,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -83,6 +87,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -103,6 +109,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -122,6 +130,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -141,6 +151,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -160,6 +172,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -177,6 +191,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -196,6 +212,8 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true

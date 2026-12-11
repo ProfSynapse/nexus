@@ -4,6 +4,7 @@
  * Uses BaseAdapter's processSSEStream for reliable streaming
  */
 
+import { withMedia } from '../shared/MediaMessages';
 import { BaseAdapter } from '../BaseAdapter';
 import {
   GenerateOptions,
@@ -207,7 +208,7 @@ export class OpenRouterAdapter extends BaseAdapter {
 
       const requestBody = {
         model,
-        messages: this.applyPromptCaching(this.buildMessages(prompt, options?.systemPrompt), baseModel),
+        messages: this.applyPromptCaching(withMedia(this.buildMessages(prompt, options?.systemPrompt), options?.media, 'chat'), baseModel),
         temperature: options?.temperature,
         max_tokens: options?.maxTokens,
         top_p: options?.topP,
@@ -231,6 +232,7 @@ export class OpenRouterAdapter extends BaseAdapter {
           'X-Title': this.xTitle
         },
         body: JSON.stringify(requestBody),
+        signal: options?.abortSignal,
         timeoutMs: 60_000
       });
 
@@ -291,7 +293,7 @@ export class OpenRouterAdapter extends BaseAdapter {
         }
       }
 
-      messages = this.applyPromptCaching(messages, baseModel);
+      messages = this.applyPromptCaching(withMedia(messages, options?.media, 'chat'), baseModel);
 
       // Check if this model requires reasoning preservation (Gemini via OpenRouter)
       const needsReasoning = ReasoningPreserver.requiresReasoningPreservation(baseModel, 'openrouter');
@@ -324,6 +326,7 @@ export class OpenRouterAdapter extends BaseAdapter {
           'X-Title': this.xTitle
         },
         body: JSON.stringify(requestBody),
+        signal: options?.abortSignal,
         timeoutMs: 120_000
       });
 

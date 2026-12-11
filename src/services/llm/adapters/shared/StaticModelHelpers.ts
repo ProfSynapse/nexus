@@ -29,6 +29,8 @@ export function staticModelToModelInfo(model: ModelSpec): StaticModelInfo {
     contextWindow: model.contextWindow,
     maxOutputTokens: model.maxTokens,
     supportsJSON: model.capabilities.supportsJSON,
+    supportsAudioInput: model.capabilities.supportsAudioInput,
+    supportsVideoInput: model.capabilities.supportsVideoInput,
     supportsImages: model.capabilities.supportsImages,
     supportsFunctions: model.capabilities.supportsFunctions,
     supportsStreaming: model.capabilities.supportsStreaming,

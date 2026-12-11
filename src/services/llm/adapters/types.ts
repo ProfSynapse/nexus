@@ -3,6 +3,7 @@
  * Based on patterns from services/llm/
  */
 
+import type { MediaInput } from '../core/MediaInput';
 import type { AnthropicThinkingBlock, ThinkingEffort } from '../../../types/llm/ProviderTypes';
 
 /**
@@ -10,7 +11,10 @@ import type { AnthropicThinkingBlock, ThinkingEffort } from '../../../types/llm/
  */
 export type SupportedProvider = 'openai' | 'openai-codex' | 'openrouter' | 'anthropic' | 'anthropic-claude-code' | 'google' | 'google-gemini-cli' | 'github-copilot' | 'deepseek' | 'groq' | 'mistral' | 'perplexity' | 'requesty';
 
+
 export interface GenerateOptions {
+  media?: MediaInput[];
+  previousMediaCount?: number;
   abortSignal?: AbortSignal;
   model?: string;
   temperature?: number;
@@ -166,6 +170,8 @@ export interface ModelInfo {
   contextWindow: number;
   maxOutputTokens?: number;
   supportsJSON: boolean;
+  supportsAudioInput?: boolean;
+  supportsVideoInput?: boolean;
   supportsImages: boolean;
   supportsFunctions: boolean;
   supportsStreaming: boolean;

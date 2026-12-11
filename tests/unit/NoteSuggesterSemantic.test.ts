@@ -128,6 +128,18 @@ describe('composer [[ suggestions use the plugin embedding manager', () => {
     return { plugin, suggesters };
   }
 
+  it('offers matching recordings for ![[ without reading them as note text', async () => {
+    const app = fakeApp();
+    const recording = note('demo.mp4', 'Recordings/demo.mp4');
+    app.vault.getFiles = () => [...FILES, recording, note('other.wav', 'other.wav')];
+    app.vault.read = jest.fn();
+    const suggesters = initializeSuggesters(app, {} as HTMLElement, new Component());
+    const matches = await suggesters.noteSuggester.getSuggestions('![[Demo');
+    expect(matches.map(item => item.data.path)).toEqual(['Recordings/demo.mp4']);
+    expect(app.vault.read).not.toHaveBeenCalled();
+    expect(await suggesters.noteSuggester.getSuggestions('[[Demo')).toEqual([]);
+  });
+
   it('suggests the semantic hit for a conceptual query', async () => {
     const service = fakeService();
     const { plugin, suggesters } = build({ enabled: true, service });

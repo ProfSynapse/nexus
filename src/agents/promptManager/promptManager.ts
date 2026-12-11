@@ -19,6 +19,7 @@ import {
 } from './tools';
 import type { SubagentExecutor } from '../../services/chat/SubagentExecutor';
 import type { SubagentToolContext } from './tools/subagent';
+import { AttachMediaTool } from './tools/attachMedia';
 import { SubagentJobTool } from './tools/subagentJob';
 import type { ExternalSubagentService } from '../../services/chat/ExternalSubagentService';
 import { CustomPromptStorageService } from './services/CustomPromptStorageService';
@@ -186,6 +187,7 @@ export class PromptManagerAgent extends BaseAgent {
       this.storageService
     );
     this.registerTool(this.executePromptsTool);
+    this.registerTool(new AttachMediaTool(this.app));
 
     // Register image generation tool only if an image-capable provider key is configured
     const llmProviders = settings.settings.llmProviders;

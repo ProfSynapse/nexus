@@ -12,6 +12,7 @@
  * The native chat UI uses this direct executor on ALL platforms.
  */
 
+import type { ToolRuntimeContext } from '../../types/tools/ToolRuntimeContext';
 import { AgentExecutionManager } from '../../server/execution/AgentExecutionManager';
 import { AgentRegistry } from '../../server/services/AgentRegistry';
 import { SessionContextManager } from '../SessionContextManager';
@@ -80,6 +81,7 @@ export interface DirectToolResult {
 }
 
 export interface DirectToolExecutionContext {
+    mediaAttachment?: ToolRuntimeContext['mediaAttachment'];
     sessionId?: string;
     workspaceId?: string;
     imageProvider?: 'google' | 'openrouter' | 'openai';
@@ -460,6 +462,7 @@ export class DirectToolExecutor {
                 operationId: createNativeToolOperationId(batchId, context),
                 operationOrigin: context?.operationOrigin ?? 'native-chat',
                 operationReplayable: Boolean(batchId),
+                mediaAttachment: context?.mediaAttachment,
                 conversationId: context?.conversationId,
                 messageId: context?.messageId,
                 turnId: context?.turnId,
