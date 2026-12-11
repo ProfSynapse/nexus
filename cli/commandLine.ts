@@ -15,7 +15,7 @@ export const CONTEXT_VALUE_FLAGS = new Set([
 ]);
 
 /** Context flags that never take a value. */
-export const CONTEXT_BOOLEAN_FLAGS = new Set(['json', 'dry-run', 'help']);
+export const CONTEXT_BOOLEAN_FLAGS = new Set(['json', 'dry-run', 'help', 'version']);
 
 /**
  * Transport-flag pattern: `--<flag>-stdin` / `--<flag>-file` for ANY tool flag,
@@ -59,7 +59,7 @@ export const MISPLACEABLE_CONTEXT_FLAGS = new Set([
     'memory', 'goal', 'constraints', 'operation-id', 'vault', 'session', 'json', 'dry-run',
 ]);
 
-export const VERBS = ['tools', 'use', 'playbook', 'context', 'vaults', 'doctor', 'help'];
+export const VERBS = ['tools', 'use', 'playbook', 'context', 'vaults', 'doctor', 'version', 'help'];
 
 export interface PartitionedUseArgv {
     outerArgv: string[];

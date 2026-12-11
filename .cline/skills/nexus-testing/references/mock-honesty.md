@@ -76,3 +76,38 @@ it red. Both are written up as symptoms in `troubleshooting.md`: the **bounded**
 per-discontiguity fuzzy penalty, and the fact that the scoring ladder in
 `src/agents/searchManager/tools/searchContent.ts` is a **single scale**. Read
 those before touching either file.
+
+## Dry-run validation is not provider acceptance
+
+A dry run proves only its declared checks. Model-wide discovery lists do not
+establish per-task parameter support. Report each check's source and timestamp,
+leave undeclared defaults out, REFUSE explicit unsupported controls rather than silently dropping them, and label acceptance unverified
+until a local accepted-job record exists. A matching keys-and-kinds shape does
+not establish content/value acceptance or successful generation. Keep regression
+fixtures from real refusals, and snapshots of free discovery responses, distinct
+from mocked successful jobs.
+
+## A fee is not a full job cost
+
+Billing tests must distinguish missing metadata, a genuine zero, and a zero platform fee on a BYOK route whose provider charge is unreported. Preserve source and timestamp; never substitute a default zero or a platform fee for an unknown total. Completed-job metadata refresh must be tested without another media download or submission.
+
+
+For every recorded model/task pair, test each explicit control independently: it
+must appear in the serialized request or return a refusal naming the control.
+An omitted explicit duration or resolution can increase the bill. Mutate the
+refusal guard off to prove the invariant fails. Price exposure must use live
+rates, actual sent controls and measured source seconds; DNS-only previews show
+unknown source length and formulas, never invented zeroes or a spend guarantee.
+
+
+Identify an installed development build with a measured bundle hash and a
+source-commit/dirty-state stamp, not its manifest version or copy timestamp.
+Keep the installed commit distinct from a newer, uninstalled PR head. Verify
+file transport through the real CLI with synthetic input; a private-address
+refusal proves the transport reached the tool without a media fetch.
+
+
+A resumed paid job retains its submitting build, even if a different build
+finishes or checks it later. Test with distinct submit/check stamps and assert
+the stored request and returned receipt; legacy receipts stay unknown. Check
+plain version against the selected plugin resource, not the shared CLI bundle.

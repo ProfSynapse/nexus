@@ -20,6 +20,8 @@ import { McpLineClient, McpToolResult, parseTimeoutEnv } from './mcpLineClient';
 import { playbooksDir, parseFrontmatter, listPlaybooks } from './playbooks';
 import { buildPlaybookEnvelope, buildToolsEnvelope, buildUseEnvelope } from './envelope';
 import { NEXUS_CONTEXT_RESOURCE_URI, formatContextSnapshot, parseContextSnapshot } from './context';
+import { NEXUS_BUILD_RESOURCE_URI, parsePluginBuildSnapshot, formatPluginBuildSnapshot } from './version';
+import { parseBuildIdentity } from '../src/utils/buildIdentity';
 import {
     hydrateToolContentArgv,
     parseOuterArgs,
@@ -136,6 +138,9 @@ function buildUsage(): string {
 
     return `nexus — drive a running Nexus (Obsidian) vault from the shell (no MCP config)
 
+Plugin build: UNKNOWN in offline help. Read the selected vault's live source
+commit and CLEAN / DIRTY / UNKNOWN state with nexus version --vault <name>.
+
 Two verbs: DISCOVER what you can do, then EXECUTE. Discovery returns schemas, never
 vault content — don't loop it hunting for data. Search/list return LOCATIONS; read
 before you act. You cannot escape the vault (no ../~/absolute paths).
@@ -153,6 +158,7 @@ COMMANDS
                                      session and its workspace (read-only)
   nexus vaults                       List open Nexus vaults (live sockets + vault folder)
   nexus doctor [--vault <name>]      Check connectivity and SQLite cache persistence
+  nexus version [--vault <name>]     Read the running plugin's source build (alias: --version)
   nexus --help                       This manual
 
 AVAILABLE VAULTS  (live; refreshed whenever help runs)
@@ -326,9 +332,27 @@ async function main(): Promise<number> {
         return 2;
     }
 
-    const cmd = positionals[0];
+    if (flags.version === true && positionals.length && positionals[0] !== 'version') {
+        process.stderr.write('Use nexus --version without another command.\n');
+        return 2;
+    }
+    const cmd = flags.version === true ? 'version' : positionals[0];
     const asJson = flags.json === true;
     const vaultFlag = typeof flags.vault === 'string' ? flags.vault : undefined;
+
+    if (cmd === 'version') {
+        try {
+            return await withClient(vaultFlag, async client => {
+                const snapshot = parsePluginBuildSnapshot(await client.readResource(NEXUS_BUILD_RESOURCE_URI));
+                process.stdout.write(asJson ? JSON.stringify(snapshot, null, 2) + '\n' : formatPluginBuildSnapshot(snapshot));
+                return 0;
+            });
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            process.stdout.write(asJson ? JSON.stringify({ vault: vaultFlag ?? null, pluginBuild: parseBuildIdentity(undefined), error: message }, null, 2) + '\n' : 'Nexus plugin build: UNKNOWN; ' + message + '\n');
+            return 1;
+        }
+    }
 
     if (!cmd) {
         process.stdout.write(buildUsage());

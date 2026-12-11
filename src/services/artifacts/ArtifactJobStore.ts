@@ -35,6 +35,7 @@ export interface CreateArtifactJobInput {
   overwrite?: boolean;
   expiresAt?: string;
   promptPreview?: string;
+  error?: string;
   request?: Record<string, unknown>;
 }
 
@@ -68,6 +69,7 @@ export class ArtifactJobStore {
       updatedAt: now,
       expiresAt: input.expiresAt,
       promptPreview: input.promptPreview,
+      error: input.error,
       request: input.request,
     };
 

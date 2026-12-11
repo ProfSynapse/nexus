@@ -19,6 +19,13 @@ function settingsWith(providers: Provider[]): LLMProviderSettings {
 
 const vault = { getAbstractFileByPath: () => null, adapter: {} };
 
+it('advertises private URL file/stdin transports in command-specific help without inventing tool inputs', () => {
+  const { properties } = toolFor(settingsWith(['openrouter']));
+  expect(properties.sourceVideoUrl.description).toContain('--source-video-url-file <local-path>');
+  expect(properties.sourceVideoUrl.description).toContain('--source-video-url-stdin');
+  expect(properties).not.toHaveProperty('sourceVideoUrlFile');
+});
+
 function toolFor(settings: LLMProviderSettings) {
   const tool = new GenerateVideoTool({ app: { vault } as never, vault: vault as never, llmSettings: settings });
   const schema = tool.getParameterSchema() as unknown as {
@@ -37,7 +44,7 @@ describe('generateVideo schema follows the configured providers', () => {
     expect(properties.aspectRatio.enum).toEqual(['16:9', '9:16']);
     expect(properties.resolution.enum).toEqual(['360p', '720p', '1080p', '4k']);
     expect(properties.seconds.description).toContain('3-10s');
-    expect(properties.generateAudio.description).toMatch(/Always on, and false is rejected, on google: gemini-omni-1\.2-flash/);
+    expect(properties.generateAudio.description).toMatch(/Generation audio is always on; false is rejected for generation on google: gemini-omni-1\.2-flash/);
     expect(properties.negativePrompt.description).toMatch(/Added to the prompt/);
     expect(text).not.toMatch(/veo|kling|seedance|runway|grok|openrouter/i);
   });
@@ -74,7 +81,7 @@ describe('generateVideo schema follows the configured providers', () => {
   });
 
   it('writes the description from what is configured', () => {
-    expect(buildGenerateVideoDescription(settingsWith(['google', 'openrouter']))).toBe(
+    expect(buildGenerateVideoDescription(settingsWith(['google', 'openrouter']))).toContain(
       'Generate MP4 video files in the vault from a text prompt, optionally guided by a reference image, using Google Gemini Omni Flash or OpenRouter video models.'
     );
     expect(buildGenerateVideoDescription(settingsWith([]))).toBe('Generate MP4 video files in the vault from a text prompt.');

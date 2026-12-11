@@ -158,6 +158,24 @@ Native chat also exposes built-in prompt tools for media generation when compati
 
 `generateVideo` can return an in-progress result when the provider keeps rendering after the tool timeout. In that case, call `checkGeneratedArtifact` with the returned job ID instead of starting over.
 
+OpenRouter video editing accepts either a vault-relative `sourceVideoPath` on a
+model supporting inline video bytes, or your own public HTTPS `sourceVideoUrl`.
+Nexus never hosts your files. URL sources require desktop for a bounded, public
+address download used to measure the clip; vault-file sources also work on mobile.
+Use `dryRun: true` first to inspect sizes, hashes, estimated price, source timing
+and framing. It makes no paid submission and writes no output; URL-only dry runs do public DNS preflight without fetching the source path. `task` defaults to `edit` with a source; `extend` adds a segment.
+Optional style `referenceImages`, frame images and seeds depend on the model.
+Frame anchors cannot be combined with source videos or style references.
+
+Media submissions default to `provider.data_collection: deny` and fail if no
+eligible provider accepts that policy. `allowTraining: true` explicitly relaxes
+it; neither mode promises zero retention. Source and output measurements report
+MP4 sample counts, measured timing and dimensions. Providers can change cadence,
+duration and composition; Nexus never crops, pads, trims or resamples the result.
+Local media is capped at 12 MiB per file and the JSON request at 20 MiB — Nexus
+limits, because provider byte limits are not documented. Source containers must
+be non-fragmented MP4; variable timing and edit lists produce explicit warnings.
+
 ### Images, masks and layers
 
 Choose an image provider and model in your chat settings or ask for one explicitly. Reference images and masks use paths inside your vault; choose a destination for the output.
@@ -241,3 +259,20 @@ A subagent can also be a **remote agent**: a Hermes or OpenClaw agent running on
 Connected, available agents are listed in the native chat system prompt, and the model delegates with `prompt sub --target <agent id>`. Leaving out `--target` in native chat runs a normal local subagent. You can keep chatting while the remote agent works; its final answer is delivered into the chat that started it. Check on or stop a running job from the agents status menu. The external API route described above does not accept remote targets.
 
 A remote agent does not get access to your vault or Nexus tools. It receives only the task and the context the model includes with it, so that context has to be self-contained. Jobs are saved before they are sent and are recovered after a plugin reload; if you change an agent's address or key while a job is running, the job asks for attention instead of moving to the new server.
+
+Video dry runs report per-field evidence and **provider acceptance: NOT VERIFIED
+for this model and task** until a local record matches a previously accepted
+request shape (keys and value kinds only). A matching shape does not verify new
+values, content, routing, successful output or timing. Edit/extend omit generation
+geometry, audio and seed controls without task-specific evidence; settings do not
+fill them in. Omni uploaded-video edits/extensions still require positive whole
+`seconds` per OpenRouter's editing guide. Published generation ratios are not
+verified for edits; keep the source padded for the first test. Unknown output
+resolution means the edit price estimate can be unknown. Provider refusals leave
+a failed artifact audit record (message, model/task, time and request keys) and
+are never automatically retried. CLI tool previews use `--dry-run=true` after
+`--`; an outer `--dry-run` only previews the CLI envelope.
+
+Completed OpenRouter video jobs refresh billing using read-only video and generation metadata. Answers and artifact records include billing provenance, currency and BYOK status. A BYOK OpenRouter fee is separate from the direct provider bill: if the full charge is unavailable, `cost` is `NOT REPORTED` and `costUSD` is absent. A zero fee does not prove a free video. Checking an already saved completed job refreshes billing and repairs controls from its recorded request keys without downloading or submitting media again. Edit controls that were omitted are marked not sent; generation defaults are never used to fill them.
+
+URL-source dry runs now check public DNS only (Cloudflare receives the hostname, never the path/query) and label source measurement NOT RUN. They do not fetch the clip or establish reachability, timing, size limits or provider acceptance. A real job still measures the MP4 through a bounded HTTPS read pinned to a checked public IPv4 address before payment; redirects, private addresses and tailnet IP literals remain refused. Dry runs and job metadata show host/port with path/query redacted. Public Funnel port10000 is allowed; Nexus never enables hosting or Funnel.

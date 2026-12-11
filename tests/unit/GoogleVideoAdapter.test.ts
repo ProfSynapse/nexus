@@ -120,6 +120,23 @@ function body(call: Captured): Record<string, unknown> {
 }
 
 describe('GoogleVideoAdapter (Gemini Omni Flash, Interactions API)', () => {
+  it('persists acceptance before polling or downloading, and preserves recovery id if receipt storage fails', async () => {
+    const onJobAccepted = jest.fn(async () => {});
+    const calls = mockGoogle({
+      'POST /interactions': { json: { id: 'receipt-job', status: 'in_progress' } },
+      'GET /interactions/receipt-job': () => { expect(onJobAccepted).toHaveBeenCalledTimes(1); return completed('receipt-job', { data: MP4_B64 }); },
+    });
+    const adapter = new GoogleVideoAdapter({ apiKey: 'fake', vault: makeVault() });
+    const running = adapter.generate(request({ onJobAccepted, pollIntervalMs: 1 }));
+    await jest.runAllTimersAsync();
+    await expect(running).resolves.toMatchObject({ providerJobId: 'receipt-job' });
+    expect(onJobAccepted).toHaveBeenCalledWith(expect.objectContaining({ providerJobId: 'receipt-job', provider: 'google' }));
+    expect(calls.filter(c => c.method === 'POST')).toHaveLength(1);
+    const refusedStore = jest.fn(async () => { throw new Error('disk full'); });
+    const failed = adapter.generate(request({ onJobAccepted: refusedStore }));
+    await expect(failed).rejects.toMatchObject({ name: 'VideoGenerationTimeoutError', details: { providerJobId: 'receipt-job' } });
+    expect(calls.filter(c => c.method === 'POST')).toHaveLength(2); // One per explicit caller invocation, no automatic retry.
+  });
   beforeEach(() => {
     jest.useFakeTimers();
   });

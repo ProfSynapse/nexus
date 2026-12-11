@@ -51,6 +51,27 @@ Full live schema: `nexus tools prompt execute`. Saved prompts: `prompt list`
    job — poll `prompt check-generated-artifact`.
 6. **Checkpoint** with `memory create-state`.
 
+## Video editing through OpenRouter
+
+Use `prompt generate-video` with `outputPath`, a style prompt, and exactly one
+source: `sourceVideoPath` (vault-relative MP4, only models accepting video data
+URLs) or a caller-supplied `sourceVideoUrl` (public HTTPS, desktop measurement).
+Nexus never hosts files or creates links. Set `dryRun: true` first: inspect source
+sample counts/timing, aspect ratio, encoded size, hashes, privacy routing and price.
+Then submit the same request with `dryRun: false`. Media goes to OpenRouter and
+the selected provider; `allowTraining` defaults to false (`data_collection: deny`).
+This excludes training-capable routes; it does not prevent retention.
+
+`task` defaults to `edit` with a source; `extend` adds a segment. Model rules,
+`referenceImages`, first/last frames and seeds follow the configured declarations.
+Never assume frame preservation: compare `sourceMetadata` and `outputMetadata`.
+Frame counts come from MP4 sample tables, not duration multiplied by a guessed fps.
+Nexus does not crop, pad, resample, or trim footage. Non-fragmented MP4 only.
+Local bytes are capped at 12 MiB per file and the complete JSON at 20 MiB:
+**Nexus limit (the provider publishes none)**. A provider can still refuse less.
+Use the saved artifact job ID after a timeout or download error; never submit a
+second paid job to recover the first.
+
 ## Quoting the JSON
 
 The `--prompts` value is JSON, so it carries literal double-quotes. Put it after
@@ -121,3 +142,20 @@ nexus use \
   `prompt check-generated-artifact`, don't expect the bytes inline.
 - **`action` overwrites** — `replace` needs anchor text (`start`/`end`); `create`
   refuses to clobber; append/prepend are safe additive writes.
+
+Video dry runs report per-field evidence and **provider acceptance: NOT VERIFIED
+for this model and task** until a local record matches a previously accepted
+request shape (keys and value kinds only). A matching shape does not verify new
+values, content, routing, successful output or timing. Edit/extend omit generation
+geometry, audio and seed controls without task-specific evidence; settings do not
+fill them in. Omni uploaded-video edits/extensions still require positive whole
+`seconds` per OpenRouter's editing guide. Published generation ratios are not
+verified for edits; keep the source padded for the first test. Unknown output
+resolution means the edit price estimate can be unknown. Provider refusals leave
+a failed artifact audit record (message, model/task, time and request keys) and
+are never automatically retried. CLI tool previews use `--dry-run=true` after
+`--`; an outer `--dry-run` only previews the CLI envelope.
+
+Completed OpenRouter video jobs refresh billing using read-only video and generation metadata. Answers and artifact records include billing provenance, currency and BYOK status. A BYOK OpenRouter fee is separate from the direct provider bill: if the full charge is unavailable, `cost` is `NOT REPORTED` and `costUSD` is absent. A zero fee does not prove a free video. Checking an already saved completed job refreshes billing and repairs controls from its recorded request keys without downloading or submitting media again. Edit controls that were omitted are marked not sent; generation defaults are never used to fill them.
+
+URL-source dry runs now check public DNS only (Cloudflare receives the hostname, never the path/query) and label source measurement NOT RUN. They do not fetch the clip or establish reachability, timing, size limits or provider acceptance. A real job still measures the MP4 through a bounded HTTPS read pinned to a checked public IPv4 address before payment; redirects, private addresses and tailnet IP literals remain refused. Dry runs and job metadata show host/port with path/query redacted. Public Funnel port10000 is allowed; Nexus never enables hosting or Funnel.

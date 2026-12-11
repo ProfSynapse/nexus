@@ -310,3 +310,19 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-10: Vault-first `plugin:reload`, guarded `eval`, and window-backed asynchronous probes worked on macOS. Direct CLI API subagents completed on OpenAI and Anthropic; saved branch messages, provider selection and a follow-up survived reload. Real cancellation rejected with `Request aborted`, exposing a false failed state hidden by terminal-event-only fixtures. Added the rejected-stream case and a note in references/mock-honesty.md. Added a gated saved-result retrieval lane; no model calls are made by that lane.
 
 - 2026-12-10: Rounded chat header controls were checked by before/after screenshots and computed styles in the running app; the mobile CSS probe used computed dimensions because adding the mobile body class can hide the desktop layout. Provider-configuration acceptance was checked separately from microphone/audio behavior. No procedure change.
+
+- 2026-12-11: OpenRouter source-video edit work. Existing procedure was sufficient; no procedural change. Paid calls remain excluded. The owner later authorized one-vault synthetic in-app verification; mocked checks alone do not establish provider or in-app behavior.
+
+- 2026-12-11 follow-up: In-app discovery exposed configured providers with missing media tools. A real Settings + PromptManager test reproduced main's missed initial hydration notification only when the agent was constructed first. Publishing through the existing settings-adoption event fixes both orders without timers; the original path fails the new test.
+
+- 2026-12-11: Owner-reported source-edit rejection showed a dry-run pass was being read as provider acceptance. Added recorded-discovery task-control/body tests, refusal auditing and accepted keys/kinds evidence. Testing mock-honesty reference now distinguishes discovery, validation and acceptance. No paid/live model verification authorized; in-app dry runs remain local.
+
+- 2026-12-11: Video billing read found a zero BYOK platform fee with no direct provider charge. Added source-aware billing and cached completed-job regression tests. Testing mock-honesty now distinguishes platform fees from a full job cost. No generation submission or upload authorized.
+
+- 2026-12-11: Split DNS on a Funnel host falsely refused a public source. URL measurement is a real SSRF boundary: public DNS, checked-address pinning, redirect refusal and limits remain. DNS-only dry runs explicitly mark source measurement NOT RUN. Tests cover secret-path redaction and private/public resolution separately. No source URL fetch, upload or paid call authorized during live verification.
+
+- 2026-12-11 | A conservative task filter silently removed an explicit cost control; a real HappyWan edit consequently used the dearer provider default. | Added sent-or-refused coverage for every fixture model/task/control, mutation proof, and live-rate exposure with unmeasured source formulas to `references/mock-honesty.md`.
+
+- 2026-12-11 | The installed development bundle retained the release manifest and showed only copy time, leaving its commit unverifiable to callers; command help also hid an accepted file transport. | Added installed-hash/build-stamp and synthetic CLI transport evidence guidance in `references/mock-honesty.md`. No reload during an active paid lane.
+
+- 2026-12-11 | A dry-run stamp alone cannot attribute a paid job across a later plugin reload. | Added distinct submit/check build evidence and legacy-unknown guidance to `references/mock-honesty.md`; tests cover persisted acceptance, refusal, completion and resumed receipts, plus plain plugin version output.

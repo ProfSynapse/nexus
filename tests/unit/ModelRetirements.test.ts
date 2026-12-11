@@ -3,6 +3,7 @@
  * old request naming one must land on the documented successor, not fail on the
  * shutdown date. ElevenLabs must never fall back to a deprecated API default.
  */
+import videoListing from '../fixtures/openRouterVideoModels20261211.json';
 import { __setRequestUrlMock } from '../mocks/obsidian';
 import { normalizeRetiredMediaDefaults, getRetiredRealtimeModel, getRetiredSpeechModel, getRetiredSpeechVoice } from '../../src/services/llm/types/RetiredMediaModels';
 import { getSpeechModel, getSpeechModelsForProvider, resolveDefaultSpeechSelection } from '../../src/services/llm/types/SpeechTypes';
@@ -380,13 +381,13 @@ describe('OpenRouter video resolutions', () => {
     ['alibaba/wan-3.0', '720p', '720p']
   ])('%s sends %s as %s, the case OpenRouter requires', async (model, resolution, wire) => {
     const bodies: Array<Record<string, unknown>> = [];
-    __setRequestUrlMock(async (request: { method?: string; body?: string }) => {
+    __setRequestUrlMock(async (request: { url?: string; method?: string; body?: string }) => {
+      if (request.url?.endsWith('/models')) return { status: 200, json: videoListing } as never;
       if (request.method === 'POST') bodies.push(JSON.parse(String(request.body)));
       return { status: 500, headers: {}, text: 'stop here', json: {}, arrayBuffer: new ArrayBuffer(0) } as never;
     });
     const adapter = new OpenRouterVideoAdapter({ apiKey: 'or-key', vault: {} as never } as never);
-    await (adapter as unknown as { submitJob: (r: unknown) => Promise<unknown> })
-      .submitJob({ prompt: 'a beach', provider: 'openrouter', model, aspectRatio: '16:9', resolution })
+    await adapter.generate({ prompt: 'a beach', provider: 'openrouter', model, aspectRatio: '16:9', resolution, pollIntervalMs: 1, timeoutMs: 1 } as never)
       .catch(() => undefined);
     expect(bodies[0].resolution).toBe(wire);
   });
@@ -414,7 +415,7 @@ describe('OpenRouter video negative prompts', () => {
     const body = await bodyFor('google/veo-3.1-lite');
     expect(body).not.toHaveProperty('negative_prompt');
     expect(body.prompt).toBe('a beach');
-    expect(body.provider).toEqual({ options: { 'google-vertex': { parameters: { negativePrompt: 'people' } } } });
+    expect(body.provider).toEqual({ data_collection: 'deny', options: { 'google-vertex': { parameters: { negativePrompt: 'people' } } } });
   });
 
   it('leaves unavailable Kling out of the catalog', () => {

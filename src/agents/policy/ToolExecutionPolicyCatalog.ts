@@ -74,6 +74,9 @@ export const TOOL_EXECUTION_POLICY_CATALOG: Readonly<Record<string, Readonly<Too
   'promptManager/generateAudio': externalWrite,
   'promptManager/listVoices': readParallel,
   'promptManager/generateImage': externalWrite,
+  // Source-video paths disclose vault bytes; source URLs disclose external assets.
+  // Keep conservative even for dryRun (which may read a caller URL): never replay
+  // automatically, and never treat a media submission as an undoable vault edit.
   'promptManager/generateVideo': externalWrite,
   'promptManager/get': readParallel,
   'promptManager/list': readParallel,

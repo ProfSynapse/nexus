@@ -9,6 +9,9 @@ import { ArtifactJobStore } from '../../../services/artifacts/ArtifactJobStore';
 import { VideoGenerationService } from '../../../services/video/VideoGenerationService';
 import type { PendingVideoGenerationJob } from '../../../services/video/VideoGenerationTypes';
 import type { VideoAspectRatio, VideoProvider, VideoResolution } from '../../../services/llm/types/VideoTypes';
+import { correctVideoJobSummary } from '../../../services/video/VideoJobSummary';
+import { parseBuildIdentity } from '../../../utils/buildIdentity';
+import { isVideoMetadata } from '../../../services/video/Mp4Metadata';
 
 export interface CheckGeneratedArtifactParams extends CommonParameters {
   jobId: string;
@@ -29,7 +32,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
     super(
       'checkGeneratedArtifact',
       'Check Generated Artifact',
-      'Check a previously timed-out generated artifact job and save the completed output to its requested vault path.',
+      'Check a generated artifact job and save completed output. Completed video records refresh billing metadata without downloading or generating media; unknown total cost is NOT REPORTED.',
       '1.0.0'
     );
 
@@ -49,10 +52,18 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
       if (job.kind !== 'video') {
         return this.prepareResult(false, undefined, `Generated artifact kind "${job.kind}" is not supported yet.`);
       }
+      if (!job.providerJobId && job.status === 'failed') return this.prepareResult(false, { pluginBuild: parseBuildIdentity(job.request?.pluginBuild), jobId: job.id, status: job.request?.submissionOutcome ?? 'failed', requestKeys: job.request?.requestKeys }, job.error ?? 'Submission was refused before a provider job existed.');
 
       const provider = parseVideoProvider(job.provider);
       if (!provider) {
         return this.prepareResult(false, undefined, `Generated artifact provider "${job.provider}" is not supported for video jobs.`);
+      }
+
+      const request = correctVideoJobSummary(parseVideoRequest(job.request) ?? {});
+      if (job.status === 'completed' && job.result) {
+        const result = await this.videoService.refreshCompletedBilling({ ...job, provider, request }, job.result);
+        await this.jobStore.update(job.id, { result, request: { ...job.request, ...request, aspectRatio: request.aspectRatio, resolution: request.resolution, seconds: request.seconds } });
+        return this.prepareResult(true, { ...result, jobId: job.id });
       }
 
       const result = await this.videoService.finalizePendingJob({
@@ -62,7 +73,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
         providerJobId: job.providerJobId,
         pollingUrl: job.pollingUrl,
         overwrite: job.overwrite,
-        request: parseVideoRequest(job.request),
+        request,
       }, {
         pollIntervalMs: params.pollIntervalMs,
         timeoutMs: params.timeoutMs,
@@ -70,6 +81,7 @@ export class CheckGeneratedArtifactTool extends BaseTool<CheckGeneratedArtifactP
 
       const updated = await this.jobStore.update(job.id, {
         status: result.status,
+        request: { ...job.request, ...request, aspectRatio: request.aspectRatio, resolution: request.resolution, seconds: request.seconds },
         providerJobId: result.providerJobId,
         pollingUrl: result.pollingUrl,
         error: result.status === 'failed' ? result.error : undefined,
@@ -128,9 +140,14 @@ function parseVideoRequest(request: Record<string, unknown> | undefined): Pendin
   }
 
   return {
+    pluginBuild: parseBuildIdentity(request.pluginBuild),
+    requestKeys: Array.isArray(request.requestKeys) ? request.requestKeys.filter((v): v is string => typeof v === 'string') : undefined,
     seconds: typeof request.seconds === 'number' ? request.seconds : undefined,
     aspectRatio: parseAspectRatio(request.aspectRatio),
     resolution: parseResolution(request.resolution),
+    task: request.task === 'generate' || request.task === 'edit' || request.task === 'extend' ? request.task : undefined,
+    sourceMetadata: isVideoMetadata(request.sourceMetadata) ? request.sourceMetadata : undefined,
+    warnings: Array.isArray(request.warnings) ? request.warnings.filter((v): v is string => typeof v === 'string') : undefined,
   };
 }
 
@@ -139,5 +156,5 @@ function parseAspectRatio(value: unknown): VideoAspectRatio | undefined {
 }
 
 function parseResolution(value: unknown): VideoResolution | undefined {
-  return value === '360p' || value === '720p' || value === '1080p' || value === '4k' ? value : undefined;
+  return value === '360p' || value === '480p' || value === '720p' || value === '1080p' || value === '2k' || value === '4k' ? value : undefined;
 }

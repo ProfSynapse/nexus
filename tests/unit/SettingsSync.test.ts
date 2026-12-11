@@ -80,6 +80,9 @@ describe('Settings sync merge', () => {
 
   it('updates retained provider references without saving, while unsaved local provider edits remain dirty', async () => {
     const h = fixture(); const settings = h.createOwner(); await settings.loadSettings();
+    // Initial hydration now publishes readiness; assertions below count only
+    // subsequent external reconciliation notifications.
+    jest.mocked(LLMSettingsNotifier.notify).mockClear();
     const providerMap = settings.settings.llmProviders;
     const provider = providerMap.providers.anthropic;
     provider.userDescription = 'Local edit';

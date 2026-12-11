@@ -534,3 +534,15 @@ describe('ToolCallTraceService — unresolvable workspace handles', () => {
     );
   });
 });
+
+it('does not persist the secret source path in actual trace arguments or errors', async () => {
+  const memory = { recordActivityTrace: jest.fn().mockResolvedValue('trace') };
+  const session = { getWorkspaceContext: jest.fn().mockReturnValue({ workspaceId: 'ws' }), setWorkspaceContext: jest.fn() };
+  const workspaces = { getWorkspaceByNameOrId: jest.fn().mockResolvedValue({ id: 'ws' }) };
+  const service = new ToolCallTraceService(memory as never, session as never, workspaces as never, {} as never);
+  const source = 'https://sample.tailnet.ts.net:10000/0123456789abcdef0123456789abcdef/clip.mp4';
+  await service.captureToolCall('toolManager_useTools', { sessionId: 'session', workspaceId: 'ws', tool: 'prompt generate-video --source-video-url "'+source+'"' }, { success: false, error: 'Refused '+source }, false, 1);
+  expect(memory.recordActivityTrace).toHaveBeenCalled();
+  const saved = JSON.stringify(memory.recordActivityTrace.mock.calls);
+  expect(saved).not.toContain('0123456789abcdef'); expect(saved).toContain('sample.tailnet.ts.net:10000');
+});

@@ -6,6 +6,7 @@ import type { SessionContextManager } from '../../services/SessionContextManager
 import { NEXUS_CONTEXT_RESOURCE_URI, buildCliContextSnapshot } from '../services/CliContextResource';
 import { CACHE_HEALTH_URI, cachePersistenceStatus } from '../../database/storage/CachePersistenceHealth';
 import { logger } from '../../utils/logger';
+import { getBuildIdentity, NEXUS_BUILD_RESOURCE_URI } from '../../utils/buildIdentity';
 
 interface ResourceReadRequest {
     method: string;
@@ -59,6 +60,9 @@ export class ResourceReadStrategy implements IRequestStrategy<ResourceReadReques
             }
 
             // CLI diagnostics are resources, separate from vault files.
+            if (uri === NEXUS_BUILD_RESOURCE_URI && !uris?.length) {
+                return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify({ vault: this.contextSources.vaultName ?? null, pluginBuild: getBuildIdentity() }) }] };
+            }
             if (uri === CACHE_HEALTH_URI && !uris?.length) {
                 const text = JSON.stringify({ persistence: cachePersistenceStatus(this.app) });
                 return { contents: [{ uri, mimeType: 'application/json', text }] };

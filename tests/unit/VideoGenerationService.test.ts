@@ -455,6 +455,7 @@ describe('OpenRouterVideoAdapter', () => {
       'https://openrouter.ai/api/v1/videos',
       'https://openrouter.ai/api/v1/videos/job-1',
       'https://cdn.example.com/video.mp4',
+      'https://openrouter.ai/api/v1/generation?id=job-1',
     ]);
     expect(result.videoData.byteLength).toBe(3);
     expect(result.providerJobId).toBe('job-1');
@@ -733,7 +734,7 @@ describe('OpenRouterVideoAdapter', () => {
       seconds: 5,
       pollIntervalMs: 1,
       timeoutMs: 1000,
-    })).rejects.toThrow('does not support resolution "1080p"');
+    })).rejects.toThrow('resolution is not a listed value');
   });
 });
 

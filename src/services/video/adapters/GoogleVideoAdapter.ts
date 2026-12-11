@@ -110,6 +110,19 @@ export class GoogleVideoAdapter implements VideoGenerationAdapter {
     let interaction = await this.createInteraction(request);
     const interactionId = interaction.id;
 
+    // Persist the submitting build before polling, just as the OpenRouter route
+    // does. A later plugin build may resume this interaction.
+    if (interactionId && request.onJobAccepted) {
+      try {
+        await request.onJobAccepted({ provider: this.provider, model: request.model, providerJobId: interactionId,
+          pollingUrl: this.interactionUrl(interactionId), outputPath: '' });
+      } catch (error) {
+        throw new VideoGenerationTimeoutError('Google accepted the job but local receipt persistence failed. Do not resubmit: ' + String(error), {
+          provider: this.provider, model: request.model, providerJobId: interactionId, pollingUrl: this.interactionUrl(interactionId), timeoutMs: request.timeoutMs,
+        });
+      }
+    }
+
     try {
       while (this.classify(interaction) === 'pending') {
         if (!interactionId) {

@@ -1,6 +1,7 @@
 import { App, normalizePath, TFolder, Vault } from 'obsidian';
 import type { LLMProviderSettings } from '../../types/llm/ProviderTypes';
 import { tryResolveVaultPath } from '../../core/vaultPath';
+import { getBuildIdentity, parseBuildIdentity } from '../../utils/buildIdentity';
 import {
   buildVideoProviderAvailability,
   resolveDefaultVideoSelection,
@@ -27,10 +28,17 @@ import type {
   VideoGenerationCheckOptions,
   VideoGenerationFinalizeResult,
 } from './VideoGenerationTypes';
+import { readMp4Metadata, videoTimingWarnings, type VideoMetadata } from './Mp4Metadata';
+import { describeVideoRequest } from './OpenRouterVideoRequest';
+import { ArtifactJobStore } from '../artifacts/ArtifactJobStore';
+import { resolveVideoBilling, videoCostFields } from './VideoBilling';
+import { summarizeVideoRequest, videoOutputControls } from './VideoJobSummary';
+import { videoRequestShape } from './VideoRequestEvidence';
 import { VideoGenerationTimeoutError } from './VideoGenerationTypes';
 
 export interface VideoGenerationServiceOptions {
   llmSettings: LLMProviderSettings | null;
+  artifactJobsPath?: string;
 }
 
 export class VideoGenerationService {
@@ -44,6 +52,30 @@ export class VideoGenerationService {
     this.initializeAdapters();
   }
 
+  async dryRun(request: GenerateVideoRequest): Promise<Record<string, unknown>> {
+    const resolved = this.resolveRequest(request);
+    if (resolved.provider !== 'openrouter') throw new Error('dryRun is currently supported for OpenRouter video requests only.');
+    const outputPath = this.normalizeOutputPath(request.outputPath);
+    this.validateOutputExtension(outputPath);
+    this.assertOutputAvailable(outputPath, request.overwrite);
+    const adapter = this.adapters.get('openrouter');
+    if (!(adapter instanceof OpenRouterVideoAdapter)) throw new Error('OpenRouter video provider is not configured.');
+    resolved.sourceUrlPreflightOnly = true;
+    const prepared = await adapter.prepareRequest(resolved);
+    const shape = videoRequestShape(prepared.body);
+    const records = await new ArtifactJobStore(this.vault, this.options.artifactJobsPath).list();
+    const accepted = records.find(job => job.kind === 'video' && job.provider === resolved.provider && job.model === resolved.model && job.request?.task === (resolved.task ?? 'generate') && job.request?.submissionOutcome === 'accepted' && JSON.stringify(job.request.requestShape) === JSON.stringify(shape));
+    const acceptance = accepted
+      ? 'provider acceptance: matches a shape accepted on ' + (typeof accepted.request?.acceptedAt === 'string' ? accepted.request.acceptedAt : accepted.createdAt) + '. Keys and value kinds only; content, values, provider routing and successful completion are NOT verified.'
+      : 'provider acceptance: NOT VERIFIED for this model and task';
+    return { status: 'dry_run', pluginBuild: getBuildIdentity(), path: outputPath, provider: resolved.provider, model: resolved.model,
+      acceptance, requestShape: shape, validationBasis: prepared.validationBasis, declaration: prepared.declaration,
+      refusalCount: records.filter(job => job.model === resolved.model && job.request?.task === (resolved.task ?? 'generate') && job.request?.submissionOutcome === 'refused').length,
+      request: await describeVideoRequest(prepared), requestBytes: prepared.bodyBytes,
+      sourceUrlCheck: prepared.sourceUrlCheck ? { ...prepared.sourceUrlCheck, path: '[redacted]', query: '[redacted]' } : undefined, sourceMetadata: prepared.sourceMetadata, sourceBytes: prepared.sourceBytes, sourceSha256: prepared.sourceSha256, warnings: prepared.warnings, priceEstimate: prepared.estimate, costExposure: prepared.costExposure,
+      note: 'No paid submission, upload or output write. URL-only dry runs check public DNS without fetching the source path; measurement NOT RUN; reference bytes and signed URLs are redacted.' };
+  }
+
   async generate(request: GenerateVideoRequest): Promise<GenerateVideoResult> {
     const resolved = this.resolveRequest(request);
     const adapter = this.adapters.get(resolved.provider);
@@ -55,19 +87,26 @@ export class VideoGenerationService {
     const outputPath = this.normalizeOutputPath(request.outputPath);
     this.validateOutputExtension(outputPath);
 
+    this.assertOutputAvailable(outputPath, request.overwrite);
+    if (adapter instanceof OpenRouterVideoAdapter) resolved.prepared = await adapter.prepareRequest(resolved);
+    const summary = summarizeVideoRequest(resolved);
+    resolved.onJobAccepted = request.onJobAccepted ? job => request.onJobAccepted!({ ...job, outputPath, overwrite: request.overwrite, request: { ...summary, ...job.request } }) : undefined;
     let result: VideoGenerationAdapterResult;
     try {
       result = await adapter.generate(resolved);
     } catch (error) {
       if (error instanceof VideoGenerationTimeoutError) {
-        throw error.withOutputPath(outputPath);
+        throw new VideoGenerationTimeoutError(error.message, { ...error.details, outputPath, request: { ...error.details.request, ...summary } });
       }
       throw error;
     }
 
     await this.writeVideo(outputPath, result.videoData, request.overwrite === true);
 
+    const measurements = this.measureResult(result.videoData, resolved.prepared?.sourceMetadata, resolved.prepared?.warnings);
     return {
+      ...measurements,
+      pluginBuild: summary.pluginBuild,
       status: 'completed',
       path: outputPath,
       provider: resolved.provider,
@@ -75,9 +114,9 @@ export class VideoGenerationService {
       mimeType: result.mimeType,
       promptLength: request.prompt.length,
       videoSize: result.videoData.byteLength,
-      durationSeconds: result.durationSeconds,
-      aspectRatio: resolved.aspectRatio,
-      resolution: resolved.resolution,
+      ...videoCostFields(result.billing, result.costUSD),
+      durationSeconds: measurements.outputMetadata?.durationSeconds,
+      ...videoOutputControls(summary),
       providerJobId: result.providerJobId,
       pollingUrl: result.pollingUrl,
       ...(resolved.retiredModel ? { requestedModel: resolved.retiredModel.id } : {}),
@@ -115,7 +154,10 @@ export class VideoGenerationService {
 
       if (check.status === 'completed') {
         await this.writeVideo(outputPath, check.result.videoData, job.overwrite === true);
+        const measurements = this.measureResult(check.result.videoData, job.request?.sourceMetadata, job.request?.warnings);
         return {
+          ...measurements,
+          pluginBuild: parseBuildIdentity(job.request?.pluginBuild),
           status: 'completed',
           path: outputPath,
           provider: job.provider,
@@ -123,9 +165,9 @@ export class VideoGenerationService {
           mimeType: check.result.mimeType,
           promptLength: 0,
           videoSize: check.result.videoData.byteLength,
-          durationSeconds: check.result.durationSeconds,
-          aspectRatio: job.request?.aspectRatio || '16:9',
-          resolution: job.request?.resolution || '720p',
+          ...videoCostFields(check.result.billing, check.result.costUSD),
+          durationSeconds: measurements.outputMetadata?.durationSeconds,
+          ...videoOutputControls(job.request ?? {}),
           providerJobId: check.result.providerJobId || latestProviderJobId,
           pollingUrl: check.result.pollingUrl || latestPollingUrl,
           note: `Video generation completed and saved to ${outputPath}.`,
@@ -135,6 +177,7 @@ export class VideoGenerationService {
       if (check.status === 'failed') {
         return {
           status: 'failed',
+          pluginBuild: parseBuildIdentity(job.request?.pluginBuild),
           path: outputPath,
           provider: job.provider,
           model: job.model,
@@ -156,6 +199,7 @@ export class VideoGenerationService {
 
     return {
       status: 'in_progress',
+      pluginBuild: parseBuildIdentity(job.request?.pluginBuild),
       path: outputPath,
       provider: job.provider,
       model: job.model,
@@ -163,6 +207,17 @@ export class VideoGenerationService {
       pollingUrl: latestPollingUrl,
       note: `Video generation is still running. The requested output path is ${outputPath}; check this job again later to save the completed media there.`,
     };
+  }
+
+  async refreshCompletedBilling(job: PendingVideoGenerationJob, result: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const adapter = this.adapters.get(job.provider);
+    const billing = adapter instanceof OpenRouterVideoAdapter ? await adapter.lookupBilling(job.providerJobId, job.pollingUrl)
+      : job.provider === 'openrouter' ? resolveVideoBilling(undefined, undefined, job.providerJobId, 'OpenRouter billing provider is not configured') : undefined;
+    const rest = { ...result };
+    delete rest.aspectRatio;
+    delete rest.resolution;
+    const fallback = typeof result.costUSD === 'number' ? result.costUSD : undefined;
+    return { ...rest, pluginBuild: parseBuildIdentity(job.request?.pluginBuild ?? result.pluginBuild), ...videoCostFields(billing, fallback), ...videoOutputControls(job.request ?? {}) };
   }
 
   hasAvailableProviders(): boolean {
@@ -213,14 +268,23 @@ export class VideoGenerationService {
     }
 
     const model = selection.modelDeclaration;
-    const aspectRatio = this.resolveAspectRatio(request.aspectRatio, model);
-    const resolution = this.resolveResolution(request.resolution, model);
+    if (request.task && !['generate', 'edit', 'extend'].includes(request.task)) throw new Error('task must be generate, edit or extend.');
+    const hasSource = !!(request.sourceVideoPath || request.sourceVideoUrl);
+    if (selection.provider !== 'openrouter' && (hasSource || request.task || request.referenceImages || request.firstFrameImage || request.lastFrameImage || request.seed !== undefined || request.allowTraining !== undefined)) throw new Error('Source video, task, frames, seed and routing controls are currently supported through OpenRouter only.');
+    if (request.sourceVideoPath && !model.sourceVideo?.transports.includes('data-url')) {
+      const alternatives = availability.filter(p => p.enabled && p.configured).flatMap(p => p.models).filter(m => m.sourceVideo?.transports.includes('data-url')).map(m => m.id);
+      throw new Error('This model needs a public HTTPS address. Nexus will not publish the file for you. Configured models that accept vault files: ' + (alternatives.join(', ') || 'none') + '.');
+    }
+    const sourceGeometry = hasSource && request.task !== 'generate';
+    const aspectRatio = sourceGeometry && request.aspectRatio === undefined ? model.defaultAspectRatio : this.resolveAspectRatio(request.aspectRatio, model);
+    const resolution = sourceGeometry && request.resolution === undefined ? model.defaultResolution : this.resolveResolution(request.resolution, model);
 
-    if (request.seconds !== undefined && request.seconds <= 0) {
-      throw new Error('seconds must be greater than 0.');
+    if (request.seconds !== undefined && (!Number.isFinite(request.seconds) || !Number.isInteger(request.seconds) || request.seconds <= 0)) {
+      throw new Error('seconds must be a positive whole number of seconds; fractional durations (for example 5.1) are not accepted. Omit seconds only where the task documentation allows it.');
     }
 
-    if (model.audioAlwaysOn && request.generateAudio === false) {
+    if (request.seconds !== undefined && model.durations && !model.durations.includes(request.seconds)) throw new Error('Unsupported seconds for this model. Supported: ' + model.durations.join(', ') + '.');
+    if (!sourceGeometry && model.audioAlwaysOn && request.generateAudio === false) {
       throw new Error('Video model "' + model.id + '" always generates audio and has no option to turn it off. Omit generateAudio, or describe a silent scene in the prompt.');
     }
 
@@ -233,6 +297,17 @@ export class VideoGenerationService {
     }
 
     return {
+      sourceVideoPath: request.sourceVideoPath,
+      sourceVideoUrl: request.sourceVideoUrl,
+      task: request.task ?? (hasSource ? 'edit' : undefined),
+      referenceImages: request.referenceImages,
+      firstFrameImage: request.firstFrameImage,
+      lastFrameImage: request.lastFrameImage,
+      seed: request.seed,
+      allowTraining: request.allowTraining,
+      explicitOutputControls: request.aspectRatio !== undefined || request.resolution !== undefined,
+      explicitControls: { resolution: request.resolution !== undefined, aspect_ratio: request.aspectRatio !== undefined,
+        duration: request.seconds !== undefined, generate_audio: request.generateAudio !== undefined, seed: request.seed !== undefined },
       prompt: request.prompt,
       provider: selection.provider,
       model: selection.model,
@@ -247,6 +322,19 @@ export class VideoGenerationService {
       ...(request.signal ? { signal: request.signal } : {}),
       ...(retiredModel ? { retiredModel } : {}),
     };
+  }
+
+  private assertOutputAvailable(path: string, overwrite?: boolean): void {
+    if (this.vault.getAbstractFileByPath(path) && !overwrite) throw new Error('File already exists at ' + path + '. Set overwrite: true to replace.');
+  }
+
+  private measureResult(bytes: ArrayBuffer, source?: VideoMetadata, warnings: string[] = []): Pick<GenerateVideoResult, 'sourceMetadata' | 'outputMetadata' | 'warnings'> {
+    let output: VideoMetadata | undefined;
+    const notes = Array.isArray(warnings) ? [...warnings] : [];
+    try { output = readMp4Metadata(bytes); } catch (error) {
+      notes.push('Output saved, but MP4 measurements unavailable: ' + (error instanceof Error ? error.message : String(error)) + ' Do not assume frame-exact alignment.');
+    }
+    return { sourceMetadata: source, outputMetadata: output, warnings: [...notes, ...videoTimingWarnings(source, output)] };
   }
 
   private initializeAdapters(): void {
@@ -273,7 +361,7 @@ export class VideoGenerationService {
     requested: VideoAspectRatio | undefined,
     model: VideoModelDeclaration
   ): VideoAspectRatio {
-    const value = requested || this.options.llmSettings?.defaultVideoModel?.aspectRatio || model.defaultAspectRatio;
+    const value = requested ?? this.options.llmSettings?.defaultVideoModel?.aspectRatio ?? model.defaultAspectRatio;
     if (!model.aspectRatios.includes(value)) {
       throw new Error(`Video model "${model.id}" does not support aspect ratio "${value}". Supported: ${model.aspectRatios.join(', ')}.`);
     }
@@ -284,7 +372,7 @@ export class VideoGenerationService {
     requested: VideoResolution | undefined,
     model: VideoModelDeclaration
   ): VideoResolution {
-    const value = requested || this.options.llmSettings?.defaultVideoModel?.resolution || model.defaultResolution;
+    const value = requested ?? this.options.llmSettings?.defaultVideoModel?.resolution ?? model.defaultResolution;
     if (!model.resolutions.includes(value)) {
       throw new Error(`Video model "${model.id}" does not support resolution "${value}". Supported: ${model.resolutions.join(', ')}.`);
     }

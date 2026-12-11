@@ -55,19 +55,21 @@ provider accepts, on a transport the adapter already uses.
    `supported_frame_images` and whose vendor does not document reference
    images gets `false`.
 
-5. **Defaults.** `resolveDefaultVideoSelection` falls back to the first entry of
+5. **Source-video inputs.** Read the current video API reference URL table as well as the model listing. A video input modality does not imply inline bytes, a public URL, editing, or every task/reference combination. Keep transport and task limits in the declaration, name the source of provider-specific limits, and label undocumented values honestly. Compare the static catalog with the unauthenticated live listing using `node scripts/check-video-model-capabilities.mjs`; it reports intentional subsets and excluded models as well as drift. Never use a paid smoke call to discover a limit without authorization.
+
+6. **Defaults.** `resolveDefaultVideoSelection` falls back to the first entry of
    the first configured provider in `VIDEO_PROVIDER_PRIORITY`, and the shipped
    `defaultVideoModel` in `src/types/llm/ProviderTypes.ts` is an independent
    value. Keep each provider's first entry stable unless you mean to move the
    fallback. When the shipped default moves, the `shipped video default` test in
    `tests/unit/VideoGenerationService.test.ts` must still pass.
 
-6. **Live call.** `tests/debug/video-generation-live-smoke.test.ts` drives the
+7. **Live call.** `tests/debug/video-generation-live-smoke.test.ts` drives the
    real adapters (OpenRouter by default; add `VIDEO_SMOKE_GOOGLE=1` and a
    `GEMINI_API_KEY` for Gemini Omni Flash — see the file header). Video generation is billed per second, so run it only with
    the owner's go-ahead. Without that run, report the entry as unverified.
 
-7. **Retiring a model.** Remove its entry and add it to
+8. **Retiring a model.** Remove its entry and add it to
    `src/services/llm/types/RetiredMediaModels.ts` with the provider-documented
    successor. Saved defaults, conversations and tool calls that still name it
    are mapped there at load and call time; the catalog alone would turn them
@@ -83,3 +85,10 @@ provider accepts, on a transport the adapter already uses.
 
 ## Next
 `verify-model.md` steps 1–3, then `self-refine.md`.
+
+Task controls must also be checked against the provider's primary task schema.
+A model-wide duration enum does not override an edit-specific automatic-duration
+rule; a documented edit resolution must not be lost to a blanket geometry ban.
+Record provider defaults separately from generation settings, and intersect
+documented permission with the live value enum. Refuse unsupported explicit
+controls instead of silently omitting them.

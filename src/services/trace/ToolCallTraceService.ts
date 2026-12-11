@@ -1,3 +1,4 @@
+import { redactVideoSourceCapture } from './VideoSourceRedaction';
 // Location: src/services/trace/ToolCallTraceService.ts
 // Captures tool call executions and saves them as memory traces
 // Used by: MCPConnectionManager via onToolResponse callback
@@ -146,8 +147,9 @@ export class ToolCallTraceService {
     try {
       // 1. Extract agent and mode from tool name
       const { agent, mode } = this.parseToolName(toolName);
-      const paramsRecord = asRecord(params);
-      const responseRecord = asRecord(response);
+      const capture = redactVideoSourceCapture(params, response);
+      const paramsRecord = asRecord(capture.params);
+      const responseRecord = asRecord(capture.response);
 
       // 2. Get session ID from params
       const sessionId = this.extractSessionId(paramsRecord);

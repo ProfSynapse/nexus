@@ -185,3 +185,7 @@ Targeted chat message writes continue through the existing adapter/repository ev
 Updated the backend layout, save and close rules, and allocation diagnostics after reproducing a whole-image WASM export failure and verifying a file-backed cache above 2 GiB.
 
 The in-app upgrade caught a worker host-detection failure specific to Electron. Added the error and its regression test to `references/failure-modes.md`.
+
+- 2026-12-11: Owner-reported source-edit rejection showed a dry-run pass was being read as provider acceptance. Added recorded-discovery task-control/body tests, refusal auditing and accepted keys/kinds evidence. Testing mock-honesty reference now distinguishes discovery, validation and acceptance. No paid/live model verification authorized; in-app dry runs remain local.
+
+- 2026-12-11: Video billing read found a zero BYOK platform fee with no direct provider charge. Added source-aware billing and cached completed-job regression tests. Testing mock-honesty now distinguishes platform fees from a full job cost. No generation submission or upload authorized.

@@ -122,3 +122,7 @@ Everything else — the flag table, per-tool schemas, syntax rules, the live
 per-vault catalog (including any enabled app agents) — comes from `nexus --help`,
 `nexus tools <tool>`, and `nexus playbook <name>`. Prefer those over guessing;
 they're always current.
+For OpenRouter source-video edits, load `nexus playbook prompt` and discover
+`prompt generate-video`. Start with its dry run to inspect external media
+disclosure, no-training routing, exact sample counts, framing and estimated cost.
+Nexus never hosts a source file or guarantees frame-preserving edits.
