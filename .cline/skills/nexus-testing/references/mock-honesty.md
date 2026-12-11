@@ -98,3 +98,10 @@ An omitted explicit duration or resolution can increase the bill. Mutate the
 refusal guard off to prove the invariant fails. Price exposure must use live
 rates, actual sent controls and measured source seconds; DNS-only previews show
 unknown source length and formulas, never invented zeroes or a spend guarantee.
+
+
+Identify an installed development build with a measured bundle hash and a
+source-commit/dirty-state stamp, not its manifest version or copy timestamp.
+Keep the installed commit distinct from a newer, uninstalled PR head. Verify
+file transport through the real CLI with synthetic input; a private-address
+refusal proves the transport reached the tool without a media fetch.

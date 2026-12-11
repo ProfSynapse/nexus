@@ -1,6 +1,7 @@
 import { App, normalizePath, TFolder, Vault } from 'obsidian';
 import type { LLMProviderSettings } from '../../types/llm/ProviderTypes';
 import { tryResolveVaultPath } from '../../core/vaultPath';
+import { getBuildIdentity } from '../../utils/buildIdentity';
 import {
   buildVideoProviderAvailability,
   resolveDefaultVideoSelection,
@@ -67,7 +68,7 @@ export class VideoGenerationService {
     const acceptance = accepted
       ? 'provider acceptance: matches a shape accepted on ' + (typeof accepted.request?.acceptedAt === 'string' ? accepted.request.acceptedAt : accepted.createdAt) + '. Keys and value kinds only; content, values, provider routing and successful completion are NOT verified.'
       : 'provider acceptance: NOT VERIFIED for this model and task';
-    return { status: 'dry_run', path: outputPath, provider: resolved.provider, model: resolved.model,
+    return { status: 'dry_run', pluginBuild: getBuildIdentity(), path: outputPath, provider: resolved.provider, model: resolved.model,
       acceptance, requestShape: shape, validationBasis: prepared.validationBasis, declaration: prepared.declaration,
       refusalCount: records.filter(job => job.model === resolved.model && job.request?.task === (resolved.task ?? 'generate') && job.request?.submissionOutcome === 'refused').length,
       request: await describeVideoRequest(prepared), requestBytes: prepared.bodyBytes,

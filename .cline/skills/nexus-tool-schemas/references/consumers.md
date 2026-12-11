@@ -59,3 +59,10 @@ in a skill file is unguarded by it. The `nexus-agents` skill ships
 directory and it resolves every command found against the catalog. It looks for
 the repo-root catalog first and falls back to the default destination, so it
 reports which one it used.
+
+
+CLI file/stdin transports are client-owned aliases for existing value-taking
+arguments, not extra tool parameters. Command-specific argument descriptions
+should advertise a privacy-sensitive transport explicitly (for example a URL
+read from a local file). A base flag in the usage line alone does not establish
+that its `-file` form was removed; verify the parser and the installed CLI.

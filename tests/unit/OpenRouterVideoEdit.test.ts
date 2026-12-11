@@ -48,7 +48,7 @@ describe('OpenRouter source video', () => {
     const f = fixture(); const wire = jest.fn(async (_options: { method?: string }) => modelReply()); __setRequestUrlMock(wire);
     const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, dryRun: true, referenceImages: ['style.png'] });
     expect(result.success).toBe(true);
-    expect(result.data).toMatchObject({ status: 'dry_run', sourceMetadata: { frameCount: 121, frameRate: 30 }, priceEstimate: { amount: null }, acceptance: 'provider acceptance: NOT VERIFIED for this model and task' });
+    expect(result.data).toMatchObject({ status: 'dry_run', pluginBuild: { commit: null, dirty: null }, sourceMetadata: { frameCount: 121, frameRate: 30 }, priceEstimate: { amount: null }, acceptance: 'provider acceptance: NOT VERIFIED for this model and task' });
     const text = JSON.stringify(result);
     expect(text).toContain('sha256'); expect(text).not.toContain('never-real-key'); expect(text).not.toContain('base64,');
     expect(wire.mock.calls.every(([options]) => options.method !== 'POST')).toBe(true); expect(f.vault.createBinary).not.toHaveBeenCalled(); expect(f.vault.adapter.append).not.toHaveBeenCalled();

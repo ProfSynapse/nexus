@@ -322,3 +322,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-11: Split DNS on a Funnel host falsely refused a public source. URL measurement is a real SSRF boundary: public DNS, checked-address pinning, redirect refusal and limits remain. DNS-only dry runs explicitly mark source measurement NOT RUN. Tests cover secret-path redaction and private/public resolution separately. No source URL fetch, upload or paid call authorized during live verification.
 
 - 2026-12-11 | A conservative task filter silently removed an explicit cost control; a real HappyWan edit consequently used the dearer provider default. | Added sent-or-refused coverage for every fixture model/task/control, mutation proof, and live-rate exposure with unmeasured source formulas to `references/mock-honesty.md`.
+
+- 2026-12-11 | The installed development bundle retained the release manifest and showed only copy time, leaving its commit unverifiable to callers; command help also hid an accepted file transport. | Added installed-hash/build-stamp and synthetic CLI transport evidence guidance in `references/mock-honesty.md`. No reload during an active paid lane.

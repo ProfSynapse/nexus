@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T14:56:40.514Z",
+  "generatedAt": "2026-12-11T15:35:43.690Z",
   "selector": "--help",
   "toolCount": 80,
   "agentCount": 13,
@@ -1922,7 +1922,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Caller-supplied public HTTPS direct MP4 URL. Public DNS via Cloudflare receives hostname only. URL-only dry runs do DNS checks without fetching the path; source measurement NOT RUN. Paid preflight uses a pinned public IPv4 bounded download (desktop only). Host/port shown; path/query redacted. Nexus never publishes files or creates links. Exclusive with sourceVideoPath. (string)"
+          "description": "[OPTIONAL] Caller-supplied public HTTPS direct MP4 URL. CLI: use --source-video-url-file <local-path> to read a private URL file, or --source-video-url-stdin for stdin; these are CLI transports for this argument, not additional tool parameters. Public DNS via Cloudflare receives hostname only. URL-only dry runs do DNS checks without fetching the path; source measurement NOT RUN. Paid preflight uses a pinned public IPv4 bounded download (desktop only). Host/port shown; path/query redacted. Nexus never publishes files or creates links. Exclusive with sourceVideoPath. (string)"
         },
         {
           "name": "task",
@@ -1970,7 +1970,7 @@
           "type": "boolean",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] OpenRouter only. Preview exact sent controls with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), sizes/hashes, source timing and cost exposure. An explicit unsupported control is REFUSED, never silently dropped. Source-following edits accept explicitly requested documented controls only; omit seconds where length follows source. Cost exposure shows live rates, provider defaults and listing maxima. No paid call/upload/output write; URL-only dry runs check public DNS, not source content; source length NOT MEASURED and exposure uses formulas with live rates. (boolean)"
+          "description": "[OPTIONAL] OpenRouter only. Preview includes pluginBuild.commit and dirty state (null means unknown), exact sent controls with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), sizes/hashes, source timing and cost exposure. An explicit unsupported control is REFUSED, never silently dropped. Source-following edits accept explicitly requested documented controls only; omit seconds where length follows source. Cost exposure shows live rates, provider defaults and listing maxima. No paid call/upload/output write; URL-only dry runs check public DNS, not source content; source length NOT MEASURED and exposure uses formulas with live rates. (boolean)"
         },
         {
           "name": "allowTraining",

@@ -19,6 +19,13 @@ function settingsWith(providers: Provider[]): LLMProviderSettings {
 
 const vault = { getAbstractFileByPath: () => null, adapter: {} };
 
+it('advertises private URL file/stdin transports in command-specific help without inventing tool inputs', () => {
+  const { properties } = toolFor(settingsWith(['openrouter']));
+  expect(properties.sourceVideoUrl.description).toContain('--source-video-url-file <local-path>');
+  expect(properties.sourceVideoUrl.description).toContain('--source-video-url-stdin');
+  expect(properties).not.toHaveProperty('sourceVideoUrlFile');
+});
+
 function toolFor(settings: LLMProviderSettings) {
   const tool = new GenerateVideoTool({ app: { vault } as never, vault: vault as never, llmSettings: settings });
   const schema = tool.getParameterSchema() as unknown as {

@@ -7,8 +7,21 @@ import {
     suggestVerb,
 } from '../../cli/commandLine';
 import { tokenizeWithMeta } from '../../src/agents/toolManager/services/ToolCliNormalizer';
+import { redactVideoSourceCapture } from '../../src/services/trace/VideoSourceRedaction';
 
 describe('Nexus CLI structured use argv', () => {
+    it('accepts source-video-url-file, preserves its value through serialization and redacts it from traces', () => {
+        const source = 'https://example.invalid/0123456789abcdef0123456789abcdef/clip.mp4?token=synthetic';
+        const input = ['prompt', 'generate-video', '--source-video-url-file', '/private/url file.txt', '--dry-run=true'];
+        const readFile = jest.fn(() => source);
+        const hydrated = hydrateToolContentArgv(input, { readFile, readStdin: () => '' });
+        expect(readFile).toHaveBeenCalledWith('/private/url file.txt');
+        expect(hydrated).toContain('--source-video-url'); expect(hydrated).toContain(source);
+        expect(tokenizeWithMeta(serializeToolArgv(hydrated)).map(token => token.value)).toEqual(hydrated);
+        const trace = redactVideoSourceCapture({ tool: serializeToolArgv(hydrated) }, { success: true });
+        expect(JSON.stringify(trace)).not.toContain('0123456789abcdef'); expect(JSON.stringify(trace)).not.toContain('token=synthetic');
+        expect(input).not.toContain(source);
+    });
     it('separates top-level context from the tool command at --', () => {
         const result = partitionUseArgv([
             'use',

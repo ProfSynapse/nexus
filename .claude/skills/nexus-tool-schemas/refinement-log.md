@@ -71,3 +71,5 @@ Exported the search memory subset through the live normalizer and validated the 
 - 2026-12-11: Video billing read found a zero BYOK platform fee with no direct provider charge. Added source-aware billing and cached completed-job regression tests. Testing mock-honesty now distinguishes platform fees from a full job cost. No generation submission or upload authorized.
 
 - 2026-12-11: Split DNS on a Funnel host falsely refused a public source. URL measurement is a real SSRF boundary: public DNS, checked-address pinning, redirect refusal and limits remain. DNS-only dry runs explicitly mark source measurement NOT RUN. Tests cover secret-path redaction and private/public resolution separately. No source URL fetch, upload or paid call authorized during live verification.
+
+- 2026-12-11 | Video help printed only the base URL flag and a caller inferred the private file transport had disappeared. | Clarified CLI-owned transport descriptions versus tool arguments in `references/consumers.md`; generated video help now names file/stdin forms, with parser/trace and installed-CLI tests.
