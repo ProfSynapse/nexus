@@ -28,6 +28,9 @@ export async function readVideoUrl(url: string, maxBytes: number): Promise<Array
   const address = addresses[0].address;
   return new Promise((resolve, reject) => {
     const req = https.get(url, {
+      // Match the single checked address returned by lookup. This also disables
+      // Node's dual-stack lookup mode, whose callback expects an address array.
+      family: 4,
       // Literal checked address prevents DNS rebinding between validation and GET.
       lookup: (_hostname, _options, callback) => callback(null, address, 4),
       headers: { Accept: 'video/mp4' },

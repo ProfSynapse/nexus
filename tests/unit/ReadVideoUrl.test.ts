@@ -10,6 +10,7 @@ function wire(address = '8.8.8.8', status = 200, chunks = [new Uint8Array([1, 2,
   const response = Object.assign(new EventEmitter(), { statusCode: status, headers: {}, destroy: jest.fn((error?: Error) => { if (error) response.emit('error', error); }) });
   const request = Object.assign(new EventEmitter(), { destroy: jest.fn((error?: Error) => { if (error) request.emit('error', error); request.emit('close'); }) });
   const get = jest.fn((_url, options, callback) => {
+    expect(options.family).toBe(4);
     options.lookup('example.com', {}, (_error: unknown, pinned: string) => expect(pinned).toBe(address));
     queueMicrotask(() => {
       callback(response);
