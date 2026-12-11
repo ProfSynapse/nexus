@@ -1,5 +1,5 @@
 import type { VideoBilling } from './VideoBilling';
-import type { VideoAspectRatio, VideoProvider, VideoResolution, VideoTask } from '../llm/types/VideoTypes';
+import type { VideoAspectRatio, VideoProvider, VideoResolution, VideoTask, VideoOutputControl } from '../llm/types/VideoTypes';
 import type { RetiredModel } from '../llm/types/RetiredMediaModels';
 import type { VideoMetadata } from './Mp4Metadata';
 import type { PreparedVideoRequest } from './OpenRouterVideoRequest';
@@ -66,6 +66,8 @@ export interface ResolvedVideoGenerationRequest extends VideoEditInputs {
   /** Set when the caller named a retired model and it was swapped for its successor. */
   retiredModel?: RetiredModel;
   explicitOutputControls?: boolean;
+  /** Original caller intent; resolved generation defaults are never explicit. */
+  explicitControls?: Partial<Record<VideoOutputControl, boolean>>;
   prepared?: PreparedVideoRequest;
   /** Internal dry-run flag, never accepted from caller input. */
   sourceUrlPreflightOnly?: boolean;

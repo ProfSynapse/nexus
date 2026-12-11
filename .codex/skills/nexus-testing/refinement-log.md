@@ -320,3 +320,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-11: Video billing read found a zero BYOK platform fee with no direct provider charge. Added source-aware billing and cached completed-job regression tests. Testing mock-honesty now distinguishes platform fees from a full job cost. No generation submission or upload authorized.
 
 - 2026-12-11: Split DNS on a Funnel host falsely refused a public source. URL measurement is a real SSRF boundary: public DNS, checked-address pinning, redirect refusal and limits remain. DNS-only dry runs explicitly mark source measurement NOT RUN. Tests cover secret-path redaction and private/public resolution separately. No source URL fetch, upload or paid call authorized during live verification.
+
+- 2026-12-11 | A conservative task filter silently removed an explicit cost control; a real HappyWan edit consequently used the dearer provider default. | Added sent-or-refused coverage for every fixture model/task/control, mutation proof, and live-rate exposure with unmeasured source formulas to `references/mock-honesty.md`.

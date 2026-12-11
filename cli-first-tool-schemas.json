@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T14:23:44.284Z",
+  "generatedAt": "2026-12-11T14:56:40.514Z",
   "selector": "--help",
   "toolCount": 80,
   "agentCount": 13,
@@ -1898,7 +1898,7 @@
           "type": "boolean",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Whether to ask the provider to generate audio. Edit/extend omit this without task-specific support; omission leaves the provider default and does not promise silence. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video. Generation audio is always on; false is rejected for generation on google: gemini-omni-1.2-flash; openrouter: google/gemini-omni-1.2-flash. (boolean)"
+          "description": "[OPTIONAL] Whether to ask the provider to generate audio. An explicit value is refused without documented task support; omission leaves the provider default and does not promise silence. Can be set on openrouter: google/veo-3.1-fast, google/veo-3.1-lite, google/veo-3.1, bytedance/seedance-2.5, black-forest-labs/flux-3-video, minimax/hailuo-3, alibaba/wan-3.0, bytedance/seedance-2.5-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video. Generation audio is always on; false is rejected for generation on google: gemini-omni-1.2-flash; openrouter: google/gemini-omni-1.2-flash. (boolean)"
         },
         {
           "name": "negativePrompt",
@@ -1930,7 +1930,7 @@
           "type": "string",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] Default edit with a source; generate otherwise. Capabilities: generate, edit, extend on openrouter: google/gemini-omni-1.2-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video; edit on openrouter: black-forest-labs/flux-video-edit. Frame preservation is not guaranteed. Duration rules: source edit/extend requires seconds on openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; seconds optional on openrouter: alibaba/happywan, alibaba/happywan-prime; omit seconds for edit on openrouter: x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (One of: [\"generate\", \"edit\", \"extend\"])"
+          "description": "[OPTIONAL] Default edit with a source; generate otherwise. Capabilities: generate, edit, extend on openrouter: google/gemini-omni-1.2-flash, alibaba/happywan, alibaba/happywan-prime, google/gemini-omni-1.1-flash, x-ai/grok-imagine-video; edit on openrouter: black-forest-labs/flux-video-edit. Frame preservation is not guaranteed. Duration rules: source edit/extend requires seconds on openrouter: google/gemini-omni-1.2-flash, google/gemini-omni-1.1-flash; omit seconds for edit on openrouter: alibaba/happywan, alibaba/happywan-prime, x-ai/grok-imagine-video, black-forest-labs/flux-video-edit (One of: [\"generate\", \"edit\", \"extend\"])"
         },
         {
           "name": "referenceImages",
@@ -1970,7 +1970,7 @@
           "type": "boolean",
           "required": false,
           "positional": false,
-          "description": "[OPTIONAL] OpenRouter only. Validate and preview request with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; URL-only dry runs check public DNS, not source content; source measurement NOT RUN. (boolean)"
+          "description": "[OPTIONAL] OpenRouter only. Preview exact sent controls with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), sizes/hashes, source timing and cost exposure. An explicit unsupported control is REFUSED, never silently dropped. Source-following edits accept explicitly requested documented controls only; omit seconds where length follows source. Cost exposure shows live rates, provider defaults and listing maxima. No paid call/upload/output write; URL-only dry runs check public DNS, not source content; source length NOT MEASURED and exposure uses formulas with live rates. (boolean)"
         },
         {
           "name": "allowTraining",

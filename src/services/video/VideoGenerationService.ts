@@ -71,7 +71,7 @@ export class VideoGenerationService {
       acceptance, requestShape: shape, validationBasis: prepared.validationBasis, declaration: prepared.declaration,
       refusalCount: records.filter(job => job.model === resolved.model && job.request?.task === (resolved.task ?? 'generate') && job.request?.submissionOutcome === 'refused').length,
       request: await describeVideoRequest(prepared), requestBytes: prepared.bodyBytes,
-      sourceUrlCheck: prepared.sourceUrlCheck ? { ...prepared.sourceUrlCheck, path: '[redacted]', query: '[redacted]' } : undefined, sourceMetadata: prepared.sourceMetadata, sourceBytes: prepared.sourceBytes, sourceSha256: prepared.sourceSha256, warnings: prepared.warnings, priceEstimate: prepared.estimate,
+      sourceUrlCheck: prepared.sourceUrlCheck ? { ...prepared.sourceUrlCheck, path: '[redacted]', query: '[redacted]' } : undefined, sourceMetadata: prepared.sourceMetadata, sourceBytes: prepared.sourceBytes, sourceSha256: prepared.sourceSha256, warnings: prepared.warnings, priceEstimate: prepared.estimate, costExposure: prepared.costExposure,
       note: 'No paid submission, upload or output write. URL-only dry runs check public DNS without fetching the source path; measurement NOT RUN; reference bytes and signed URLs are redacted.' };
   }
 
@@ -271,8 +271,8 @@ export class VideoGenerationService {
       throw new Error('This model needs a public HTTPS address. Nexus will not publish the file for you. Configured models that accept vault files: ' + (alternatives.join(', ') || 'none') + '.');
     }
     const sourceGeometry = hasSource && request.task !== 'generate';
-    const aspectRatio = sourceGeometry ? model.defaultAspectRatio : this.resolveAspectRatio(request.aspectRatio, model);
-    const resolution = sourceGeometry ? model.defaultResolution : this.resolveResolution(request.resolution, model);
+    const aspectRatio = sourceGeometry && request.aspectRatio === undefined ? model.defaultAspectRatio : this.resolveAspectRatio(request.aspectRatio, model);
+    const resolution = sourceGeometry && request.resolution === undefined ? model.defaultResolution : this.resolveResolution(request.resolution, model);
 
     if (request.seconds !== undefined && (!Number.isFinite(request.seconds) || !Number.isInteger(request.seconds) || request.seconds <= 0)) {
       throw new Error('seconds must be a positive whole number of seconds; fractional durations (for example 5.1) are not accepted. Omit seconds only where the task documentation allows it.');
@@ -301,6 +301,8 @@ export class VideoGenerationService {
       seed: request.seed,
       allowTraining: request.allowTraining,
       explicitOutputControls: request.aspectRatio !== undefined || request.resolution !== undefined,
+      explicitControls: { resolution: request.resolution !== undefined, aspect_ratio: request.aspectRatio !== undefined,
+        duration: request.seconds !== undefined, generate_audio: request.generateAudio !== undefined, seed: request.seed !== undefined },
       prompt: request.prompt,
       provider: selection.provider,
       model: selection.model,
@@ -354,7 +356,7 @@ export class VideoGenerationService {
     requested: VideoAspectRatio | undefined,
     model: VideoModelDeclaration
   ): VideoAspectRatio {
-    const value = requested || this.options.llmSettings?.defaultVideoModel?.aspectRatio || model.defaultAspectRatio;
+    const value = requested ?? this.options.llmSettings?.defaultVideoModel?.aspectRatio ?? model.defaultAspectRatio;
     if (!model.aspectRatios.includes(value)) {
       throw new Error(`Video model "${model.id}" does not support aspect ratio "${value}". Supported: ${model.aspectRatios.join(', ')}.`);
     }
@@ -365,7 +367,7 @@ export class VideoGenerationService {
     requested: VideoResolution | undefined,
     model: VideoModelDeclaration
   ): VideoResolution {
-    const value = requested || this.options.llmSettings?.defaultVideoModel?.resolution || model.defaultResolution;
+    const value = requested ?? this.options.llmSettings?.defaultVideoModel?.resolution ?? model.defaultResolution;
     if (!model.resolutions.includes(value)) {
       throw new Error(`Video model "${model.id}" does not support resolution "${value}". Supported: ${model.resolutions.join(', ')}.`);
     }

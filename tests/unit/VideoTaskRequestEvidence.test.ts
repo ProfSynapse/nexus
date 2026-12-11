@@ -19,7 +19,7 @@ describe('task controls from recorded provider discovery', () => {
   it.each(cases)('$model.id $task never treats global discovery as task scope', ({ model, task }) => {
     const request: ResolvedVideoGenerationRequest = { provider: 'openrouter', model: model.id, task,
       prompt: 'fixture', aspectRatio: model.defaultAspectRatio, resolution: model.defaultResolution,
-      seconds: model.durations?.includes(4) ? 4 : model.durations?.[0], generateAudio: true, seed: 1, pollIntervalMs: 1, timeoutMs: 1 };
+      seconds: model.sourceVideo?.editDuration === 'required' || task === 'generate' ? model.durations?.includes(4) ? 4 : model.durations?.[0] : undefined, pollIntervalMs: 1, timeoutMs: 1 };
     const metadata = listing.data.find(item => item.id === model.id);
     const result = taskOutputControls(request, model, { url: listing.url, fetchedAt: listing.fetchedAt, model: metadata });
     if (task !== 'generate') {
@@ -44,15 +44,37 @@ describe('task controls from recorded provider discovery', () => {
       if (task === 'edit' && model.sourceVideo?.editDuration === 'omit') expect(prepared.body).not.toHaveProperty('duration');
     } finally { spy.mockRestore(); dnsSpy.mockRestore(); }
   });
+  it.each(cases)('$model.id $task: every explicit control is sent or refused, NEVER silently dropped', ({ model, task }) => {
+    const controls = { resolution: model.defaultResolution, aspect_ratio: model.defaultAspectRatio,
+      duration: model.durations?.includes(4) ? 4 : model.durations?.[0] ?? 4, generate_audio: false, seed: 7 };
+    for (const [field, value] of Object.entries(controls)) {
+      const request: ResolvedVideoGenerationRequest = { provider: 'openrouter', model: model.id, task, prompt: 'fixture',
+        aspectRatio: model.defaultAspectRatio, resolution: model.defaultResolution, seconds: model.sourceVideo?.editDuration === 'required' ? 4 : undefined,
+        pollIntervalMs: 1, timeoutMs: 1, explicitControls: { [field]: true } };
+      const names = { resolution: 'resolution', aspect_ratio: 'aspectRatio', duration: 'seconds', generate_audio: 'generateAudio', seed: 'seed' } as const;
+      Object.assign(request, { [names[field as keyof typeof names]]: value });
+      let result: ReturnType<typeof taskOutputControls> | undefined, refusal: unknown;
+      try { result = taskOutputControls(request, model, { url: listing.url, fetchedAt: listing.fetchedAt, model: listing.data.find(item => item.id === model.id) }); }
+      catch (error) { refusal = error; }
+      if (refusal) {
+        expect(refusal).toBeInstanceOf(Error);
+        expect((refusal as Error).message).toContain(field);
+        expect((refusal as Error).message).toMatch(/REFUSED|not a listed value|does not declare/);
+      } else {
+        expect(result!.fields).toHaveProperty(field, field === 'resolution' && /^(2k|4k)$/.test(String(value)) ? String(value).toUpperCase() : value);
+        expect(result!.basis[field].action).toBe('sent');
+      }
+    }
+  });
   it('missing or newly advertised global fields do not authorize an edit parameter', () => {
     const model = getVideoModelsForProvider('openrouter').find(m => m.id === 'alibaba/happywan')!;
-    const request: ResolvedVideoGenerationRequest = { provider: 'openrouter', model: model.id, task: 'edit', prompt: 'fixture', seconds: 5,
-      aspectRatio: '16:9', resolution: '720p', seed: 7, generateAudio: false, pollIntervalMs: 1, timeoutMs: 1 };
-    for (const metadata of [undefined, { supported_durations: [5], supported_aspect_ratios: ['16:9'], supported_resolutions: ['720p'], seed: true, generate_audio: true, future_task_schema: { edit: { aspect_ratio: true } } }]) {
-      const result = taskOutputControls(request, model, { url: listing.url, fetchedAt: listing.fetchedAt, model: metadata });
-      expect(result.fields).not.toHaveProperty('aspect_ratio'); expect(result.fields).not.toHaveProperty('seed');
-      expect(result.fields).not.toHaveProperty('generate_audio'); expect(result.basis.seed.action).toBe('omitted');
+    const request: ResolvedVideoGenerationRequest = { provider: 'openrouter', model: model.id, task: 'edit', prompt: 'fixture',
+      aspectRatio: '16:9', resolution: '720p', explicitControls: { resolution: true }, pollIntervalMs: 1, timeoutMs: 1 };
+    for (const metadata of [undefined, { future_task_schema: { edit: { resolution: true } } }]) {
+      expect(() => taskOutputControls(request, model, { url: listing.url, fetchedAt: listing.fetchedAt, model: metadata })).toThrow(/Explicit resolution.*REFUSED/);
     }
+    const undeclared = { ...model, sourceVideo: { ...model.sourceVideo!, taskOutputControls: undefined } };
+    expect(() => taskOutputControls(request, undeclared, { url: listing.url, fetchedAt: listing.fetchedAt, model: listing.data.find(x => x.id === model.id) })).toThrow(/Explicit resolution.*REFUSED/);
   });
   it('shape contains only keys and value kinds, with stable key order', () => {
     expect(videoRequestShape({ prompt: 'private', input_references: [{ type: 'video_url', video_url: { url: 'data:secret' } }], task: 'edit' }))

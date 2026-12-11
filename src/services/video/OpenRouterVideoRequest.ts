@@ -7,6 +7,7 @@ import { parsePublicVideoUrl, resolvePublicVideoUrl, displayVideoUrl, redactVide
 import { readVideoUrl } from './ReadVideoUrl';
 import { readMp4Metadata, videoTimingWarnings, type VideoMetadata } from './Mp4Metadata';
 import type { ResolvedVideoGenerationRequest } from './VideoGenerationTypes';
+import { editCostExposure, type VideoEditCostExposure } from './VideoEditCostExposure';
 
 // Nexus limits (the provider publishes none). Read 2026-12-11: OpenRouter video
 // reference URL table publishes transport, not input/body byte limits. Bound phone
@@ -28,6 +29,7 @@ export interface PreparedVideoRequest {
   sourceSha256?: string;
   warnings: string[];
   estimate: { currency: 'USD'; amount: number | null; basis: string };
+  costExposure?: VideoEditCostExposure;
 }
 
 export async function sha256(bytes: ArrayBuffer): Promise<string> {
@@ -78,7 +80,7 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
   if (request.lastFrameImage && request.firstFrameImage && request.seconds && caps?.maxInterpolationSeconds && request.seconds > caps.maxInterpolationSeconds) throw new Error(`First/last interpolation is limited to ${caps.maxInterpolationSeconds} seconds on this route.`);
   if (request.seed !== undefined && (!caps?.seed || !Number.isSafeInteger(request.seed))) throw new Error('This model does not advertise a seed, or seed is not an integer.');
   if (hasSource && task !== 'generate' && caps?.followsSource && (request.explicitOutputControls || request.generateAudio !== undefined || request.seed !== undefined || request.firstFrameImage || request.lastFrameImage || images.length)) throw new Error('This edit/extend route follows the source. Omit resolution, aspectRatio, generateAudio, seed, reference images and frame images.');
-  if (hasSource && task === 'edit' && caps?.editDuration === 'omit' && request.seconds !== undefined) throw new Error('Omit seconds when editing with this model: output follows source duration.');
+  if (hasSource && task === 'edit' && caps?.editDuration === 'omit' && request.seconds !== undefined) throw new Error(`Explicit seconds (duration) REFUSED for ${model.id} edit: an edit follows the source's length; a fixed output duration is not supported. Omit --seconds. No source fetch or paid submission was made. Basis: ${caps.limitSource}`);
 
   if (task === 'extend' && caps?.followsSource && request.seconds !== undefined && (request.seconds < 2 || request.seconds > 10)) throw new Error('This extension route accepts a 2–10 second added segment.');
   if (task === 'extend' && caps?.maxExtendSeconds && request.seconds !== undefined && request.seconds > caps.maxExtendSeconds) throw new Error(`This model extends by at most ${caps.maxExtendSeconds} seconds per turn.`);
@@ -140,7 +142,7 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
   if (hasSource && !caps?.advertisedFrameRate) warnings.push('Output frame rate is not documented.');
   if (task === 'edit' && sourceMetadata && caps?.warnEditAboveSeconds && sourceMetadata.durationSeconds > caps.warnEditAboveSeconds) warnings.push(`Source is ${sourceMetadata.durationSeconds}s. Google model guide allows 15s, but Google's gemini-omni-flash-api skill says 10s; this 10–15s range may be refused. See the documented discrepancy before submitting.`);
   if (sourceMetadata) {
-    if (task !== 'generate') warnings.push('Published generation aspect ratios are not verified for ' + task + '. Keep the source padded to a published generation shape for the first test; Nexus does not impose or send output geometry. ' + VIDEO_TASK_GUIDE);
+    if (task !== 'generate') warnings.push('Published generation aspect ratios are not verified for ' + task + '. Keep the source padded to a published generation shape for the first test; Nexus sends only explicitly permitted output controls. ' + VIDEO_TASK_GUIDE);
     const sourceRatio = sourceMetadata.width / sourceMetadata.height;
     const [w, h] = request.aspectRatio.split(':').map(Number);
     const outputShape = task === 'edit' || caps?.followsSource && task !== 'generate' ? `source ${sourceMetadata.width}:${sourceMetadata.height}` : request.aspectRatio;
@@ -162,7 +164,9 @@ export async function prepareOpenRouterVideo(vault: Vault, request: ResolvedVide
     sourceLimits: { action: sourceMetadata ? 'validated' : 'omitted', scope: sourceMetadata ? 'provider documentation' : 'NOT VERIFIED', basis: sourceMetadata ? caps?.limitSource ?? 'No source limit documented' : 'Source measurement NOT RUN. Real submissions still enforce measured source limits before payment.' },
     bodyBytes: { action: 'validated', scope: 'Nexus safety limits', basis: 'Nexus limit (the provider publishes none): 12 MiB per local file, 20 MiB encoded UTF-8 JSON; exact base64 size before encoding.' },
   };
-  return { validationBasis, declaration, sourceUrlCheck, body, assets, bodyBytes, sourceMetadata, sourceBytes, sourceSha256, warnings, estimate: sourceUrlCheck && request.sourceUrlPreflightOnly ? { currency: 'USD', amount: null, basis: 'Source measurement NOT RUN: source length/size and price tier are not verified.' } : estimatePrice(model, request, sourceMetadata, images.length) };
+  const costExposure = editCostExposure(model, body, declaration, sourceMetadata);
+  if (costExposure) warnings.push(costExposure.warning);
+  return { validationBasis, declaration, sourceUrlCheck, body, assets, bodyBytes, sourceMetadata, sourceBytes, sourceSha256, warnings, costExposure, estimate: costExposure ? { currency: 'USD', amount: typeof costExposure.expected.amount === 'number' ? costExposure.expected.amount : null, basis: costExposure.expected.label + '. ' + costExposure.expected.formula + '. ' + costExposure.basis } : sourceUrlCheck && request.sourceUrlPreflightOnly ? { currency: 'USD', amount: null, basis: 'Source measurement NOT RUN: source length/size and price tier are not verified.' } : estimatePrice(model, request, sourceMetadata, images.length) };
 }
 
 function estimatePrice(model: VideoModelDeclaration, request: ResolvedVideoGenerationRequest, source: VideoMetadata | undefined, imageCount: number): PreparedVideoRequest['estimate'] {

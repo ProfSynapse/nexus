@@ -81,7 +81,7 @@ those before touching either file.
 
 A dry run proves only its declared checks. Model-wide discovery lists do not
 establish per-task parameter support. Report each check's source and timestamp,
-leave undeclared optional task controls out, and label acceptance unverified
+leave undeclared defaults out, REFUSE explicit unsupported controls rather than silently dropping them, and label acceptance unverified
 until a local accepted-job record exists. A matching keys-and-kinds shape does
 not establish content/value acceptance or successful generation. Keep regression
 fixtures from real refusals, and snapshots of free discovery responses, distinct
@@ -90,3 +90,11 @@ from mocked successful jobs.
 ## A fee is not a full job cost
 
 Billing tests must distinguish missing metadata, a genuine zero, and a zero platform fee on a BYOK route whose provider charge is unreported. Preserve source and timestamp; never substitute a default zero or a platform fee for an unknown total. Completed-job metadata refresh must be tested without another media download or submission.
+
+
+For every recorded model/task pair, test each explicit control independently: it
+must appear in the serialized request or return a refusal naming the control.
+An omitted explicit duration or resolution can increase the bill. Mutate the
+refusal guard off to prove the invariant fails. Price exposure must use live
+rates, actual sent controls and measured source seconds; DNS-only previews show
+unknown source length and formulas, never invented zeroes or a spend guarantee.

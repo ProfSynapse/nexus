@@ -6,6 +6,7 @@ export type VideoExecution = 'long-running-operation';
 export type VideoAspectRatio = '16:9' | '9:16' | '1:1';
 export type VideoResolution = '360p' | '480p' | '720p' | '1080p' | '2k' | '4k';
 export type VideoTask = 'generate' | 'edit' | 'extend';
+export type VideoOutputControl = 'resolution' | 'aspect_ratio' | 'duration' | 'generate_audio' | 'seed';
 
 export interface VideoSourceCapabilities {
   tasks: VideoTask[];
@@ -27,6 +28,10 @@ export interface VideoSourceCapabilities {
   /** xAI edit/extend follows source geometry and forbids output/audio controls. */
   followsSource?: boolean;
   editDuration: 'required' | 'omit' | 'optional';
+  /** Task rules from primary provider documentation, intersected with live discovery. */
+  taskOutputControls?: Partial<Record<'edit' | 'extend', { parameters: VideoOutputControl[]; source: string }>>;
+  /** Provider default for edits, independent of the user's generation settings. */
+  editDefaultResolution?: VideoResolution;
   limitSource: string;
   pricing: Record<string, string>;
 }

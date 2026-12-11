@@ -222,7 +222,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       ];
       properties.generateAudio = {
         type: 'boolean',
-        description: `Whether to ask the provider to generate audio. Edit/extend omit this without task-specific support; omission leaves the provider default and does not promise silence. ${notes.join(' ')}`,
+        description: `Whether to ask the provider to generate audio. An explicit value is refused without documented task support; omission leaves the provider default and does not promise silence. ${notes.join(' ')}`,
       };
     }
 
@@ -254,7 +254,7 @@ export class GenerateVideoTool extends BaseTool<GenerateVideoParams, CommonResul
       if (seeded.length) properties.seed = { type: 'integer', description: 'Optional seed (determinism not guaranteed). Only ' + describeModelsByProvider(seeded) };
     }
     if (models.some(model => model.provider === 'openrouter')) {
-      properties.dryRun = { type: 'boolean', description: 'OpenRouter only. Validate and preview request with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), exact encoded sizes/hashes, measured source timing and estimated price. No paid call/upload/output write; URL-only dry runs check public DNS, not source content; source measurement NOT RUN.' };
+      properties.dryRun = { type: 'boolean', description: 'OpenRouter only. Preview exact sent controls with per-field evidence and explicit provider acceptance status (no key, signed URL or media bytes), sizes/hashes, source timing and cost exposure. An explicit unsupported control is REFUSED, never silently dropped. Source-following edits accept explicitly requested documented controls only; omit seconds where length follows source. Cost exposure shows live rates, provider defaults and listing maxima. No paid call/upload/output write; URL-only dry runs check public DNS, not source content; source length NOT MEASURED and exposure uses formulas with live rates.' };
       properties.allowTraining = { type: 'boolean', description: 'OpenRouter only. Default false sends provider.data_collection=deny, excluding providers that train. Does not prevent retention; video has no ZDR route. True explicitly allows training-capable providers subject to account policy.' };
     }
     return properties;

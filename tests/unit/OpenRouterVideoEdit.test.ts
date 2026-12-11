@@ -189,14 +189,10 @@ describe('OpenRouter source video', () => {
     expect(otherShape.data).toMatchObject({ acceptance: 'provider acceptance: NOT VERIFIED for this model and task' });
     expect(posts).toBe(1); expect(Array.from(f.records.values()).join('')).not.toMatch(/Restyle as|source.mp4|style.png|A different private prompt/);
   });
-  it('omits inherited and explicit output controls on Omni edit; audio off is not a silence promise', async () => {
-    const f = fixture();
-    const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, referenceImages: ['style.png'], aspectRatio: '9:16', resolution: '1080p', seed: 7, generateAudio: false, dryRun: true });
-    expect(result.success).toBe(true);
-    const data = result.data as { request: Record<string, unknown>; validationBasis: Record<string, { action: string }> };
-    expect(Object.keys(data.request).sort()).toEqual(['duration', 'input_references', 'model', 'prompt', 'provider', 'task']);
-    for (const key of ['aspect_ratio', 'resolution', 'size', 'generate_audio', 'seed', 'fps']) expect(data.validationBasis[key].action).toBe('omitted');
-    expect(data.request.duration).toBe(4);
+  it.each([{ aspectRatio: '9:16' as const }, { resolution: '1080p' as const }, { seed: 7 }, { generateAudio: false }])('refuses explicit unsupported Omni edit controls before reading media: %j', async control => {
+    const f = fixture(); const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, ...control, dryRun: true });
+    expect(result.success).toBe(false); expect(result.error).toMatch(/Explicit .*REFUSED/);
+    expect(f.vault.readBinary).not.toHaveBeenCalled(); expect(publicUrl.resolvePublicVideoUrl).not.toHaveBeenCalled();
   });
   it('explains fractional requested seconds accurately and still measures fractional source duration', async () => {
     const f = fixture(); const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, seconds: 5.1, dryRun: true });
@@ -238,12 +234,20 @@ describe('OpenRouter source video', () => {
     const f=fixture(); const fetch=jest.spyOn(readUrl,'readVideoUrl').mockRejectedValue(Error('Must not fetch source during DNS-only dry run'));
     jest.mocked(publicUrl.resolvePublicVideoUrl).mockResolvedValue({ host:'sample.tailnet.ts.net',port:10000,address:'8.8.8.8',resolver:'public DNS',checkedAt:'2026-12-11T00:00:00Z' });
     const source='https://sample.tailnet.ts.net:10000/0123456789abcdef0123456789abcdef/clip.mp4';
-    const result=await new GenerateVideoTool(f.deps).execute({ ...f.params,model,sourceVideoPath:undefined,sourceVideoUrl:source,referenceImages:['style.png'],dryRun:true });
+    const result=await new GenerateVideoTool(f.deps).execute({ ...f.params,model,sourceVideoPath:undefined,sourceVideoUrl:source,referenceImages:['style.png'],seconds:undefined,resolution:'720p',dryRun:true });
     expect(result.success).toBe(true); const d=result.data as {request:Record<string,unknown>;sourceUrlCheck:Record<string,unknown>;validationBasis:Record<string, {action:string}>;priceEstimate:{amount:unknown}};
-    expect(Object.keys(d.request).sort()).toEqual(['input_references','model','prompt','provider','task']);
+    expect(Object.keys(d.request).sort()).toEqual(['input_references','model','prompt','provider','resolution','task']);
+    expect(d.request.resolution).toBe('720p'); expect(JSON.stringify(result)).toContain('costs twice 720p'); expect(JSON.stringify(result)).toContain('source length NOT MEASURED');
     expect(d.sourceUrlCheck).toMatchObject({host:'sample.tailnet.ts.net',port:10000,measurement:expect.stringContaining('NOT RUN')});
     expect(d.validationBasis.sourceMetadata.action).toBe('omitted'); expect(d.validationBasis.sourceLimits.action).toBe('omitted'); expect(d.priceEstimate.amount).toBeNull();
     expect(JSON.stringify(result)).not.toContain('0123456789abcdef'); expect(fetch).not.toHaveBeenCalled();
+  });
+  it.each(['alibaba/happywan', 'alibaba/happywan-prime'])('refuses explicit duration on %s before any source access', async model => {
+    const f = fixture(); const fetch = jest.spyOn(readUrl, 'readVideoUrl').mockRejectedValue(Error('Forbidden source fetch'));
+    const result = await new GenerateVideoTool(f.deps).execute({ ...f.params, model, sourceVideoPath: undefined,
+      sourceVideoUrl: 'https://example.com/secret.mp4', seconds: 5, resolution: '720p', dryRun: true });
+    expect(result.success).toBe(false); expect(result.error).toMatch(/seconds.*REFUSED.*follows the source's length.*Omit --seconds/);
+    expect(fetch).not.toHaveBeenCalled(); expect(publicUrl.resolvePublicVideoUrl).not.toHaveBeenCalled(); expect(f.vault.readBinary).not.toHaveBeenCalled();
   });
   it('gates new inputs by configured capability, including disabling all byte-capable models', () => {
     const f = fixture();

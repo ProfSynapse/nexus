@@ -58,8 +58,15 @@ export const OPENROUTER_VIDEO_SOURCE_CAPABILITIES: Readonly<Record<string, Video
       "last_frame"
     ],
     "seed": true,
-    "editDuration": "optional",
-    "limitSource": "OpenRouter video models listing and video guide, read 2026-12-11",
+    "editDuration": "omit",
+    "editDefaultResolution": "1080p",
+    "maxSeconds": 45,
+    "sourceImageTasks": ["generate", "edit"],
+    "taskOutputControls": {
+      "edit": { "parameters": ["resolution", "generate_audio"], "source": "Alibaba HappyWan API, edit example and parameters: https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference, read 2026-12-11; resolution optional, duration=-1, ratio=adaptive" },
+      "extend": { "parameters": ["resolution", "duration", "generate_audio"], "source": "Alibaba HappyWan API, extension example and parameters: https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference, read 2026-12-11; duration controls extension, ratio=adaptive" }
+    },
+    "limitSource": "Alibaba HappyWan API: https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference, read 2026-12-11; source up to 45s; edit follows source duration (may be ~0.2s shorter); gateway acceptance unverified",
     "advertisedFrameRate": 24,
     "pricing": {
       "duration_seconds_480p": "0.05",
@@ -85,8 +92,15 @@ export const OPENROUTER_VIDEO_SOURCE_CAPABILITIES: Readonly<Record<string, Video
       "last_frame"
     ],
     "seed": true,
-    "editDuration": "optional",
-    "limitSource": "OpenRouter video models listing and video guide, read 2026-12-11",
+    "editDuration": "omit",
+    "editDefaultResolution": "1080p",
+    "maxSeconds": 45,
+    "sourceImageTasks": ["generate", "edit"],
+    "taskOutputControls": {
+      "edit": { "parameters": ["resolution", "generate_audio"], "source": "Alibaba HappyWan API, edit example and parameters: https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference, read 2026-12-11; resolution optional, duration=-1, ratio=adaptive" },
+      "extend": { "parameters": ["resolution", "duration", "generate_audio"], "source": "Alibaba HappyWan API, extension example and parameters: https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference, read 2026-12-11; duration controls extension, ratio=adaptive" }
+    },
+    "limitSource": "Alibaba HappyWan API: https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference, read 2026-12-11; source up to 45s; edit follows source duration (may be ~0.2s shorter); gateway acceptance unverified",
     "advertisedFrameRate": 24,
     "pricing": {
       "duration_seconds_480p": "0.068",

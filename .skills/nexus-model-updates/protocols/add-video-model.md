@@ -85,3 +85,10 @@ provider accepts, on a transport the adapter already uses.
 
 ## Next
 `verify-model.md` steps 1–3, then `self-refine.md`.
+
+Task controls must also be checked against the provider's primary task schema.
+A model-wide duration enum does not override an edit-specific automatic-duration
+rule; a documented edit resolution must not be lost to a blanket geometry ban.
+Record provider defaults separately from generation settings, and intersect
+documented permission with the live value enum. Refuse unsupported explicit
+controls instead of silently omitting them.
