@@ -167,3 +167,5 @@ mirrored with the repository sync command.
 - 2026-12-10 | Preparing 5.23.0 exposed saved API chats that were accessible through internal services but lacked a usable branch-opening path in normal chat history. Added an explicit release check for reopening saved content through user navigation, its continuation controls and restored model selection. Files: protocols/cut-release.md, this log.
 
 - 2026-12-15 | The Linux TTY wrapper passed verification, but its --version probe left a GUI client after timeout. Documented measuring obsidian version and passing NEXUS_OBSIDIAN_VERSION before the verifier. Clean Node 20 build, size and metadata gates passed for 5.24.0.
+
+- 2026-12-15 | Joseph chose the next patch release after the initial minor-version build started. Cancelled the unpublished 5.24.0 workflow and removed its tag. Regenerated 5.23.1 metadata from the last released mapping. No tag is reused.

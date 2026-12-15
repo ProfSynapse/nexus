@@ -2,7 +2,7 @@
 
 ## December 2026
 
-**v5.24.0** — Ask Astra and Gemini about vault recordings
+**v5.23.1** — Ask Astra and Gemini about vault recordings
 
 - GPT-6.3 Astra is available in the model picker. Choose a compatible connection to ask about speech, background sounds or recorded video ([#466](https://github.com/ProfSynapse/nexus/pull/466)).
 - Attach a vault recording by typing `![[` or pasting its full path as an embed. You can also ask Nexus to find a recording. It lists matching files and shows the selected path, model and provider for approval before sending a model-chosen file.
