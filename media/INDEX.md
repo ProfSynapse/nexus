@@ -1243,7 +1243,7 @@ Watch: `src/agents/promptManager/tools/subagent.ts`, `src/agents/promptManager/t
 
 ## recording-analysis-vault-path — Ask Astra or Gemini about a vault recording
 
-Status: **planned**. Coverage gap for manual recording embeds and model-selected vault paths introduced in 5.24.0. Public sample analysis and path selection passed live API tests; a public demonstration capture remains to be produced.
+Status: **planned**. Coverage gap for manual recording embeds and model-selected vault paths introduced in 5.23.1. Public sample analysis and path selection passed live API tests; a public demonstration capture remains to be produced.
 
 Source: https://github.com/ProfSynapse/nexus/pull/466
 
