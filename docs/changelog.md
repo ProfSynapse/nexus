@@ -2,6 +2,18 @@
 
 ## December 2026
 
+**v5.24.0** — Ask Astra and Gemini about vault recordings
+
+- GPT-6.3 Astra is available in the model picker. Choose a compatible connection to ask about speech, background sounds or recorded video ([#466](https://github.com/ProfSynapse/nexus/pull/466)).
+- Attach a vault recording by typing `![[` or pasting its full path as an embed. You can also ask Nexus to find a recording. It lists matching files and shows the selected path, model and provider for approval before sending a model-chosen file.
+- Direct OpenAI Astra and Google Gemini support audio and MP4 analysis. Astra through ChatGPT or OpenRouter supports audio. Recordings stay attached for the current turn; Nexus saves their paths in chat history and removes temporary OpenAI video uploads afterward. OpenAI video analysis pauses Nexus tool calls until the next message.
+- Gemini keeps separate tool calls intact when they arrive in different streaming updates, allowing file discovery and attachment to complete reliably.
+- Large desktop vaults save cache changes incrementally and reuse the saved cache on reload, avoiding repeated full-cache saves and unnecessary rebuilds. The cache continues to be rebuildable from synced vault data ([#464](https://github.com/ProfSynapse/nexus/pull/464)).
+
+Validation passed with the release build on Node 20.19.0, 7,519 application tests on Node 24, schema and documentation checks, release-size regression tests and the candidate loaded in Obsidian 1.15.1. Existing workflow visuals remain labeled with their capture versions. A recording-analysis demonstration is tracked as planned coverage.
+
+---
+
 **v5.23.0** — API subagents with saved, continuable chats
 
 - External CLI and MCP callers can delegate a bounded task to a configured OpenAI or Anthropic API model. `prompt sub` starts the job without requiring an open chat tab; `prompt sub-status` retrieves its progress and saved result, and `prompt sub-cancel` stops it within the original session and workspace ([#461](https://github.com/ProfSynapse/nexus/pull/461)).

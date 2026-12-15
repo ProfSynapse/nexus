@@ -15,7 +15,7 @@ Synced Nexus data lives under the storage root configured in settings:
 └── skills/<provider>/<name>/SKILL.md
 ```
 
-JSONL files are the source of truth. SQLite is a local, rebuildable performance cache. Skill folders hold their instructions and resources; category overrides and skill archive preferences are saved with plugin settings and survive cache rebuilds. Copying a skill folder alone does not copy those preferences.
+JSONL files are the source of truth. SQLite is a local, rebuildable performance cache. Desktop Nexus saves cache changes incrementally in browser storage, so large vaults no longer need a full cache snapshot for each save. After the initial upgrade migration, a normal reload reuses the saved cache. Rebuilding the cache remains available when needed. Skill folders hold their instructions and resources; category overrides and skill archive preferences are saved with plugin settings and survive cache rebuilds. Copying a skill folder alone does not copy those preferences.
 
 ---
 

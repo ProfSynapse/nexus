@@ -2094,6 +2094,21 @@
         "src/ui/chat/services/ChatSessionCoordinator.ts"
       ],
       "recipe": "In a fresh sanitized practice vault, create one fictional Atlas note, start a bounded API subagent from the Nexus CLI with an explicit provider/model and stable workspace/session, and retrieve its completed status without resubmitting. Open the saved parent and branch conversation in Nexus, send a follow-up, reload, and verify both original result and follow-up persist. Capture the real transcript with the rounded conversation, live-voice and settings controls visible, alongside the source note. Keep provider keys, account identity, private vault names and raw terminal environment out of the frame; record actual plugin/Obsidian versions and provider/model. A separate short loop can show start → status → open chat; clearly distinguish tool-call limits from dollar limits and schema hints from permissions."
+    },
+    {
+      "id": "recording-analysis-vault-path",
+      "title": "Ask Astra or Gemini about a vault recording",
+      "kind": "screenshot",
+      "status": "planned",
+      "description": "Coverage gap for manual recording embeds and model-selected vault paths introduced in 5.24.0. Public sample analysis and path selection passed live API tests; a public demonstration capture remains to be produced.",
+      "source": "https://github.com/ProfSynapse/nexus/pull/466",
+      "watch": [
+        "src/agents/promptManager/tools/attachMedia.ts",
+        "src/services/llm/core/MediaInput.ts",
+        "src/ui/chat/components/suggesters/TextAreaNoteSuggester.ts",
+        "guide/native-chat.md"
+      ],
+      "recipe": "Use a sanitized practice vault and a public audio or MP4 sample. Show the ![[ recording picker and full path, then a separate model request that finds and attaches a recording with the actual provider/path confirmation. Capture the real analysis and distinguish Astra API video from audio-only ChatGPT/OpenRouter. Hide keys and account details. Record candidate and Obsidian versions."
     }
   ]
 }

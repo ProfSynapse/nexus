@@ -204,6 +204,11 @@ A vault-asserted plugin-manager disable, manifest refresh from the installed
 folder, and enable loaded the candidate. Recheck readiness and fresh errors after
 that operation; a successful CLI acknowledgement alone does not prove replacement.
 
+When a Linux CLI wrapper supplies a terminal, get the installed version with
+`obsidian version` and pass that measured value as `NEXUS_OBSIDIAN_VERSION`
+to the verifier. Its fallback `--version` probe can leave a launched GUI client
+after the probe times out. Keep the wrapper vault-first for every app command.
+
 When refreshing an `app.plugins.manifests` entry from the installed manifest,
 preserve its runtime `dir` field. The JSON file does not contain that directory;
 replacing the entry with raw JSON caused `Failed to enable: nexus` on Linux

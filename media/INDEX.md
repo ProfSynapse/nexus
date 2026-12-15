@@ -1101,7 +1101,7 @@ Source: media/chat-workflow-evidence.json
 Placements:
 
 - `README.md:24`
-- `guide/native-chat.md:38`
+- `guide/native-chat.md:61`
 - `guide/visual-tour.md:13`
 
 Refresh recipe: Capture genuine chat in a fictional vault. Establish source meeting briefly; type/send request and pull back immediately. Ask Nexus to open the saved plan, open the project board, and mark one fictional task done. Record actual tool-driven screen/card changes rather than manual navigation. Cut long waits and label sped-up typing. Independently diff all task fields, allow only intended status/completion changes, preserve timestamps/raw source, remove temporary credentials, and inspect the full encoded cut before swapping docs.
@@ -1158,7 +1158,7 @@ Source: media/chat-workflow-evidence.json
 
 Placements:
 
-- `guide/native-chat.md:35`
+- `guide/native-chat.md:58`
 - `guide/visual-tour.md:33`
 
 Refresh recipe: Capture genuine chat in a fictional vault. Establish source meeting briefly; type/send request and pull back immediately. Ask Nexus to open the saved plan, open the project board, and mark one fictional task done. Record actual tool-driven screen/card changes rather than manual navigation. Cut long waits and label sped-up typing. Independently diff all task fields, allow only intended status/completion changes, preserve timestamps/raw source, remove temporary credentials, and inspect the full encoded cut before swapping docs.
@@ -1241,6 +1241,18 @@ Refresh recipe: In a fresh sanitized practice vault, create one fictional Atlas 
 
 Watch: `src/agents/promptManager/tools/subagent.ts`, `src/agents/promptManager/tools/subagentJob.ts`, `src/services/chat/ExternalSubagentService.ts`, `src/services/chat/SubagentExecutor.ts`, `src/ui/chat/builders/ChatLayoutBuilder.ts`, `src/core/services/ServiceRegistrar.ts`, `styles.css`, `src/ui/chat/ChatView.ts`, `src/ui/chat/components/BranchHeader.ts`, `src/ui/chat/components/MessageBubble.ts`, `src/ui/chat/services/ChatBranchViewCoordinator.ts`, `src/ui/chat/services/ChatSessionCoordinator.ts`
 
+## recording-analysis-vault-path — Ask Astra or Gemini about a vault recording
+
+Status: **planned**. Coverage gap for manual recording embeds and model-selected vault paths introduced in 5.24.0. Public sample analysis and path selection passed live API tests; a public demonstration capture remains to be produced.
+
+Source: https://github.com/ProfSynapse/nexus/pull/466
+
+Placements: none in scanned repository files.
+
+Refresh recipe: Use a sanitized practice vault and a public audio or MP4 sample. Show the ![[ recording picker and full path, then a separate model request that finds and attaches a recording with the actual provider/path confirmation. Capture the real analysis and distinguish Astra API video from audio-only ChatGPT/OpenRouter. Hide keys and account details. Record candidate and Obsidian versions.
+
+Watch: `src/agents/promptManager/tools/attachMedia.ts`, `src/services/llm/core/MediaInput.ts`, `src/ui/chat/components/suggesters/TextAreaNoteSuggester.ts`, `guide/native-chat.md`
+
 ## Other discovered media references
 
 These are indexed even without a catalog entry. Register product screenshots and demos; badges and mockup/example references can remain here.
@@ -1260,4 +1272,5 @@ These are indexed even without a catalog entry. Register product screenshots and
 - `src/agents/ingestManager/tools/services/img-N` — `src/agents/ingestManager/tools/services/OcrService.ts:281`
 - `src/agents/ingestManager/tools/services/refId` — `src/agents/ingestManager/tools/services/IngestionPipelineService.ts:282`
 - `src/agents/ingestManager/tools/services/target` — `src/agents/ingestManager/tools/services/OcrService.ts:168`, `src/agents/ingestManager/tools/services/OcrService.ts:324`
-- `src/utils/Assets/logo.png` — `src/utils/cliAssets.ts:1526`
+- `src/services/llm/adapters/openai/video.mp4` — `src/services/llm/adapters/openai/OpenAIVideoInput.ts:16`
+- `src/utils/Assets/logo.png` — `src/utils/cliAssets.ts:1538`

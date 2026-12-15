@@ -32,7 +32,7 @@ Want a guided path? **[Your AI Second Brain](https://www.synapticlabs.ai/learn/y
 
 Then choose how you want to use Nexus:
 
-- Native chat in Obsidian: [Provider setup](guide/provider-setup.md) and [Native chat guide](guide/native-chat.md) for chat, live voice, read-aloud, and built-in audio/video generation
+- Native chat in Obsidian: [Provider setup](guide/provider-setup.md) and [Native chat guide](guide/native-chat.md) for chat, live voice, read-aloud, recording analysis, and built-in audio/video generation
 - External agent over MCP: use **Nexus settings -> Get started -> Connect an external agent** to connect Claude Desktop, Claude Code, Codex or Antigravity in one click, or follow its **Other agents** steps for any other MCP client, then see [MCP setup guide](guide/mcp-setup.md) and [Recommended system prompt](guide/recommended-system-prompt.md)
 - External agent over CLI (no MCP config): install the `nexus` command from **Get started -> Connect an external agent -> Command line** so shell agents (Claude Code, Cursor, Codex) can drive your vault directly — see the [Nexus CLI guide](guide/nexus-cli.md). Installation is user-triggered, writes only outside the vault, and on Windows adds the Nexus directory to the current user's PATH without administrator rights; uninstall removes only entries Nexus recorded as its own.
 - API subagents from an external agent: configure a direct OpenAI or Anthropic API key in Nexus, then start a bounded job through the CLI or MCP. Nexus runs its tool calls and saves a chat you can reopen and continue — see [Subagents and saved API jobs](guide/subagents.md).
@@ -80,6 +80,8 @@ An API subagent starts only when you or an external agent request one. It sends 
 | Chat and models | `openrouter.ai`, `api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `api.mistral.ai`, `api.groq.com`, `api.deepseek.com`, `api.perplexity.ai`, `router.requesty.ai`, `api.githubcopilot.com` |
 | Voice and transcription | `api.openai.com` (HTTPS session setup and Realtime WebSocket for OpenAI read aloud/live voice), `api.elevenlabs.io`, `api.deepgram.com`, `api.assemblyai.com`, `streaming.assemblyai.com` |
 | Sign-in flows | `auth.openai.com` and `chatgpt.com` (OpenAI Codex), `github.com` and `api.github.com` (GitHub Copilot) |
+
+**Recording analysis.** Sending a recording embed shares that file with the selected provider. You can also ask a supported model to find a recording by vault path. Nexus shows the path, model and provider for approval before reading a model-selected file. Astra through the OpenAI API and Gemini through Google accept audio and MP4 video. Astra through ChatGPT or OpenRouter accepts audio. OpenAI MP4 analysis uploads a temporary file, requests deletion when the turn ends and sets a one-hour expiry. See [Recording analysis](guide/native-chat.md#ask-about-audio-or-video) for connection and size limits.
 
 **Generated media.** Requesting image or video generation sends your prompt and any selected reference or mask images to Google AI, OpenAI or OpenRouter. Video generation polls the selected provider for completion and downloads the result from its returned media URL; the API key is attached only to that provider's own API origin. Resuming a timed-out job continues that status check and download.
 
