@@ -34,6 +34,9 @@ export interface NotesIndexBuilderOptions {
   plugin?: { registerEvent(ref: EventRef): void };
 }
 
+/** A walk that wrote at least this many notes saves the cache itself. */
+export const SAVE_AFTER_WALK_MIN_UPSERTS = 500;
+
 const DEFAULT_MAX_NOTES = 250_000;
 const DEFAULT_DEBOUNCE_MS = 500;
 const DEFAULT_BATCH_SIZE = 200;
@@ -149,6 +152,7 @@ export class NotesIndexBuilder {
     const present = new Set<string>();
 
     let processed = 0;
+    let upserted = 0;
     for (const file of files) {
       // The walk yields between batches, so a plugin unload can land in the
       // middle of it. Continuing would write through a closed connection.
@@ -159,6 +163,7 @@ export class NotesIndexBuilder {
       present.add(input.path);
       if (existing.get(input.path) !== input.contentHash) {
         await this.service.upsertNote(input);
+        upserted++;
       }
       if (++processed % this.batchSize === 0) {
         await yieldToEventLoop();
@@ -170,6 +175,13 @@ export class NotesIndexBuilder {
     }
     await this.service.pruneMissing(present);
     this.ready = true;
+
+    // Where the cache is saved as a whole snapshot (mobile, older desktops), a
+    // reload before the next auto-save throws a large walk away and the next
+    // start repeats it. Small walks are not worth exporting the database for.
+    if (upserted >= SAVE_AFTER_WALK_MIN_UPSERTS && !this.stopped) {
+      await this.service.persist();
+    }
   }
 
   /**

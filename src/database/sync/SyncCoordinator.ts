@@ -483,12 +483,11 @@ export class SyncCoordinator {
         const events = await this.jsonlWriter.readEvents<WorkspaceEvent>(file);
         events.sort((a, b) => a.timestamp - b.timestamp);
 
-        // Skip orphaned JSONLs that lack a workspace_created event (legacy files)
-        const hasWorkspaceCreated = events.some(e => e.type === 'workspace_created');
-        const hasOperationReceipt = events.some(e => e.type.startsWith('tool_operation_'));
-        if (!hasWorkspaceCreated && !hasOperationReceipt && events.length > 0) {
-          continue;
-        }
+        // A stream with no workspace_created event is replayed like any other.
+        // Older streams are keyed by workspace name and never got one, but they
+        // hold real sessions, states and traces, and the incremental path
+        // applies them (issue #451). No ghost workspace can come of it: only
+        // workspace_created inserts a workspace row.
 
         // Process in very small batches with delays to avoid OOM
         const result = await BatchOperations.executeBatch(

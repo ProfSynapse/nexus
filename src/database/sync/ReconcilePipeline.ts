@@ -6,8 +6,8 @@
  * `docs/plans/sync-safe-storage-reconcile-plan.md`:
  *
  *   Layer 1 — `shard_cursors` fast-path: per `(deviceId, shardPath)` cursor
- *             stores the last applied event id + timestamp. If the shard's
- *             tail event matches the cursor, the shard is skipped entirely.
+ *             stores the event on the shard's last line and how many events
+ *             the shard held. If both still match, the shard is skipped.
  *   Layer 2 — `applied_events` PK: every event id is checked against the
  *             applied set during apply. Defense-in-depth catches duplicates
  *             that slip past the cursor (e.g., conflict-copy siblings, file
@@ -214,14 +214,19 @@ export class ReconcilePipeline {
         streamId,
         businessId,
         shardFileName: shard.fileName
-      });
+      }, shard.fullPath);
       this.accumulate(totals, result);
     }
 
     return this.finalize(totals, start);
   }
 
-  private async reconcileSingleShard(parsed: ParsedShardPath): Promise<ReconcileResult> {
+  /**
+   * @param listedPath The shard's path when the caller already listed the
+   *   stream. Listing again per shard is quadratic: ~4 min per start for one
+   *   583-shard stream on Windows (issue #451).
+   */
+  private async reconcileSingleShard(parsed: ParsedShardPath, listedPath?: string): Promise<ReconcileResult> {
     const totals = this.emptyTotals();
     const start = Date.now();
 
@@ -229,14 +234,16 @@ export class ReconcilePipeline {
     const shardFullPath = `${handle.absoluteStreamPath}/${parsed.shardFileName}`;
     const cursor = await this.syncStateStore.getCursor(this.deviceId, shardFullPath);
 
-    // Read all events in the shard. Phase 1 keeps this simple: we always read
-    // the full shard if the cursor fast-path fails. Byte-offset incremental
-    // reads are a future optimization — applied_events PK already keeps the
-    // apply path O(1) per duplicate event.
-    const events = await this.readShardEvents(handle, parsed.shardFileName);
+    // The whole shard is read either way; the fast-path only saves the
+    // applied_events lookups and the applies.
+    const events = listedPath === undefined
+      ? await this.readShardEvents(handle, parsed.shardFileName)
+      : await readEventsFromShardFile(handle, listedPath);
 
-    // Layer 1 — cursor fast-path: if the last applied event matches the
-    // shard's tail event, this shard has no new events for us.
+    // Layer 1 — cursor fast-path: same last line and same event count as when
+    // everything here was applied, so there is nothing new. An append changes
+    // the last line whatever its timestamp or device; the count also catches a
+    // merge that inserts lines above it.
     if (cursor && this.isCursorAtTail(cursor, events)) {
       totals.shardsFastPathed = 1;
       return this.finalize(totals, start);
@@ -260,9 +267,14 @@ export class ReconcilePipeline {
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
     });
 
+    // Looked up in batches, so a rescan that finds nothing new stays cheap.
+    // An id not in the set is checked again right before applying: it may be a
+    // duplicate line, or have been applied since the lookup.
+    const alreadyApplied = await this.syncStateStore.getAppliedEventIds(sorted.map((event) => event.id));
+
     for (const event of sorted) {
       try {
-        if (await this.sqliteCache.isEventApplied(event.id)) {
+        if (alreadyApplied.has(event.id) || await this.sqliteCache.isEventApplied(event.id)) {
           totals.eventsSkipped += 1;
           continue;
         }
@@ -274,16 +286,25 @@ export class ReconcilePipeline {
       }
     }
 
-    // Cursor advances to the tail of the sorted run regardless of whether new
-    // events were applied. A re-run after a partial failure still fast-paths
-    // correctly because the tail event lives in `applied_events` (Layer 2).
-    const tail = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+    // Leave the cursor alone when an event failed. Advancing it would fast-path
+    // the shard from now on, and the failed event would never be retried.
+    if (totals.errors.length > 0) {
+      console.warn(
+        `[ReconcilePipeline] ${totals.errors.length} event(s) in ${shardFullPath} could not be applied; ` +
+        `retrying on the next sync: ${totals.errors[0]}`
+      );
+      return this.finalize(totals, start);
+    }
+
+    // The last LINE, not the last event in apply order: `isCursorAtTail`
+    // compares against the file. When the two differed, the shard was rescanned
+    // on every start (issue #451).
+    const tail = events.length > 0 ? events[events.length - 1] : null;
     const nextCursor: ShardCursor = {
       deviceId: this.deviceId,
       shardPath: shardFullPath,
       lastEventId: tail?.id ?? cursor?.lastEventId ?? null,
-      // Phase 1 stores 0 for byte-offset; future optimization will track real bytes.
-      lastOffset: 0,
+      lastOffset: events.length,
       lastTimestamp: tail?.timestamp ?? cursor?.lastTimestamp ?? 0,
       kind: parsed.category,
       workspaceKey: parsed.businessId || null,
@@ -294,8 +315,12 @@ export class ReconcilePipeline {
     return this.finalize(totals, start);
   }
 
+  /** `events` must be in file order. */
   private isCursorAtTail(cursor: ShardCursor, events: AnyStorageEvent[]): boolean {
     if (cursor.lastEventId === null || events.length === 0) {
+      return false;
+    }
+    if (cursor.lastOffset !== events.length) {
       return false;
     }
     const tail = events[events.length - 1];

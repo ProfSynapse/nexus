@@ -75,7 +75,7 @@ export interface MigratableDatabase {
 // Alias for backward compatibility
 type Database = MigratableDatabase;
 
-export const CURRENT_SCHEMA_VERSION = 18;
+export const CURRENT_SCHEMA_VERSION = 19;
 
 export interface Migration {
   version: number;
@@ -654,6 +654,23 @@ export const MIGRATIONS: Migration[] = [
     ],
     // Older message events did not record metadata, so a replay cannot recover
     // it. Existing rows remain NULL; new events populate this additive column.
+    requiresRebuild: false
+  },
+  // Version 18 -> 19: Forget every reconcile cursor, once.
+  //
+  // A startup rebuild used to keep cursors for shards it had not replayed, so
+  // those shards looked already applied and their events stayed out of the
+  // cache for good (issue #451). Cursors also changed meaning: they now name the
+  // shard's last line. Nothing in SQL can tell a good cursor from a bad one, so
+  // all of them go. The next sync rescans each shard once, applies only events
+  // missing from applied_events, and writes the cursors again.
+  {
+    version: 19,
+    description: 'Clear shard_cursors so events hidden behind stale cursors are applied',
+    sql: [
+      'DELETE FROM shard_cursors'
+    ],
+    // The rescan repairs the cache in place; a replay would redo everything.
     requiresRebuild: false
   },
 ];

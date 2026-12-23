@@ -6,6 +6,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** Ids per lookup. Stays under the 999 bound parameters older SQLite builds allow. */
+const APPLIED_LOOKUP_BATCH = 500;
+
 type QueryFn = <T>(sql: string, params?: QueryParams) => Promise<T[]>;
 type QueryOneFn = <T>(sql: string, params?: QueryParams) => Promise<T | null>;
 type RunFn = (sql: string, params?: QueryParams) => Promise<RunResult>;
@@ -14,6 +17,11 @@ type RunFn = (sql: string, params?: QueryParams) => Promise<RunResult>;
  * Per-shard reconcile cursor. `shardPath` is the FULL filename (canonical or
  * conflict-suffixed); a canonical shard and its conflict sibling are physically
  * distinct files holding disjoint event sets, so each gets its own row.
+ *
+ * A cursor means "every event in this file, as of this tail, is in the cache".
+ * - `lastEventId` / `lastTimestamp`: the event on the file's last line. Not the
+ *   newest by timestamp; the two differ when clocks or ties disagree.
+ * - `lastOffset`: how many events the file held.
  */
 export interface ShardCursor {
   deviceId: string;
@@ -69,6 +77,25 @@ export class SQLiteSyncStateStore {
       [eventId]
     );
     return result !== null;
+  }
+
+  /**
+   * Which of `eventIds` are already applied. Batched, because asking one id at
+   * a time costs a worker round trip per event on desktop.
+   */
+  async getAppliedEventIds(eventIds: string[]): Promise<Set<string>> {
+    const applied = new Set<string>();
+    for (let start = 0; start < eventIds.length; start += APPLIED_LOOKUP_BATCH) {
+      const batch = eventIds.slice(start, start + APPLIED_LOOKUP_BATCH);
+      const rows = await this.query<{ eventId: string }>(
+        `SELECT eventId FROM applied_events WHERE eventId IN (${batch.map(() => '?').join(',')})`,
+        batch
+      );
+      for (const row of rows) {
+        applied.add(row.eventId);
+      }
+    }
+    return applied;
   }
 
   async markEventApplied(eventId: string): Promise<void> {

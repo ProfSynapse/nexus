@@ -2,6 +2,13 @@
 
 Append-only record of changes made by `protocols/self-refine.md`. Newest on top.
 
+2026-12-23 | Issue #451: traces were missing from a cache whose JSONL was intact,
+and none of the symptoms in `failure-modes.md` led to `shard_cursors`. The cause was
+a cursor that outlived `clearAllData()`, together with a rebuild that skipped streams
+the incremental path applies. | Added "The JSONL is intact, but some events never
+reach the cache" with the three rules that keep a cursor honest. |
+`references/failure-modes.md`, `refinement-log.md`.
+
 2026-09-18 | Second entry for the same session, added because the knowledge was
 already established and deferring it to "a future session that touches storage" would
 have lost it. Two rules govern the cache save path that are visible in no single file:
