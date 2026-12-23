@@ -217,6 +217,24 @@ describeWithSqlite('full rebuild and shard cursors', () => {
     }
   );
 
+  // Also seen in a real vault: the workspace's own workspace_created is dated
+  // after its sessions, so it has no row yet when they are replayed.
+  it.each([['ws_AAA', 'AAA'], ['ws_zzz', 'zzz']])(
+    'keeps a session in a workspace created after it when %s declares it too',
+    async (legacyStream, legacyId) => {
+      const h = await setUp({
+        [shardPath('ws_m1')]: [session('s1', 'm1', 10), workspace('m1', 500)],
+        [shardPath(legacyStream)]: [session('s1', legacyId, 20)]
+      });
+      const owners = () => h.db.prepare('SELECT workspaceId FROM sessions').all();
+
+      await h.coordinator.sync();
+      expect(owners()).toEqual([{ workspaceId: 'm1' }]);
+      await h.coordinator.fullRebuild();
+      expect(owners()).toEqual([{ workspaceId: 'm1' }]);
+    }
+  );
+
   it('still moves a session between two real workspaces', async () => {
     const h = await setUp({
       [shardPath('ws_a1')]: [workspace('a1'), session('s1', 'a1', 10)],
