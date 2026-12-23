@@ -5,7 +5,7 @@
  */
 
 import { TFile } from 'obsidian';
-import { NotesIndexBuilder } from '../../src/database/services/notesIndex/NotesIndexBuilder';
+import { NotesIndexBuilder, SAVE_AFTER_WALK_MIN_UPSERTS } from '../../src/database/services/notesIndex/NotesIndexBuilder';
 import { computeContentHash } from '../../src/database/services/notesIndex/notesIndexMapping';
 import type { NotesIndexService } from '../../src/database/services/notesIndex/NotesIndexService';
 
@@ -104,6 +104,7 @@ function mockService(existing: Map<string, string> = new Map()) {
     upsertNote: jest.fn().mockResolvedValue(undefined),
     deleteNote: jest.fn().mockResolvedValue(undefined),
     pruneMissing: jest.fn().mockResolvedValue(undefined),
+    persist: jest.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -295,5 +296,54 @@ describe('NotesIndexBuilder teardown', () => {
     expect(service.upsertNote).toHaveBeenCalledTimes(1);
     expect(service.pruneMissing).not.toHaveBeenCalled();
     expect(builder.isReady()).toBe(false);
+  });
+});
+
+/**
+ * Issue #451: a walk of the whole vault was left to the auto-save, so a reload
+ * before it ran threw the walk away and the next start repeated it.
+ */
+describe('NotesIndexBuilder: saving after a large walk', () => {
+  const notes = (n: number) => Array.from({ length: n }, (_, i) => file(`n${i}.md`, { i }));
+  const build = async (entries: ReturnType<typeof notes>, existing?: Map<string, string>) => {
+    const service = mockService(existing);
+    const { app } = makeApp(entries);
+    const builder = new NotesIndexBuilder(app as never, service as unknown as NotesIndexService);
+    return { service, builder };
+  };
+
+  it('saves once, after the prune, when the walk wrote enough notes', async () => {
+    const { service, builder } = await build(notes(SAVE_AFTER_WALK_MIN_UPSERTS));
+    await builder.buildAll();
+    expect(service.persist).toHaveBeenCalledTimes(1);
+    expect(service.persist.mock.invocationCallOrder[0])
+      .toBeGreaterThan(service.pruneMissing.mock.invocationCallOrder[0]);
+  });
+
+  it('does not save after a small walk', async () => {
+    const { service, builder } = await build(notes(SAVE_AFTER_WALK_MIN_UPSERTS - 1));
+    await builder.buildAll();
+    expect(service.persist).not.toHaveBeenCalled();
+  });
+
+  it('counts notes written, not notes seen: an unchanged large vault does not save', async () => {
+    const entries = notes(SAVE_AFTER_WALK_MIN_UPSERTS + 50);
+    const first = await build(entries);
+    await first.builder.buildAll();
+    const hashes = new Map(first.service.upsertNote.mock.calls.map(
+      ([input]: [{ path: string; contentHash: string }]) => [input.path, input.contentHash]
+    ));
+
+    const second = await build(entries, hashes);
+    await second.builder.buildAll();
+    expect(second.service.upsertNote).not.toHaveBeenCalled();
+    expect(second.service.persist).not.toHaveBeenCalled();
+  });
+
+  it('does not save through a connection closed while the walk was pruning', async () => {
+    const { service, builder } = await build(notes(SAVE_AFTER_WALK_MIN_UPSERTS));
+    service.pruneMissing.mockImplementation(async () => { builder.stop(); });
+    await builder.buildAll();
+    expect(service.persist).not.toHaveBeenCalled();
   });
 });

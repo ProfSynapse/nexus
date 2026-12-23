@@ -26,6 +26,22 @@ default, so an unknown type is dropped in silence during replay.
 Fix: write through the repository (event first, then cache) and add the `case` to
 the applier. Re-verify by rebuilding the cache again and confirming survival.
 
+## "The JSONL is intact, but some events never reach the cache"
+
+Reconcile thinks the shard is already applied. A `shard_cursors` row claims that
+every event in the file, as of its last line and event count, is in the cache; a
+wrong claim hides the shard on every later sync, with no error. Three rules keep
+the claim true:
+
+- Whatever empties the entity tables or `applied_events` also empties
+  `shard_cursors`.
+- The cursor is not written when any event in the shard failed to apply.
+- `fullRebuild` and `ReconcilePipeline` accept the same streams. A stream one of
+  them skips appears and disappears depending on which ran last.
+
+Confirm by comparing the event ids in the shard with `applied_events`. Clearing
+the cursor is a safe repair: the rescan applies only what is missing.
+
 ## "After Rebuild cache the old value is still shown until reload"
 
 Two separate causes; check which before fixing.

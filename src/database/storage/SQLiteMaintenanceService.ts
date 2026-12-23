@@ -107,6 +107,14 @@ export class SQLiteMaintenanceService {
     this.dbPath = dbPath;
   }
 
+  /**
+   * Empty every table the JSONL replay refills.
+   *
+   * `shard_cursors` goes with `applied_events`: a cursor claims "every event in
+   * this shard is in the cache", which stops being true here. A cursor that
+   * outlived the clear hid any shard the replay did not fully apply, for good
+   * (issue #451).
+   */
   async clearAllData(): Promise<void> {
     await this.transaction(async () => {
       await this.exec(`
@@ -123,6 +131,7 @@ export class SQLiteMaintenanceService {
         DELETE FROM workspaces;
         DELETE FROM applied_events;
         DELETE FROM sync_state;
+        DELETE FROM shard_cursors;
       `);
 
       await this.exec('DROP TABLE IF EXISTS conversation_embeddings');

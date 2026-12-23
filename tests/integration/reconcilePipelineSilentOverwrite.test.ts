@@ -67,6 +67,14 @@ class FakeAppliedEventsStore {
 
 class FakeSyncStateStore {
   private readonly cursors = new Map<string, ShardCursor>();
+
+  constructor(private readonly applied: FakeAppliedEventsStore) {}
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async getAppliedEventIds(eventIds: string[]): Promise<Set<string>> {
+    return new Set(eventIds.filter(id => this.applied.isApplied(id)));
+  }
+
   upsertCalls = 0;
 
   private key(deviceId: string, shardPath: string): string {
@@ -260,8 +268,8 @@ interface PipelineHarness {
 
 function makeHarness(deviceId = 'desktop-A'): PipelineHarness {
   const store = new FakeVaultEventStore();
-  const cursors = new FakeSyncStateStore();
   const applied = new FakeAppliedEventsStore();
+  const cursors = new FakeSyncStateStore(applied);
   const sqliteCache = new FakeSqliteCache(applied);
   const appliers = {
     workspace: new FakeApplier(),
@@ -542,9 +550,8 @@ describe('P1.7.f — watcher external-mutation → reconcileStream flow', () => 
 // ---------------------------------------------------------------------------
 // P1.7.d — Performance gate (10K-event shard < 100ms warm reconcile)
 //
-// Auditor YELLOW #2 callout: cursor fast-path is `lastEventId`-tail-match only
-// in Phase 1 (lastOffset=0 unconditional). Warm reconcile must still hit
-// <100ms via the parse-tail-then-compare path.
+// The cursor fast-path compares the last line and the event count. Warm
+// reconcile must still hit <100ms via the parse-then-compare path.
 // ---------------------------------------------------------------------------
 
 describe('P1.7.d — performance gate', () => {

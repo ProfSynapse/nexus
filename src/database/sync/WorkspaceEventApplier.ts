@@ -279,10 +279,22 @@ export class WorkspaceEventApplier {
       return;
     }
 
+    // One session can be declared in several streams. An older stream keyed by a
+    // workspace NAME has no workspace row, and replaying it must not take a
+    // session away from a workspace that does have one. When neither has a row
+    // the event wins: a real workspace's own workspace_created can be dated
+    // after its sessions, so its row may not exist yet.
     await this.sqliteCache.run(
       `INSERT OR REPLACE INTO sessions
        (id, workspaceId, name, description, startTime, isActive)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       VALUES (?1, CASE
+         WHEN EXISTS (SELECT 1 FROM workspaces WHERE id = ?2) THEN ?2
+         ELSE COALESCE((
+           SELECT workspaces.id FROM sessions
+           JOIN workspaces ON workspaces.id = sessions.workspaceId
+           WHERE sessions.id = ?1
+         ), ?2)
+       END, ?3, ?4, ?5, ?6)`,
       [
         event.data.id,
         event.workspaceId,
