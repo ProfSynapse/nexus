@@ -388,11 +388,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "b50460e7614fc5925a633966381aef639783ebc24c56d450a68c1c476657561b",
+        "head": "aa4bdc968cac25daee9a64cc1dc6d6822a3b7702",
+        "fingerprint": "524acf1dc693b9920e6171ba830fb8b3394cdad21950b07f59142061bce12b1a",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Compared the published still with the 5.23.2 candidate in an isolated headless Obsidian on 2026-12-23. Task board columns, filters and cards, task editor labels and controls, and the chat sidebar still match the labeled historical capture; a status change saved through the editor. The matched source change only adds Claude model entries and moves the provider default. No authenticated chat was re-recorded.",
+        "date": "2026-12-23"
       }
     },
     {
@@ -432,11 +432,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "b50460e7614fc5925a633966381aef639783ebc24c56d450a68c1c476657561b",
+        "head": "aa4bdc968cac25daee9a64cc1dc6d6822a3b7702",
+        "fingerprint": "524acf1dc693b9920e6171ba830fb8b3394cdad21950b07f59142061bce12b1a",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Compared the published still with the 5.23.2 candidate in an isolated headless Obsidian on 2026-12-23. Task board columns, filters and cards, task editor labels and controls, and the chat sidebar still match the labeled historical capture; a status change saved through the editor. The matched source change only adds Claude model entries and moves the provider default. No authenticated chat was re-recorded.",
+        "date": "2026-12-23"
       }
     },
     {
@@ -1061,11 +1061,11 @@
       "width": 1439,
       "height": 959,
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "b50460e7614fc5925a633966381aef639783ebc24c56d450a68c1c476657561b",
+        "head": "aa4bdc968cac25daee9a64cc1dc6d6822a3b7702",
+        "fingerprint": "524acf1dc693b9920e6171ba830fb8b3394cdad21950b07f59142061bce12b1a",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Compared the published still with the 5.23.2 candidate in an isolated headless Obsidian on 2026-12-23. Task board columns, filters and cards, task editor labels and controls, and the chat sidebar still match the labeled historical capture; a status change saved through the editor. The matched source change only adds Claude model entries and moves the provider default. No authenticated chat was re-recorded.",
+        "date": "2026-12-23"
       }
     },
     {
