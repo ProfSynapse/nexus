@@ -239,4 +239,4 @@ export const ANTHROPIC_CLAUDE_CODE_MODELS: ModelSpec[] = [
   }
 ];
 
-export const ANTHROPIC_CLAUDE_CODE_DEFAULT_MODEL = 'claude-sonnet-5';
+export const ANTHROPIC_CLAUDE_CODE_DEFAULT_MODEL = 'claude-sonnet-5-6';

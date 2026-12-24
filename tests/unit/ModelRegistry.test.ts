@@ -41,8 +41,8 @@ describe('ModelRegistry Claude Haiku 5.5', () => {
   });
 
   it('keeps the existing provider defaults', () => {
-    expect(DEFAULT_MODELS.anthropic).toBe('claude-haiku-4-5-20251001');
-    expect(DEFAULT_MODELS['anthropic-claude-code']).toBe('claude-sonnet-5');
+    expect(DEFAULT_MODELS.anthropic).toBe('claude-haiku-5-5');
+    expect(DEFAULT_MODELS['anthropic-claude-code']).toBe('claude-sonnet-5-6');
     expect(DEFAULT_MODELS.openrouter).toBe('openai/gpt-5.6-sol');
   });
 });

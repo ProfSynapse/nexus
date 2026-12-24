@@ -236,7 +236,7 @@ describe('RealtimeVoiceTypes', () => {
     expect(model?.voices?.some(voice => voice.id === 'Kore')).toBe(true);
   });
 
-  it('auto-selects Gemini 3.8 Live as the Google realtime default', () => {
+  it('auto-selects Gemini Live 1 as the Google realtime default', () => {
     const settings = makeSettings({
       providers: {
         ...DEFAULT_LLM_PROVIDER_SETTINGS.providers,
@@ -249,7 +249,7 @@ describe('RealtimeVoiceTypes', () => {
 
     expect(selection).toEqual(expect.objectContaining({
       provider: 'google',
-      model: 'gemini-3.8-live',
+      model: 'gemini-live-1',
       source: 'auto',
       status: 'resolved'
     }));
