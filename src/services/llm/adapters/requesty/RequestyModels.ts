@@ -124,6 +124,26 @@ export const REQUESTY_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // https://router.requesty.ai/v1/models (listing checked 2026-12-23; no key here to call it).
+  {
+    provider: 'requesty',
+    name: 'Gemini Helium',
+    apiName: 'vertex/gemini-helium',
+    releaseDate: '2026-12-18',
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    inputCostPerMillion: 1.5,
+    outputCostPerMillion: 7.5,
+    cacheReadCostPerMillion: 0.075,
+    cacheWriteCostPerMillion: 1.5,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   // https://router.requesty.ai/v1/models (verified 2026-11-18).
   {
     provider: 'requesty',
@@ -152,11 +172,10 @@ export const REQUESTY_MODELS: ModelSpec[] = [
     releaseDate: '2026-11-10',
     contextWindow: 1048576,
     maxTokens: 65536,
-    // Requesty's current 50% discount; refresh against its listing when repricing.
-    inputCostPerMillion: 1,
-    outputCostPerMillion: 5,
-    cacheReadCostPerMillion: 0.05,
-    cacheWriteCostPerMillion: 1,
+    inputCostPerMillion: 4,
+    outputCostPerMillion: 20,
+    cacheReadCostPerMillion: 0.2,
+    cacheWriteCostPerMillion: 4,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
@@ -411,6 +430,46 @@ export const REQUESTY_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // https://router.requesty.ai/v1/models (listing checked 2026-12-23; no key here to call it).
+  {
+    provider: 'requesty',
+    name: 'Claude Opus 5.6',
+    apiName: 'anthropic/claude-opus-5-6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 4.00,
+    outputCostPerMillion: 20.00,
+    cacheReadCostPerMillion: 0.20,
+    cacheWriteCostPerMillion: 5.00,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  // https://router.requesty.ai/v1/models (listing checked 2026-12-23; no key here to call it).
+  {
+    provider: 'requesty',
+    name: 'Claude Sonnet 5.6',
+    apiName: 'anthropic/claude-sonnet-5-6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 2.00,
+    outputCostPerMillion: 10.00,
+    cacheReadCostPerMillion: 0.10,
+    cacheWriteCostPerMillion: 2.50,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   {
     provider: 'requesty',
     name: 'Claude Sonnet 5.5',
@@ -436,8 +495,8 @@ export const REQUESTY_MODELS: ModelSpec[] = [
     apiName: 'anthropic/claude-sonnet-5',
     contextWindow: 1000000,
     maxTokens: 128000,
-    inputCostPerMillion: 3.00,
-    outputCostPerMillion: 15.00,
+    inputCostPerMillion: 2.00,
+    outputCostPerMillion: 10.00,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
@@ -558,8 +617,8 @@ export const REQUESTY_MODELS: ModelSpec[] = [
     apiName: 'mistral/mistral-large-latest',
     contextWindow: 131000,
     maxTokens: 130000,
-    inputCostPerMillion: 2.00,
-    outputCostPerMillion: 6.00,
+    inputCostPerMillion: 0.55,
+    outputCostPerMillion: 1.65,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,

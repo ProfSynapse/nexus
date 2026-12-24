@@ -132,7 +132,7 @@ describe('AnthropicAdapter', () => {
       const body = JSON.parse(requests[0].body ?? '{}');
       expect(body.system).toBe('Be brief');
       expect(body.messages).toEqual([{ role: 'user', content: 'hi' }]);
-      expect(body.max_tokens).toBe(64000);
+      expect(body.max_tokens).toBe(128000);
     });
 
     it.each([

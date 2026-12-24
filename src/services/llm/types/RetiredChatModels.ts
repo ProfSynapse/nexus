@@ -51,7 +51,17 @@ const RETIRED_CHAT_MODELS: Readonly<Record<string, Readonly<Record<string, Omit<
     'gpt-4.1-mini': { replacement: 'gpt-6-luna', shutdown: OPENAI_JAN_14 },
     'gpt-4.1-mini-2025-04-14': { replacement: 'gpt-6-luna', shutdown: OPENAI_JAN_14 }
   },
+  // https://api-docs.deepseek.com/updates: V4 Flash retired on 2026-09-10. Its id
+  // is "temporarily routed" to the current Flash with no end date given.
+  deepseek: {
+    'deepseek-v4-flash': { replacement: 'deepseek-flash', shutdown: '2026-09-10' },
+    'deepseek-v4-flash-thinking': { replacement: 'deepseek-flash-thinking', shutdown: '2026-09-10' }
+  },
   openrouter: {
+    // `expiration_date` read 2026-12-23. Google names 3.8 Flash as the successor
+    // to 3.7; it names none for 3.6, so the same-priced current Flash stands in.
+    'google/gemini-3.7-flash': { replacement: 'google/gemini-3.8-flash', shutdown: '2027-01-28' },
+    'google/gemini-3.6-flash': { replacement: 'google/gemini-3.8-flash', shutdown: '2027-01-28' },
     'google/gemini-4-argon': { replacement: 'google/gemini-4-carbon', shutdown: '2026-12-15' },
     'openai/gpt-5': { replacement: 'openai/gpt-6.2-sol', shutdown: OPENAI_DEC_11 },
     'openai/gpt-5-2025-08-07': { replacement: 'openai/gpt-6.2-sol', shutdown: OPENAI_DEC_11 },

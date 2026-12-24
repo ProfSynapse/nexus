@@ -71,7 +71,7 @@ function resolveTargets(): SmokeTarget[] {
     if (!declaration.thinkingLevelFloor) {
       return base;
     }
-    return [...base, ...(['low', 'medium', 'high'] as const).map(thinking => ({ model: declaration.id, thinking }))];
+    return [...base, ...(['low', 'medium', 'high', 'xhigh'] as const).map(thinking => ({ model: declaration.id, thinking }))];
   });
 }
 

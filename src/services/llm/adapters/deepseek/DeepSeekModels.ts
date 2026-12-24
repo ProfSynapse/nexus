@@ -4,8 +4,8 @@
  * DeepSeek provides cost-efficient OpenAI-compatible models with very large
  * (1M token) context windows and a proprietary thinking-mode toggle.
  *
- * Thinking mode is enabled per-request via the
- * `thinking: { type: 'enabled', reasoning_effort }` body parameter; the API
+ * Thinking is ON unless a request sends `thinking: { type: 'disabled' }`, with
+ * depth set by the top-level `reasoning_effort` body parameter; the API
  * surfaces reasoning text in `delta.reasoning_content` (streaming) or
  * `message.reasoning_content` (non-streaming). For UI/registry purposes we
  * expose a thinking variant for each base model so users can pick one or the
@@ -15,15 +15,22 @@
 import { ModelSpec } from '../modelTypes';
 
 export const DEEPSEEK_MODELS: ModelSpec[] = [
-  // Flash — cost-optimized, non-thinking default
+  // Prices are DeepSeek's peak rates, an upper bound: requests outside
+  // 01:00-04:00 and 06:00-10:00 UTC on weekdays cost half as much.
+  // https://api-docs.deepseek.com/quick_start/pricing (read 2026-12-23)
+
+  // Flash — cost-optimized, non-thinking default. `deepseek-flash` is the id
+  // DeepSeek documents for its current Flash (V4.1-Flash-1214); it replaced
+  // `deepseek-v4-flash`, which only survives as a temporary route to it.
   {
     provider: 'deepseek',
-    name: 'DeepSeek V4 Flash',
-    apiName: 'deepseek-v4-flash',
+    name: 'DeepSeek Flash',
+    apiName: 'deepseek-flash',
     contextWindow: 1_000_000,
     maxTokens: 65_536, // API supports up to 384K, capped here for safety with downstream buildLLMResponse
-    inputCostPerMillion: 0.14,
-    outputCostPerMillion: 0.28,
+    inputCostPerMillion: 0.3,
+    outputCostPerMillion: 1.2,
+    cacheReadCostPerMillion: 0.006,
     capabilities: {
       supportsJSON: true,
       supportsImages: false,
@@ -34,12 +41,13 @@ export const DEEPSEEK_MODELS: ModelSpec[] = [
   },
   {
     provider: 'deepseek',
-    name: 'DeepSeek V4 Flash (Thinking)',
-    apiName: 'deepseek-v4-flash-thinking',
+    name: 'DeepSeek Flash (Thinking)',
+    apiName: 'deepseek-flash-thinking',
     contextWindow: 1_000_000,
     maxTokens: 65_536,
-    inputCostPerMillion: 0.14,
-    outputCostPerMillion: 0.28,
+    inputCostPerMillion: 0.3,
+    outputCostPerMillion: 1.2,
+    cacheReadCostPerMillion: 0.006,
     capabilities: {
       supportsJSON: true,
       supportsImages: false,
@@ -49,13 +57,8 @@ export const DEEPSEEK_MODELS: ModelSpec[] = [
     }
   },
 
-  // Pro — higher quality. $0.435/$0.87 is the standard published rate as of
-  // 2026-08-13 (re-verified against the official pricing page), not a discount:
-  // what used to be the promotional rate became the list rate. The undated
-  // `deepseek-v4-pro` id below now resolves to the DeepSeek-V4-Pro-0813 GA
-  // snapshot, so no separate dated entry is needed here.
-  // Pricing note: DeepSeek switches to peak/off-peak billing on 2026-08-16
-  // 16:00 UTC, with off-peak at half the peak rate. Revisit these numbers then.
+  // Pro — higher quality. The undated id resolves to the DeepSeek-V4-Pro-0813
+  // GA snapshot, so no separate dated entry is needed here.
   {
     provider: 'deepseek',
     name: 'DeepSeek V4 Pro',
@@ -63,8 +66,9 @@ export const DEEPSEEK_MODELS: ModelSpec[] = [
     releaseDate: '2026-08-13',
     contextWindow: 1_000_000,
     maxTokens: 65_536,
-    inputCostPerMillion: 0.435,
-    outputCostPerMillion: 0.87,
+    inputCostPerMillion: 1.32,
+    outputCostPerMillion: 3.96,
+    cacheReadCostPerMillion: 0.044,
     capabilities: {
       supportsJSON: true,
       supportsImages: false,
@@ -79,8 +83,9 @@ export const DEEPSEEK_MODELS: ModelSpec[] = [
     apiName: 'deepseek-v4-pro-thinking',
     contextWindow: 1_000_000,
     maxTokens: 65_536,
-    inputCostPerMillion: 0.435,
-    outputCostPerMillion: 0.87,
+    inputCostPerMillion: 1.32,
+    outputCostPerMillion: 3.96,
+    cacheReadCostPerMillion: 0.044,
     capabilities: {
       supportsJSON: true,
       supportsImages: false,
@@ -91,7 +96,7 @@ export const DEEPSEEK_MODELS: ModelSpec[] = [
   }
 ];
 
-export const DEEPSEEK_DEFAULT_MODEL = 'deepseek-v4-flash';
+export const DEEPSEEK_DEFAULT_MODEL = 'deepseek-flash';
 
 /**
  * Returns true if a DeepSeek model id maps to a thinking-capable variant.
@@ -105,7 +110,7 @@ export function isDeepSeekThinkingModel(modelId: string): boolean {
 
 /**
  * Resolve the underlying API model id. DeepSeek treats
- * `deepseek-v4-flash-thinking` as the same wire model as `deepseek-v4-flash`
+ * `deepseek-flash-thinking` as the same wire model as `deepseek-flash`
  * — the difference is the `thinking` request param. We strip the suffix
  * before sending to the wire.
  */

@@ -37,6 +37,24 @@ export const ANTHROPIC_CLAUDE_CODE_MODELS: ModelSpec[] = [
   },
   {
     provider: 'anthropic-claude-code',
+    name: 'Claude Sonnet 5.6',
+    apiName: 'claude-sonnet-5-6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 0,
+    outputCostPerMillion: 0,
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  {
+    provider: 'anthropic-claude-code',
     name: 'Claude Sonnet 5.5',
     apiName: 'claude-sonnet-5-5',
     releaseDate: '2026-09-28',
@@ -138,6 +156,24 @@ export const ANTHROPIC_CLAUDE_CODE_MODELS: ModelSpec[] = [
   },
   {
     provider: 'anthropic-claude-code',
+    name: 'Claude Opus 5.6',
+    apiName: 'claude-opus-5-6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 0,
+    outputCostPerMillion: 0,
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  {
+    provider: 'anthropic-claude-code',
     name: 'Claude Opus 5.5',
     apiName: 'claude-opus-5-5',
     releaseDate: '2026-09-22',
@@ -203,4 +239,4 @@ export const ANTHROPIC_CLAUDE_CODE_MODELS: ModelSpec[] = [
   }
 ];
 
-export const ANTHROPIC_CLAUDE_CODE_DEFAULT_MODEL = 'claude-sonnet-5';
+export const ANTHROPIC_CLAUDE_CODE_DEFAULT_MODEL = 'claude-sonnet-5-6';

@@ -112,6 +112,25 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'Gemini Helium',
+    apiName: 'google/gemini-helium',
+    releaseDate: '2026-12-18',
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    inputCostPerMillion: 1.5,
+    outputCostPerMillion: 7.5,
+    cacheReadCostPerMillion: 0.075,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   // https://openrouter.ai/api/v1/models (verified 2026-11-18).
   {
     provider: 'openrouter',
@@ -246,6 +265,26 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'Claude Opus 5.6',
+    apiName: 'anthropic/claude-opus-5.6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 4.00,
+    outputCostPerMillion: 20.00,
+    cacheReadCostPerMillion: 0.20,
+    cacheWriteCostPerMillion: 5.00,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   {
     provider: 'openrouter',
     name: 'Claude Opus 5.5',
@@ -370,6 +409,26 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'Claude Sonnet 5.6',
+    apiName: 'anthropic/claude-sonnet-5.6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 2.00,
+    outputCostPerMillion: 10.00,
+    cacheReadCostPerMillion: 0.1,
+    cacheWriteCostPerMillion: 2.50,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   {
     provider: 'openrouter',
     name: 'Claude Sonnet 5.5',
@@ -459,6 +518,27 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  // Many hosts at different prices; the listing shows the cheapest. Output is capped
+  // at 64K like our other DeepSeek entries.
+  {
+    provider: 'openrouter',
+    name: 'DeepSeek V4.1 Flash 1214',
+    apiName: 'deepseek/deepseek-v4.1-flash-1214',
+    releaseDate: '2026-12-14',
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    inputCostPerMillion: 0.012,
+    outputCostPerMillion: 0.12,
+    cacheReadCostPerMillion: 0.01,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   {
     provider: 'openrouter',
     name: 'DeepSeek V4.1 Flash',
@@ -504,6 +584,25 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
     capabilities: {
       supportsJSON: true,
       supportsImages: false,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'GLM 5.4',
+    apiName: 'z-ai/glm-5.4',
+    releaseDate: '2026-12-01',
+    contextWindow: 1048576,
+    maxTokens: 131072,
+    inputCostPerMillion: 1.4,
+    outputCostPerMillion: 4.4,
+    cacheReadCostPerMillion: 0.26,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
       supportsFunctions: true,
       supportsStreaming: true,
       supportsThinking: true
@@ -613,23 +712,6 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
     }
   },
   {
-    provider: 'openrouter',
-    name: 'Gemini 3.6 Flash',
-    apiName: 'google/gemini-3.6-flash',
-    contextWindow: 1048576,
-    maxTokens: 65536,
-    inputCostPerMillion: 0.75, // OpenRouter listing, Sep 2026 (intro rate through Dec 31, 2026)
-    outputCostPerMillion: 3.75,
-    cacheReadCostPerMillion: 0.075,
-    capabilities: {
-      supportsJSON: true,
-      supportsImages: true,
-      supportsFunctions: true,
-      supportsStreaming: true,
-      supportsThinking: true
-    }
-  },
-  {
     // OpenRouter listing (api/v1/models, Sep 2026): $0.75/$3.75, cache read
     // $0.075 — Google's introductory rate through Dec 31, 2026; doubles on
     // Jan 1, 2027. The usage frame carries OpenRouter's own price anyway
@@ -659,29 +741,9 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
     releaseDate: '2026-11-10',
     contextWindow: 1048576,
     maxTokens: 943718,
-    inputCostPerMillion: 2.0,
-    outputCostPerMillion: 10.0,
-    cacheReadCostPerMillion: 0.1,
-    capabilities: {
-      supportsJSON: true,
-      supportsImages: true,
-      supportsFunctions: true,
-      supportsStreaming: true,
-      supportsThinking: true
-    }
-  },
-  {
-    // Google list price for the introductory period (through Dec 31, 2026);
-    // doubles to $1.50/$7.50 on Jan 1, 2027. OpenRouter is currently running an
-    // additional 50% promo ($0.375/$1.875), so real spend is lower than shown.
-    provider: 'openrouter',
-    name: 'Gemini 3.7 Flash',
-    apiName: 'google/gemini-3.7-flash',
-    contextWindow: 1048576,
-    maxTokens: 65536,
-    inputCostPerMillion: 0.75,
-    outputCostPerMillion: 3.75,
-    cacheReadCostPerMillion: 0.075,
+    inputCostPerMillion: 4.0,
+    outputCostPerMillion: 20.0,
+    cacheReadCostPerMillion: 0.2,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
@@ -872,8 +934,8 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
     apiName: 'openai/gpt-5.6-sol',
     contextWindow: 1050000,
     maxTokens: 128000,
-    inputCostPerMillion: 4.0,
-    outputCostPerMillion: 20.0,
+    inputCostPerMillion: 5.0,
+    outputCostPerMillion: 30.0,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
@@ -888,8 +950,8 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
     apiName: 'openai/gpt-5.6-sol-pro',
     contextWindow: 1050000,
     maxTokens: 128000,
-    inputCostPerMillion: 4.0,
-    outputCostPerMillion: 20.0,
+    inputCostPerMillion: 5.0,
+    outputCostPerMillion: 30.0,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
@@ -1109,6 +1171,25 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
       supportsThinking: true
     }
   },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'MiniMax M4',
+    apiName: 'minimax/minimax-m4',
+    releaseDate: '2026-12-03',
+    contextWindow: 1048576,
+    maxTokens: 524288,
+    inputCostPerMillion: 0.8,
+    outputCostPerMillion: 3.1,
+    cacheReadCostPerMillion: 0.05,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   {
     provider: 'openrouter',
     name: 'MiniMax M3.1 Flash',
@@ -1119,6 +1200,25 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
     inputCostPerMillion: 0.15,
     outputCostPerMillion: 0.6,
     cacheReadCostPerMillion: 0.015,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'Mistral 5 Flash',
+    apiName: 'mistralai/mistral-5-flash',
+    releaseDate: '2026-12-17',
+    contextWindow: 1048576,
+    maxTokens: 262144,
+    inputCostPerMillion: 0.084,
+    outputCostPerMillion: 0.24,
+    cacheReadCostPerMillion: 0.01,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,
@@ -1155,6 +1255,44 @@ export const OPENROUTER_MODELS: ModelSpec[] = [
     maxTokens: 65536,
     inputCostPerMillion: 0.26,
     outputCostPerMillion: 2.6,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'Qwen4 Max',
+    apiName: 'qwen/qwen4-max',
+    releaseDate: '2026-11-15',
+    contextWindow: 1000000,
+    maxTokens: 131072,
+    inputCostPerMillion: 1.425,
+    outputCostPerMillion: 4.275,
+    cacheReadCostPerMillion: 0.0713,
+    cacheWriteCostPerMillion: 1.7812,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  // https://openrouter.ai/api/v1/models (verified 2026-12-23).
+  {
+    provider: 'openrouter',
+    name: 'Qwen4 35B A3B',
+    apiName: 'qwen/qwen4-35b-a3b',
+    releaseDate: '2026-12-03',
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    inputCostPerMillion: 0.02,
+    outputCostPerMillion: 0.15,
     capabilities: {
       supportsJSON: true,
       supportsImages: true,

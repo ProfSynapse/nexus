@@ -61,8 +61,19 @@ socket through the shipped session class, with any per-model setup requirement
    - A model that **rejects** `thinkingConfig` entirely (Gemini 3.8 Live) —
      leave `thinkingLevelFloor` unset. The session omits the field.
 
-   Do not guess which of the two a new id is. Probe it (step 5) with and without
+   - A model that **accepts but does not need** `thinkingLevel` (Gemini Live 1,
+     Gemini 4 Live): leave `thinkingLevelFloor` unset, so the provider picks.
+   - Gemini Live levels stop at `high`. Chat models also take `xhigh`, so an
+     app-wide `xhigh`/`max` sent as-is closes the socket with 1007;
+     `RealtimeVoiceService` clamps it. Probe the top level, not only the floor.
+
+   Do not guess which of these a new id is. Probe it (step 5) with and without
    the field and read the close reason.
+
+   A successful token or client-secret request proves nothing about the socket.
+   GPT-Live ids mint a Realtime client secret and are then refused at
+   `/v1/realtime`; Gemini duplex ids list as Live and close with "only supports
+   Interactions API". Both need a new session class, not a catalog row.
 
 4. **Write the entry**, placed so the provider's default is the one users
    should land on. Keep a superseded preview id if users may have it saved:
