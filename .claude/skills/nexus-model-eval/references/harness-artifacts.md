@@ -53,14 +53,17 @@ but in a different arrangement, on a scenario without `allowReorder` → the
 scenario is stricter than the contract; report it as `fixture-bug`. Genuinely
 missing work → `model-failure`.
 
-### A later exchange fails because the model "forgot" what a tool returned
-**Cause.** Between exchanges, the runner replays history with a stub tool result
-rather than the real payload, so content returned in an earlier exchange is not
-visible in a later one. A scenario whose later turn depends on remembering
-fetched content is asking for something the harness does not provide.
-**Proof.** Does the failing expectation require a value that only appeared in an
-earlier exchange's tool result? Then → `fixture-bug`. Does it merely require the
-model to continue a plan it stated? Then → `model-failure`.
+### A later exchange fails: read what the model could already see
+**Behavior.** Between exchanges the runner stores the turn and rebuilds it through
+the app's `ConversationContextBuilder`, so the model sees its own earlier calls
+and their real results in the provider's own format. "The harness hid it" is not
+an excuse for forgetting: that is a `model-failure`.
+**Skipped `getTools`.** The grader waives it only when an earlier `getTools`
+result returned the command the exchange needs. If it still fails, the model
+guessed the command. → `model-failure`.
+**Reports from before 2026-12-24** used stub results and OpenAI-format history.
+On direct Anthropic every later exchange failed with `Unexpected role "tool"`.
+Do not compare their multi-exchange scenarios with newer runs.
 
 ### `Stream error: …`
 **Cause.** Transport, auth, rate limiting or a provider-side failure. Nothing to

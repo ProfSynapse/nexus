@@ -39,3 +39,13 @@ fails on the selector-blind `getTools` trap. | every file in this skill.
   `references/scenario-contract.md`.
 
 - 2026-10-13: Budget-sensitive runs need enforced per-request output and tool-round caps. Added a preflight reminder in protocols/configure-a-run.md; harness now accepts bounded configuration and records transport usage.
+
+- 2026-12-24: Every multi-exchange scenario failed on direct Anthropic because
+  `EvalRunner` hand-wrote OpenAI `tool` messages with stub results, and replayed
+  commands unwrapped from `useTools` as if the model had called them. History now
+  goes through the app's reducer and context builder. With real history, models
+  correctly reused schemas from an earlier exchange, so the grader waives
+  `getTools` when an earlier result returned the needed command. A failure shared
+  by every model on one provider, or on one scenario, is the harness until proven
+  otherwise. | Files: `references/harness-map.md`, this log, and
+  `nexus-model-eval/references/harness-artifacts.md`.

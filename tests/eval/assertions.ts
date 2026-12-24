@@ -6,6 +6,7 @@
  * structured `request` / `calls` payloads.
  */
 
+import type { ToolCall } from '../../src/types/chat/ChatTypes';
 import type { ExpectedToolCall, CapturedToolCall } from './types';
 
 export interface AssertionResult {
@@ -231,6 +232,53 @@ function paramsMatch(
   }
 
   return Object.entries(expectedParams).every(([key, value]) => deepPartialMatch(actualArgs[key], value));
+}
+
+/**
+ * Commands whose schemas a getTools RESULT returned, as `agent.tool`. Reads the
+ * result, not the requested selector: a scripted getTools response can return
+ * something other than what the model asked for.
+ */
+export function collectLoadedCommands(toolCalls: ToolCall[]): string[] {
+  return toolCalls
+    .filter(call => (call.function?.name ?? call.name) === 'getTools' && call.success !== false)
+    .flatMap(call => {
+      const result = call.result as { tools?: unknown; data?: { tools?: unknown } } | undefined;
+      const tools = result?.tools ?? result?.data?.tools;
+      return Array.isArray(tools) ? tools as Array<{ command?: unknown }> : [];
+    })
+    .flatMap(tool => typeof tool?.command === 'string' ? parseCommands(tool.command).map(formatSelector) : []);
+}
+
+/**
+ * Drop getTools expectations an EARLIER exchange already met. The app tells the
+ * model to discover only tools "whose schemas are not already loaded", and the
+ * replayed history contains those schemas, so asking again is not required.
+ * An expectation goes only if every command this exchange expects from that agent
+ * was really returned; a model that guessed the command still fails.
+ */
+export function dropLoadedDiscovery(
+  roundExpectations: ExpectedToolCall[][],
+  loadedCommands: ReadonlySet<string>
+): ExpectedToolCall[][] {
+  const toolParam = (entry: ExpectedToolCall): string =>
+    typeof entry.params?.tool === 'string' ? entry.params.tool : '';
+  const needed = roundExpectations.flat()
+    .filter(entry => entry.name === 'useTools')
+    .flatMap(entry => parseCommands(toolParam(entry)));
+
+  return roundExpectations
+    .map(round => round.filter(entry => {
+      if (entry.name !== 'getTools') return true;
+      const selectors = parseSelectors(toolParam(entry));
+      const alreadyLoaded = selectors.length > 0 && selectors.every(selector => {
+        const commands = needed.filter(command => command.agent === selector.agent
+          && (selector.tool === undefined || command.tool === selector.tool));
+        return commands.length > 0 && commands.every(command => loadedCommands.has(formatSelector(command)));
+      });
+      return !alreadyLoaded;
+    }))
+    .filter((round, index) => round.length > 0 || roundExpectations[index].length === 0);
 }
 
 /**

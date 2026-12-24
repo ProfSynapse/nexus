@@ -28,7 +28,9 @@ graded — only the calls.
    skipped with a console warning and no other trace.
 5. `EvalRunner.ts` — runs one job: groups turns into exchanges, creates the tool
    executor, builds a `StreamingOrchestrator` over a real provider adapter, runs
-   one `generateResponseStream` per exchange, then asserts.
+   one `generateResponseStream` per exchange, then asserts. Later exchanges
+   replay the stored turn through the app's `ConversationContextBuilder`; never
+   hand-write provider messages here.
 6. `EvalToolExecutor.ts` (mock) or `LiveToolExecutor.ts` (live) — implements the
    same `IToolExecutor` the app uses, so the orchestrator cannot tell the
    difference.
