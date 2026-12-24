@@ -32,7 +32,13 @@ import type { LLMProviderSettings } from '../../src/types';
 import { EvalToolExecutor } from './EvalToolExecutor';
 import { LiveToolExecutor } from './LiveToolExecutor';
 import { EvalAdapterRegistry } from './EvalAdapterRegistry';
-import { assertToolCalls, assertToolCallRounds, assertNoHallucinatedTools } from './assertions';
+import {
+  assertToolCalls,
+  assertToolCallRounds,
+  assertNoHallucinatedTools,
+  collectLoadedCommands,
+  dropLoadedDiscovery,
+} from './assertions';
 import type { IToolExecutor } from '../../src/services/llm/adapters/shared/ToolExecutionUtils';
 import type {
   CapturedToolCall,
@@ -43,7 +49,9 @@ import type {
   ScenarioResult,
 } from './types';
 import { assertThinkingBehavior } from './thinkingAssertions';
-import type { MessageUsage } from '../../src/types/chat/ChatTypes';
+import type { ChatMessage, ConversationData, MessageUsage } from '../../src/types/chat/ChatTypes';
+import { ConversationContextBuilder } from '../../src/services/chat/ConversationContextBuilder';
+import { createInitialChatTurnState, reduceChatTurn, type ChatTurnState } from '../../src/services/llm/runtime/ChatTurnReducer';
 
 interface ProviderEntry {
   id: string;
@@ -562,8 +570,14 @@ async function executeScenario(
   const validToolNames = buildValidToolNames(tools, domainTools);
   const turnResults: TurnResult[] = [];
 
-  // Conversation history accumulates across exchanges (multi-message conversations)
-  const conversationMessages: ConversationMessage[] = [];
+  // Stored conversation, in the app's own shape. Each exchange is rebuilt into the
+  // provider's wire format from this, never hand-written as provider messages.
+  const conversation: ConversationData = {
+    id: runId, title: scenario.name, created: Date.now(), updated: Date.now(), messages: [],
+  };
+
+  // Schemas earlier exchanges loaded; the model can see them in the replayed history.
+  const loadedCommands = new Set<string>();
 
   // Group turns into exchanges
   const exchanges = groupTurnsIntoExchanges(scenario.turns);
@@ -592,10 +606,7 @@ async function executeScenario(
 
     // Add user message to conversation
     if (exchange.userMessage) {
-      conversationMessages.push({
-        role: 'user',
-        content: exchange.userMessage,
-      });
+      conversation.messages.push(createStoredMessage(conversation, 'user', exchange.userMessage));
       trace?.write('user_message', {
         turnIndex,
         content: exchange.userMessage,
@@ -609,7 +620,7 @@ async function executeScenario(
     const streamOptions: StreamingOptions = {
       provider: provider.id,
       model,
-      systemPrompt,
+      // systemPrompt is omitted: like production, it is already in the messages.
       tools,
       temperature,
       maxTokens: config.defaults.maxTokens,
@@ -633,14 +644,18 @@ async function executeScenario(
     let toolIterations = 0;
     const responseUsage: NonNullable<TurnResult['responseUsage']> = [];
     let pendingUsage: MessageUsage | undefined;
+    let turnState = createInitialChatTurnState();
 
     try {
       const stream = orchestrator.generateResponseStream(
-        [...conversationMessages],
+        ConversationContextBuilder.buildContextForProvider(
+          conversation, provider.id, systemPrompt, model
+        ) as ConversationMessage[],
         streamOptions
       );
 
       for await (const yield_ of stream) {
+        turnState = reduceChatTurn(turnState, yield_);
         if (yield_.type === 'usage.updated') {
           // Providers emit cumulative snapshots, not increments. Retain only
           // the latest until the response boundary, then start a fresh request.
@@ -733,8 +748,8 @@ async function executeScenario(
     // Assert tool calls match expectations.
     // When allowReorder is set, check that all expected tools appear anywhere
     // in the captured calls (unordered). Otherwise, enforce round-by-round order.
-    const roundExpectations = exchange.rounds.map(r => r.expectedTools);
-    const allExpected = exchange.rounds.flatMap(r => r.expectedTools);
+    const roundExpectations = dropLoadedDiscovery(exchange.rounds.map(r => r.expectedTools), loadedCommands);
+    const allExpected = roundExpectations.flat();
     const roundAssertion = scenario.allowReorder
       ? assertToolCalls(allExpected, capturedCalls)
       : assertToolCallRounds(roundExpectations, capturedCalls);
@@ -805,59 +820,48 @@ async function executeScenario(
       responseUsage,
     });
 
-    // Append assistant response and tool call/result pairs to conversation
-    // history for multi-turn fidelity.
-    //
-    // In production, each tool round is a separate assistant→tool message pair:
-    //   assistant: {tool_calls: [getTools]}
-    //   tool: {tool_call_id: "...", content: "schemas..."}
-    //   assistant: {tool_calls: [useTools]}
-    //   tool: {tool_call_id: "...", content: "result..."}
-    //   assistant: {content: "Here's what I found..."}
-    //
-    // We approximate this by putting each captured call into its own
-    // assistant→tool pair. This gives the model proper multi-round context.
-    if (capturedCalls.length > 0) {
-      for (const tc of capturedCalls) {
-        // Assistant message with this tool call
-        conversationMessages.push({
-          role: 'assistant',
-          content: '',
-          tool_calls: [{
-            id: tc.id,
-            type: 'function' as const,
-            function: {
-              name: tc.name,
-              arguments: JSON.stringify(tc.args),
-            },
-          }],
-        });
-
-        // Tool result with matching tool_call_id (required by OpenAI API)
-        conversationMessages.push({
-          role: 'tool',
-          tool_call_id: tc.id,
-          content: JSON.stringify({ success: true, name: tc.name }),
-        } as ConversationMessage);
-      }
-
-      // Final assistant text response (if any)
-      if (textContent.trim()) {
-        conversationMessages.push({
-          role: 'assistant',
-          content: textContent.trim(),
-        });
-      }
-    } else if (textContent.trim()) {
-      // No tool calls — just text response
-      conversationMessages.push({
-        role: 'assistant',
-        content: textContent.trim(),
-      });
-    }
+    // Store the settled turn as the app does, so the next exchange replays the
+    // model's own tool calls, their real results and any provider reasoning state.
+    // Captured calls are for grading only: they include the commands unwrapped
+    // from useTools, which the model never issued as tool calls.
+    conversation.messages.push(createStoredAssistantTurn(conversation, turnState, provider.id, model));
+    collectLoadedCommands(turnState.toolCalls).forEach(command => loadedCommands.add(command));
   }
 
   return turnResults;
+}
+
+function createStoredMessage(
+  conversation: ConversationData,
+  role: ChatMessage['role'],
+  content: string
+): ChatMessage {
+  return {
+    id: `eval_msg_${conversation.messages.length + 1}`,
+    role,
+    content,
+    timestamp: Date.now(),
+    conversationId: conversation.id,
+    state: 'complete',
+  };
+}
+
+/** Mirrors how StreamingResponseService persists a completed turn. */
+function createStoredAssistantTurn(
+  conversation: ConversationData,
+  turnState: ChatTurnState,
+  provider: string,
+  model: string
+): ChatMessage {
+  return {
+    ...createStoredMessage(conversation, 'assistant', turnState.content),
+    toolCalls: turnState.toolCalls.length > 0 ? turnState.toolCalls : undefined,
+    metadata: Object.keys(turnState.metadata).length > 0 ? turnState.metadata : undefined,
+    reasoning: turnState.reasoning.text || undefined,
+    reasoningSegments: turnState.reasoning.segments.length > 0 ? turnState.reasoning.segments : undefined,
+    provider: turnState.provider || provider,
+    model: turnState.model || model,
+  };
 }
 
 /**
