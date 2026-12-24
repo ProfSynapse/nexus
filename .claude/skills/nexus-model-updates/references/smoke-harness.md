@@ -101,6 +101,16 @@ Network or DNS failures in a sandboxed session are a fourth category and mean
 the run never reached the provider. Re-run with network access rather than
 recording a failure.
 
+## Two results that mislead
+
+- **An empty reply from a thinking model.** The lane caps output at 64 tokens,
+  and thinking counts against it, so a working model can return no text with
+  finish reason `length`, and only some of the time. Rerun with
+  `MODEL_SMOKE_MAX_TOKENS=2000` before blaming the id.
+- **A Claude Code pass that used the API key.** `claude -p` prefers
+  `ANTHROPIC_API_KEY` over the subscription login when it is set. Run it with
+  `env -u ANTHROPIC_API_KEY` to prove the subscription path.
+
 ## What a pass does not mean
 It returned text. It did not call a tool, hold a multi-turn conversation, or
 touch a Nexus agent. A model can pass this lane and still be unable to drive the

@@ -171,6 +171,35 @@ const REALTIME_VOICE_MODELS: RealtimeVoiceModelDeclaration[] = [
     supportsTranscripts: true,
     thinkingLevelFloor: 'low'
   },
+  // Gemini Live 1 and Gemini 4 Live (December 2026). Both take an optional
+  // thinkingLevel, but no floor is declared so neither is sent one: at `high`,
+  // Gemini Live 1 sometimes ended its turn on filler ("let me think...") and
+  // never gave the answer. Probed over the Live API WebSocket on 2026-12-23.
+  // gemini-live-duplex-1 is absent because it refuses this socket ("only
+  // supports Interactions API"). OpenAI's gpt-live-1.x are absent for the same
+  // reason: /v1/realtime rejects them and /v1/live/sessions needs its own session.
+  {
+    provider: 'google',
+    id: 'gemini-live-1',
+    name: 'Gemini Live 1',
+    transport: 'websocket',
+    execution: 'native-agent',
+    defaultVoice: 'Kore',
+    voices: GOOGLE_REALTIME_VOICES,
+    supportsTools: true,
+    supportsTranscripts: true
+  },
+  {
+    provider: 'google',
+    id: 'gemini-4-live',
+    name: 'Gemini 4 Live',
+    transport: 'websocket',
+    execution: 'native-agent',
+    defaultVoice: 'Kore',
+    voices: GOOGLE_REALTIME_VOICES,
+    supportsTools: true,
+    supportsTranscripts: true
+  },
   {
     provider: 'openai',
     id: 'gpt-live-transcribe',

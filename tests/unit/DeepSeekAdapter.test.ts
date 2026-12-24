@@ -89,13 +89,14 @@ describe('DeepSeekAdapter', () => {
       });
 
       const adapter = new DeepSeekAdapter('dk-test');
-      const result = await adapter.generateUncached('hi', { model: 'deepseek-v4-flash-thinking' });
+      const result = await adapter.generateUncached('hi', { model: 'deepseek-flash-thinking' });
 
       const body = JSON.parse(requests[0].body ?? '{}');
-      expect(body.model).toBe('deepseek-v4-flash');
-      expect(body.thinking).toEqual({ type: 'enabled', reasoning_effort: 'high' });
-      expect(result.model).toBe('deepseek-v4-flash-thinking');
-      expect(result.metadata?.apiModel).toBe('deepseek-v4-flash');
+      expect(body.model).toBe('deepseek-flash');
+      expect(body.thinking).toEqual({ type: 'enabled' });
+      expect(body.reasoning_effort).toBe('high');
+      expect(result.model).toBe('deepseek-flash-thinking');
+      expect(result.metadata?.apiModel).toBe('deepseek-flash');
     });
 
     it('never forwards frequency/presence penalties and drops undefined keys', async () => {

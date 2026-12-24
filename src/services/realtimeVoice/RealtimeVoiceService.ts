@@ -1,3 +1,4 @@
+import { clampThinkingEffortToHigh } from '../llm/utils/ThinkingEffortMapper';
 import type { LLMProviderSettings, ThinkingEffort } from '../../types/llm/ProviderTypes';
 import {
   buildRealtimeVoiceProviderAvailability,
@@ -106,7 +107,8 @@ export class RealtimeVoiceService {
    * Translate the app's unified thinking effort for Live models that demand a
    * thinking level, mirroring the chat adapter's Gemini 3 mapping. "Thinking
    * off" has no legal encoding on such a model, so it lands on the model's
-   * floor. Models without a floor get nothing — Google rejects the field.
+   * floor. Live models stop at `high` and close the socket (1007) on `xhigh`.
+   * Models without a floor get nothing — Google rejects the field on some.
    */
   private resolveGoogleThinkingEffort(model: string): ThinkingEffort | undefined {
     const floor = getRealtimeVoiceModel('google', model)?.thinkingLevelFloor;
@@ -114,7 +116,7 @@ export class RealtimeVoiceService {
       return undefined;
     }
     const thinking = this.llmSettings?.defaultThinking;
-    return thinking?.enabled ? thinking.effort : floor;
+    return thinking?.enabled ? clampThinkingEffortToHigh(thinking.effort) : floor;
   }
 
   private resolveSelection(): RealtimeVoiceSelection | null {

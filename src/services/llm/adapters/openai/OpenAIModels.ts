@@ -207,9 +207,9 @@ export const OPENAI_MODELS: ModelSpec[] = [
     apiName: 'gpt-5.6-sol',
     contextWindow: 1050000,
     maxTokens: 128000,
-    inputCostPerMillion: 4.00,
-    outputCostPerMillion: 20.00,
-    cacheReadCostPerMillion: 0.4,
+    inputCostPerMillion: 5.00,
+    outputCostPerMillion: 30.00,
+    cacheReadCostPerMillion: 0.5,
     supportsSamplingParams: false,
     capabilities: {
       supportsJSON: true,

@@ -130,7 +130,7 @@ describe('ModelRegistry GPT-5.5 models', () => {
 
 describe('ModelRegistry GPT-5.6 models', () => {
   const tiers = [
-    { suffix: 'sol', name: 'GPT-5.6 Sol', input: 4, output: 20 },
+    { suffix: 'sol', name: 'GPT-5.6 Sol', input: 5, output: 30 },
     { suffix: 'terra', name: 'GPT-5.6 Terra', input: 2, output: 12 },
     { suffix: 'luna', name: 'GPT-5.6 Luna', input: 0.2, output: 1.2 }
   ];
@@ -238,8 +238,6 @@ describe('ModelRegistry latest Gemini Flash models', () => {
 
   it.each([
     ['google/gemini-3.8-flash', 'Gemini 3.8 Flash', 0.825, 4.125, 0.0825],
-    ['google/gemini-3.7-flash', 'Gemini 3.7 Flash', 0.75, 3.75, 0.075],
-    ['google/gemini-3.6-flash', 'Gemini 3.6 Flash', 0.75, 3.75, 0.075],
     ['google/gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite', 0.3, 2.5, 0.03]
   ])('registers %s for OpenRouter', (id, name, input, output, cacheRead) => {
     expect(ModelRegistry.findModel('openrouter', id)).toEqual(expect.objectContaining({
@@ -335,8 +333,8 @@ describe('ModelRegistry DeepSeek V4 Pro 0813 model', () => {
 
   it('keeps the direct DeepSeek provider on the undated alias that resolves to 0813', () => {
     expect(ModelRegistry.findModel('deepseek', 'deepseek-v4-pro')).toEqual(expect.objectContaining({
-      inputCostPerMillion: 0.435,
-      outputCostPerMillion: 0.87
+      inputCostPerMillion: 1.32,
+      outputCostPerMillion: 3.96
     }));
     expect(ModelRegistry.findModel('deepseek', 'deepseek-v4-pro-0813')).toBeUndefined();
   });
@@ -406,5 +404,50 @@ describe('ModelRegistry Kimi K3 model', () => {
         supportsThinking: true
       })
     }));
+  });
+});
+
+// Read from each provider's own model page or listing on 2026-12-23; every id
+// below except the Requesty and direct DeepSeek ones answered a live call.
+describe('ModelRegistry December 2026 sweep', () => {
+  it.each([
+    ['anthropic', 'claude-opus-5-6', 4, 20],
+    ['anthropic', 'claude-sonnet-5-6', 2, 10],
+    ['anthropic-claude-code', 'claude-opus-5-6', 0, 0],
+    ['anthropic-claude-code', 'claude-sonnet-5-6', 0, 0],
+    ['openrouter', 'anthropic/claude-opus-5.6', 4, 20],
+    ['openrouter', 'anthropic/claude-sonnet-5.6', 2, 10],
+    ['requesty', 'anthropic/claude-opus-5-6', 4, 20],
+    ['requesty', 'anthropic/claude-sonnet-5-6', 2, 10],
+    ['google', 'gemini-helium', 1.5, 7.5],
+    ['openrouter', 'google/gemini-helium', 1.5, 7.5],
+    ['requesty', 'vertex/gemini-helium', 1.5, 7.5],
+    ['google', 'gemini-4-carbon', 4, 20],
+    ['openrouter', 'google/gemini-4-carbon', 4, 20],
+    ['deepseek', 'deepseek-flash', 0.3, 1.2]
+  ])('prices %s %s', (provider, id, input, output) => {
+    expect(ModelRegistry.findModel(provider, id)).toEqual(expect.objectContaining({
+      inputCostPerMillion: input,
+      outputCostPerMillion: output
+    }));
+  });
+
+  // Claude 5.6 rejects temperature/top_p; without the flag every call is a 400.
+  it.each([
+    ['anthropic', 'claude-opus-5-6'],
+    ['anthropic', 'claude-sonnet-5-6']
+  ])('%s %s never sends sampling parameters', (provider, id) => {
+    expect(ModelRegistry.findModel(provider, id)?.supportsSamplingParams).toBe(false);
+  });
+
+  it.each([
+    'deepseek/deepseek-v4.1-flash-1214', 'z-ai/glm-5.4', 'minimax/minimax-m4',
+    'mistralai/mistral-5-flash', 'qwen/qwen4-max', 'qwen/qwen4-35b-a3b'
+  ])('offers %s on OpenRouter', id => {
+    expect(ModelRegistry.findModel('openrouter', id)?.capabilities.supportsFunctions).toBe(true);
+  });
+
+  it('defaults direct DeepSeek to the id that replaced deepseek-v4-flash', () => {
+    expect(DEFAULT_MODELS.deepseek).toBe('deepseek-flash');
   });
 });

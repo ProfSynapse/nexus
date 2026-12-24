@@ -125,6 +125,29 @@ export const ANTHROPIC_MODELS: ModelSpec[] = [
     }
   },
 
+  // Claude Opus 5.6. Thinking cannot be disabled. Needs 30-day data retention on the
+  // account; zero-data-retention organizations get a 400.
+  // Models API limits and https://platform.claude.com/docs/en/about-claude/pricing (verified 2026-12-23).
+  {
+    provider: 'anthropic',
+    name: 'Claude Opus 5.6',
+    apiName: 'claude-opus-5-6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 4.00,
+    outputCostPerMillion: 20.00,
+    cacheReadCostPerMillion: 0.2,
+    cacheWriteCostPerMillion: 5,
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   // Claude Opus 5.5 (native 1M context; thinking cannot be disabled, forced tool_choice is rejected)
   {
     provider: 'anthropic',
@@ -274,6 +297,28 @@ export const ANTHROPIC_MODELS: ModelSpec[] = [
     }
   },
 
+  // Claude Sonnet 5.6. Thinking cannot be disabled.
+  // Models API limits and https://platform.claude.com/docs/en/about-claude/pricing (verified 2026-12-23).
+  {
+    provider: 'anthropic',
+    name: 'Claude Sonnet 5.6',
+    apiName: 'claude-sonnet-5-6',
+    releaseDate: '2026-12-21',
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    inputCostPerMillion: 2.00,
+    outputCostPerMillion: 10.00,
+    cacheReadCostPerMillion: 0.1,
+    cacheWriteCostPerMillion: 2.5,
+    supportsSamplingParams: false,
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
   // Claude Sonnet 5.5 (native 1M context, no beta header required)
   {
     provider: 'anthropic',

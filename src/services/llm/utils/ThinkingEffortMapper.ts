@@ -35,12 +35,10 @@ export interface ProviderThinkingConfig {
   groq?: {
     reasoning_effort: 'low' | 'medium' | 'high';
   };
-  // DeepSeek: thinking.{type, reasoning_effort}
+  // DeepSeek: thinking.type plus top-level reasoning_effort
   deepseek?: {
-    thinking: {
-      type: 'enabled';
-      reasoning_effort: 'high' | 'max';
-    };
+    thinking: { type: 'enabled' };
+    reasoning_effort: 'high' | 'max';
   };
 }
 
@@ -183,18 +181,16 @@ export class ThinkingEffortMapper {
 
   /**
    * Get DeepSeek thinking parameters.
-   * DeepSeek's request body shape is { thinking: { type, reasoning_effort } }
-   * — distinct from Groq's top-level reasoning_effort.
+   * DeepSeek takes { thinking: { type }, reasoning_effort }, the effort at the
+   * top level of the body.
    */
-  static getDeepSeekParams(settings: ThinkingSettings): { thinking?: { type: 'enabled'; reasoning_effort: 'high' | 'max' } } | null {
+  static getDeepSeekParams(settings: ThinkingSettings): { thinking: { type: 'enabled' }; reasoning_effort: 'high' | 'max' } | null {
     if (!settings.enabled) {
       return null;
     }
     return {
-      thinking: {
-        type: 'enabled',
-        reasoning_effort: mapDeepSeekEffort(settings.effort)
-      }
+      thinking: { type: 'enabled' },
+      reasoning_effort: mapDeepSeekEffort(settings.effort)
     };
   }
 
@@ -245,10 +241,8 @@ export class ThinkingEffortMapper {
       case 'deepseek':
         return {
           deepseek: {
-            thinking: {
-              type: 'enabled',
-              reasoning_effort: mapDeepSeekEffort(settings.effort)
-            }
+            thinking: { type: 'enabled' },
+            reasoning_effort: mapDeepSeekEffort(settings.effort)
           }
         };
       default:

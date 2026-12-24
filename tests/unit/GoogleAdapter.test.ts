@@ -639,9 +639,9 @@ describe('GoogleAdapter', () => {
         supportsThinking: true, supportsFunctions: true, supportsStreaming: true
       }));
       expect(await adapter.getModelPricing(model)).toMatchObject({
-        rateInputPerMillion: model === 'gemini-4-neon' ? 3 : model === 'gemini-4-hydrogen' ? 1.5 : 2,
-        rateOutputPerMillion: model === 'gemini-4-neon' ? 15 : model === 'gemini-4-hydrogen' ? 7.5 : 10,
-        rateCacheReadPerMillion: model === 'gemini-4-neon' ? 0.15 : model === 'gemini-4-hydrogen' ? 0.075 : 0.1
+        rateInputPerMillion: model === 'gemini-4-neon' ? 3 : model === 'gemini-4-hydrogen' ? 1.5 : 4,
+        rateOutputPerMillion: model === 'gemini-4-neon' ? 15 : model === 'gemini-4-hydrogen' ? 7.5 : 20,
+        rateCacheReadPerMillion: model === 'gemini-4-neon' ? 0.15 : model === 'gemini-4-hydrogen' ? 0.075 : 0.2
       });
       expect(GOOGLE_DEFAULT_MODEL).toBe('gemini-3.1-pro-preview');
     });

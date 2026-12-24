@@ -4,8 +4,9 @@
  * DeepSeek exposes an OpenAI-compatible REST surface at
  * https://api.deepseek.com with Bearer-token auth. Notable differences from
  * upstream OpenAI:
- *   - Thinking mode is opt-in via the `thinking: { type, reasoning_effort }`
- *     request param (NOT the top-level `reasoning_effort` shape Groq uses).
+ *   - Thinking is on by default, so every request states it either way via
+ *     `thinking: { type }`; depth is the top-level `reasoning_effort`.
+ *     https://api-docs.deepseek.com/guides/thinking_mode
  *   - Reasoning text is surfaced in `delta.reasoning_content` (streaming) or
  *     `message.reasoning_content` (non-streaming) and is mapped onto the
  *     unified StreamChunk.reasoning / LLMResponse.metadata.reasoning fields.
@@ -302,11 +303,13 @@ export class DeepSeekAdapter extends BaseAdapter {
 
     const thinkingRequested = isDeepSeekThinkingModel(userModel) || options?.enableThinking === true;
     if (thinkingRequested) {
-      const effort = options?.thinkingEffort || 'medium';
-      body.thinking = {
-        type: 'enabled',
-        reasoning_effort: mapDeepSeekReasoningEffort(effort)
-      };
+      body.thinking = { type: 'enabled' };
+      body.reasoning_effort = mapDeepSeekReasoningEffort(options?.thinkingEffort || 'medium');
+    } else {
+      // Omitting the field means "think". Beyond the unasked-for cost, a
+      // thinking reply in a tool loop must have its reasoning_content sent
+      // back or the next request fails with a 400.
+      body.thinking = { type: 'disabled' };
     }
 
     // Strip undefined keys so we don't emit `"temperature": undefined`

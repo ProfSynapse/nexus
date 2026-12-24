@@ -171,14 +171,20 @@ describe('RealtimeVoiceService', () => {
       }))).toBe('high');
     });
 
+    it.each(['xhigh', 'max'] as const)('caps %s at high, the top level Live models accept', effort => {
+      expect(resolvedThinkingEffort(googleSettings('gemini-3.8-live-extended-thinking', {
+        defaultThinking: { enabled: true, effort },
+      }))).toBe('high');
+    });
+
     it('falls back to the model floor when thinking is off', () => {
       expect(resolvedThinkingEffort(googleSettings('gemini-3.8-live-extended-thinking', {
         defaultThinking: { enabled: false, effort: 'high' },
       }))).toBe('low');
     });
 
-    it('sends no thinking level to models that reject one', () => {
-      expect(resolvedThinkingEffort(googleSettings('gemini-3.8-live', {
+    it.each(['gemini-3.8-live', 'gemini-live-1', 'gemini-4-live'])('sends no thinking level to %s, which declares no floor', model => {
+      expect(resolvedThinkingEffort(googleSettings(model, {
         defaultThinking: { enabled: true, effort: 'high' },
       }))).toBeUndefined();
     });

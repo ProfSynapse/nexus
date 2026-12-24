@@ -214,7 +214,11 @@ describe('chat models that shut down by the end of January 2027', () => {
     ['requesty', 'openai/o3', 'openai/gpt-6.2-sol', '2026-12-11'],
     ['requesty', 'openai/gpt-4.1', 'openai/gpt-6-luna', '2027-01-14'],
     ['anthropic', 'claude-opus-4-5-20251101', 'claude-opus-5-5', '2027-01-22'],
-    ['mistral', 'magistral-medium-latest', 'mistral-medium-latest', '2026-07-31']
+    ['mistral', 'magistral-medium-latest', 'mistral-medium-latest', '2026-07-31'],
+    ['deepseek', 'deepseek-v4-flash', 'deepseek-flash', '2026-09-10'],
+    ['deepseek', 'deepseek-v4-flash-thinking', 'deepseek-flash-thinking', '2026-09-10'],
+    ['openrouter', 'google/gemini-3.7-flash', 'google/gemini-3.8-flash', '2027-01-28'],
+    ['openrouter', 'google/gemini-3.6-flash', 'google/gemini-3.8-flash', '2027-01-28']
   ])('%s %s moves to %s', (provider, id, replacement, shutdown) => {
     expect(getRetiredChatModel(provider, id)).toEqual({ id, replacement, shutdown });
   });

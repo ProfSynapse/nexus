@@ -1,6 +1,6 @@
 /**
  * Google Model Specifications
- * Updated November 2026 — added Gemini 4 Carbon.
+ * Updated December 2026 — added Gemini Helium.
  *
  * Gemini 3.6, 3.7 and 3.8 Flash pricing is Google's introductory rate
  * ($0.75/$3.75 per 1M, cache read $0.075) which holds through December 31,
@@ -29,6 +29,30 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     inputCostPerMillion: 3,
     outputCostPerMillion: 15,
     cacheReadCostPerMillion: 0.15,
+    supportsSamplingParams: false,
+    googleGeneration: { thinkingLevels: ['low', 'medium', 'high', 'xhigh'], maxStreamingTokens: 65536 },
+    capabilities: {
+      supportsJSON: true,
+      supportsImages: true,
+      supportsAudioInput: true,
+      supportsVideoInput: true,
+      supportsFunctions: true,
+      supportsStreaming: true,
+      supportsThinking: true
+    }
+  },
+  // Successor to Gemini 4 Hydrogen at the same price. https://aistudio.google.com/docs/models/gemini-helium
+  // and /docs/pricing; authenticated models.get limits (verified 2026-12-23).
+  {
+    provider: 'google',
+    name: 'Gemini Helium',
+    apiName: 'gemini-helium',
+    releaseDate: '2026-12-18',
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    inputCostPerMillion: 1.5,
+    outputCostPerMillion: 7.5,
+    cacheReadCostPerMillion: 0.075,
     supportsSamplingParams: false,
     googleGeneration: { thinkingLevels: ['low', 'medium', 'high', 'xhigh'], maxStreamingTokens: 65536 },
     capabilities: {
@@ -78,11 +102,10 @@ export const GOOGLE_MODELS: ModelSpec[] = [
     contextWindow: 1048576,
     maxTokens: 32768,
     // https://ai.google.dev/gemini-api/docs/pricing
-    // Introductory rates through November 30, 2026; double to $4/$20/$0.20
-    // (input/output/implicit cache read) on December 1, 2026. Revisit then.
-    inputCostPerMillion: 2,
-    outputCostPerMillion: 10,
-    cacheReadCostPerMillion: 0.1,
+    // Standard rates since December 1, 2026, when the introductory price ended.
+    inputCostPerMillion: 4,
+    outputCostPerMillion: 20,
+    cacheReadCostPerMillion: 0.2,
     supportsSamplingParams: false,
     capabilities: {
       supportsJSON: true,

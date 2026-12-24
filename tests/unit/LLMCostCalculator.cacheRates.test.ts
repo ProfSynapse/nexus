@@ -94,6 +94,8 @@ describe('model specs carry cache rates', () => {
   const PUBLISHED_ANTHROPIC_CACHE_READ: Record<string, number> = {
     'claude-fable-5-2': 0.2,
     'claude-fable-5-1': 0.25,
+    'claude-opus-5-6': 0.2,
+    'claude-sonnet-5-6': 0.1,
     'claude-opus-5-5': 0.2,
     'claude-sonnet-5-5': 0.1
   };

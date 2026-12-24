@@ -63,6 +63,6 @@ describe('thinking effort provider boundaries', () => {
     expect(ThinkingEffortMapper.getGroqParams({ enabled: true, effort: 'max' }))
       .toEqual({ reasoning_effort: 'high' });
     expect(ThinkingEffortMapper.getDeepSeekParams({ enabled: true, effort: 'max' }))
-      .toEqual({ thinking: { type: 'enabled', reasoning_effort: 'max' } });
+      .toEqual({ thinking: { type: 'enabled' }, reasoning_effort: 'max' });
   });
 });

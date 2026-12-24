@@ -4,7 +4,7 @@
  * Covers:
  *   - Streaming reasoning_content surfacing onto StreamChunk.reasoning
  *   - Non-streaming reasoning_content surfacing onto LLMResponse.metadata.reasoning
- *   - Thinking-mode request body (thinking: { type, reasoning_effort })
+ *   - Thinking-mode request body (thinking: { type }, reasoning_effort)
  *   - frequency_penalty / presence_penalty are NOT forwarded
  *   - -thinking model id triggers thinking even when options.thinking is unset
  */
@@ -166,27 +166,32 @@ describe('DeepSeekAdapter', () => {
 
     it('includes thinking param when options.enableThinking is true', async () => {
       const body = await captureRequestBody({ enableThinking: true, thinkingEffort: 'medium' });
-      expect(body.thinking).toEqual({ type: 'enabled', reasoning_effort: 'high' });
+      expect(body.thinking).toEqual({ type: 'enabled' });
+      expect(body.reasoning_effort).toBe('high');
     });
 
     it('maps thinkingEffort=high to reasoning_effort=max', async () => {
       const body = await captureRequestBody({ enableThinking: true, thinkingEffort: 'high' });
-      expect(body.thinking).toEqual({ type: 'enabled', reasoning_effort: 'max' });
+      expect(body.thinking).toEqual({ type: 'enabled' });
+      expect(body.reasoning_effort).toBe('max');
     });
 
     it('maps thinkingEffort=low to reasoning_effort=high (entry tier)', async () => {
       const body = await captureRequestBody({ enableThinking: true, thinkingEffort: 'low' });
-      expect(body.thinking).toEqual({ type: 'enabled', reasoning_effort: 'high' });
+      expect(body.thinking).toEqual({ type: 'enabled' });
+      expect(body.reasoning_effort).toBe('high');
     });
 
-    it('omits thinking param when options.enableThinking is false', async () => {
-      const body = await captureRequestBody({ enableThinking: false });
-      expect(body.thinking).toBeUndefined();
+    it.each([{ enableThinking: false }, {}])('turns thinking off explicitly for %j, because DeepSeek thinks by default', async options => {
+      const body = await captureRequestBody(options);
+      expect(body.thinking).toEqual({ type: 'disabled' });
+      expect(body.reasoning_effort).toBeUndefined();
     });
 
     it('triggers thinking when model id ends in -thinking even without enableThinking', async () => {
       const body = await captureRequestBody({ model: 'deepseek-v4-pro-thinking' });
-      expect(body.thinking).toEqual({ type: 'enabled', reasoning_effort: 'high' });
+      expect(body.thinking).toEqual({ type: 'enabled' });
+      expect(body.reasoning_effort).toBe('high');
       // And the wire model id should be the base, suffix stripped.
       expect(body.model).toBe('deepseek-v4-pro');
     });
@@ -223,16 +228,16 @@ describe('DeepSeekAdapter', () => {
 
     it('getDeepSeekParams maps high -> max, low/medium -> high', () => {
       expect(ThinkingEffortMapper.getDeepSeekParams({ enabled: true, effort: 'high' }))
-        .toEqual({ thinking: { type: 'enabled', reasoning_effort: 'max' } });
+        .toEqual({ thinking: { type: 'enabled' }, reasoning_effort: 'max' });
       expect(ThinkingEffortMapper.getDeepSeekParams({ enabled: true, effort: 'medium' }))
-        .toEqual({ thinking: { type: 'enabled', reasoning_effort: 'high' } });
+        .toEqual({ thinking: { type: 'enabled' }, reasoning_effort: 'high' });
       expect(ThinkingEffortMapper.getDeepSeekParams({ enabled: true, effort: 'low' }))
-        .toEqual({ thinking: { type: 'enabled', reasoning_effort: 'high' } });
+        .toEqual({ thinking: { type: 'enabled' }, reasoning_effort: 'high' });
     });
 
     it('getProviderConfig handles deepseek case', () => {
       const config = ThinkingEffortMapper.getProviderConfig('deepseek', { enabled: true, effort: 'high' });
-      expect(config?.deepseek).toEqual({ thinking: { type: 'enabled', reasoning_effort: 'max' } });
+      expect(config?.deepseek).toEqual({ thinking: { type: 'enabled' }, reasoning_effort: 'max' });
     });
 
     it('providerSupportsThinking returns true for deepseek', () => {
@@ -252,21 +257,21 @@ describe('DeepSeekAdapter', () => {
     it('lists 4 model entries (flash, flash-thinking, pro, pro-thinking)', async () => {
       const models = await adapter.listModels();
       expect(models.map(m => m.id).sort()).toEqual([
-        'deepseek-v4-flash',
-        'deepseek-v4-flash-thinking',
+        'deepseek-flash',
+        'deepseek-flash-thinking',
         'deepseek-v4-pro',
         'deepseek-v4-pro-thinking'
       ]);
     });
 
     it('returns pricing for each model', async () => {
-      const flash = await adapter.getModelPricing('deepseek-v4-flash');
-      expect(flash?.rateInputPerMillion).toBe(0.14);
-      expect(flash?.rateOutputPerMillion).toBe(0.28);
+      const flash = await adapter.getModelPricing('deepseek-flash');
+      expect(flash?.rateInputPerMillion).toBe(0.3);
+      expect(flash?.rateOutputPerMillion).toBe(1.2);
 
       const pro = await adapter.getModelPricing('deepseek-v4-pro');
-      expect(pro?.rateInputPerMillion).toBe(0.435);
-      expect(pro?.rateOutputPerMillion).toBe(0.87);
+      expect(pro?.rateInputPerMillion).toBe(1.32);
+      expect(pro?.rateOutputPerMillion).toBe(3.96);
 
       const unknown = await adapter.getModelPricing('does-not-exist');
       expect(unknown).toBeNull();
