@@ -10,6 +10,21 @@ A running Obsidian, a test vault with the plugin installed, and
 `obsidian-cli` answering — so the in-app loop becomes available where it
 otherwise is not.
 
+## On a machine where someone already uses Obsidian
+
+Do not write `~/.config/obsidian/obsidian.json` or reuse the running app: step 3
+would replace the owner's vault list. Run a second, isolated instance instead:
+
+- Launch the installed binary (snap: `/snap/obsidian/current/app/obsidian`) with
+  its own `HOME`, `XDG_CONFIG_HOME`, `XDG_RUNTIME_DIR` and `--user-data-dir` under
+  a scratch folder, plus `--ozone-platform=headless` (no Xvfb needed) and
+  `--remote-debugging-port=<free port>`. Put the step 3 JSON in that config folder.
+- Drive it over the DevTools port, and assert `app.vault.getName()` in every call.
+- Wait for `app.workspace.layoutReady` first; `app` is undefined for several seconds.
+- The headless window is about 200 px wide. Call `Emulation.setDeviceMetricsOverride`
+  (1439x959 matches the published captures) before taking a screenshot.
+- Stop it by process group, then confirm nothing still names the scratch folder.
+
 ## Steps
 
 1. **Get the binary from GitHub, not obsidian.md.** The egress proxy blocks
