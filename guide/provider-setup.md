@@ -24,7 +24,7 @@ Open **Settings -> Nexus -> Providers**, choose a provider, connect it, then sel
 ## What Provider Setup Unlocks
 
 - **Standard text chat**: any configured chat provider works in the chat model picker
-- **New model options**: Claude Haiku 5.5 is available through Anthropic, Claude Code and OpenRouter. Mistral Large 4 (Le Chonk, public preview) is available through Mistral, OpenRouter and Requesty. Availability through a subscription depends on the account and installed CLI.
+- **New model options**: Claude Opus 5.6 and Sonnet 5.6 are available through Anthropic, Claude Code, OpenRouter and Requesty. Anthropic does not serve Opus 5.6 to organizations with zero data retention. Claude Haiku 5.5 is available through Anthropic, Claude Code and OpenRouter. Gemini Helium is available through Google AI, OpenRouter and Requesty. Mistral Large 4 (Le Chonk, public preview) is available through Mistral, OpenRouter and Requesty. Availability through a subscription depends on the account and installed CLI.
 - **Image generation and editing**: configure Google AI for Nano Banana 3, including transparent backgrounds, SVG, upscaling, masked edits and raster layers. OpenRouter also offers Nano Banana 3 plus FLUX 3.1 Image, Seedream 5.5 and MAI-Image 2.7/Flash; their options depend on the route. OpenAI offers GPT Image 2.6 Sunburst/Flare and the 2.5 variants. Saved GPT Image 2 choices move to 2.6 Sunburst before its scheduled shutdown. See [Generated media](native-chat.md#generated-media) for controls and limits.
 - **Live voice**: configure OpenAI, Google AI, or AssemblyAI, then choose the live voice provider/model in **Settings &rarr; Nexus &rarr; Defaults &rarr; Voice**. See [Native Chat](native-chat.md) for which models run the whole conversation and which only transcribe
 - **Read aloud and `generateAudio`**: configure a speech-capable backend such as OpenAI, ElevenLabs, Google AI, Mistral, or OpenRouter, then choose defaults in **Settings &rarr; Nexus &rarr; Defaults &rarr; Voice**. This is a different surface from live voice and is not OpenAI-only
@@ -103,7 +103,7 @@ Use this if you already have [Claude Code](https://claude.ai/download) installed
 1. Install Claude Code and run `claude` in your terminal to sign in
 2. In Nexus, go to **Settings -> Providers -> Anthropic**
 3. Click **Connect** under **Claude Code**
-4. In chat settings, select a model labeled **(Claude Code)**, such as **Claude Sonnet 5.5 (Claude Code)**
+4. In chat settings, select a model labeled **(Claude Code)**, such as **Claude Sonnet 5.6 (Claude Code)**
 
 Messages route through your local Claude CLI using your existing subscription. Desktop only.
 

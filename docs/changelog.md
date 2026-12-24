@@ -2,6 +2,27 @@
 
 ## December 2026
 
+**v5.23.2** — Claude 5.6, new Gemini voices, and history that stays visible after a restart
+
+**New models**
+
+- Claude Opus 5.6 and Sonnet 5.6 are available through Anthropic, Claude Code, OpenRouter and Requesty. Anthropic does not serve Opus 5.6 to organizations with zero data retention ([#468](https://github.com/ProfSynapse/nexus/pull/468)).
+- Gemini Helium joins the Google, OpenRouter and Requesty pickers. Gemini Live 1 and Gemini 4 Live join live voice.
+- OpenRouter also adds DeepSeek V4.1 Flash, GLM 5.4, MiniMax M4, Mistral 5 Flash, Qwen4 Max and Qwen4 35B.
+- Defaults moved to current models: Claude Haiku 5.5 for the Anthropic API, Claude Sonnet 5.6 for Claude Code, and Gemini Live 1 for Google live voice. Models you already picked stay selected.
+
+**Fixes**
+
+- Workspace history could disappear after Nexus rebuilt its cache at startup, even though the synced data was intact. It now stays visible, and history already hidden this way comes back the first time you start this version ([#467](https://github.com/ProfSynapse/nexus/pull/467), [#451](https://github.com/ProfSynapse/nexus/issues/451)).
+- Starting a vault with nothing new to sync no longer rescans unchanged history files, which slowed startup in large vaults.
+- Gemini 3.8 Live Extended Thinking no longer disconnects when your thinking level is set to extra high or max.
+- Saved direct DeepSeek V4 Flash choices move to its replacement, and turning thinking off now really turns it off. OpenRouter's Gemini 3.6 and 3.7 Flash move to 3.8 Flash before they shut down on January 28.
+- Cost estimates use current prices for Gemini 4 Carbon and GPT-5.6 Sol, which were listed too low.
+
+Validation passed with the release build on Node 20.19.0, 7,582 application tests on Node 24, documentation and size checks, and the candidate loaded in an isolated Obsidian, where a task edit survived a plugin reload. The new Anthropic, Google and OpenRouter models answered live calls. Requesty and direct DeepSeek were not tested live. Existing workflow visuals remain labeled with their capture versions.
+
+---
+
 **v5.23.1** — Ask Astra and Gemini about vault recordings
 
 - GPT-6.3 Astra is available in the model picker. Choose a compatible connection to ask about speech, background sounds or recorded video ([#466](https://github.com/ProfSynapse/nexus/pull/466)).
