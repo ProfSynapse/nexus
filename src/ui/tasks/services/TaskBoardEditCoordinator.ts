@@ -104,26 +104,35 @@ export class TaskBoardEditCoordinator {
       });
     }
 
-    const originalPaths = new Set(originalTask.noteLinks.map(link => link.notePath));
-    const updatedLinks = updatedTask.noteLinks.filter(link => link.notePath.trim());
-    const updatedPaths = new Map<string, LinkType>(
-      updatedLinks.map(link => [link.notePath.trim(), link.linkType || 'reference'])
+    const originalTypes = new Map(originalTask.noteLinks.map(link => [link.notePath, link.linkType]));
+    const updatedTypes = new Map<string, LinkType>(
+      updatedTask.noteLinks
+        .filter(link => link.notePath.trim())
+        .map(link => [link.notePath.trim(), link.linkType || 'reference'])
     );
 
-    for (const path of originalPaths) {
-      if (!updatedPaths.has(path)) {
-        await taskService.unlinkNote(originalTask.id, path);
-      }
-    }
-
-    for (const [path, linkType] of updatedPaths) {
-      if (!originalPaths.has(path)) {
+    try {
+      for (const [path, linkType] of updatedTypes) {
+        if (originalTypes.get(path) === linkType) continue;
+        // Both SQLite and event replay ignore duplicate paths. Replace
+        // changed types with the same unlink/link events older clients use.
+        if (originalTypes.has(path)) {
+          await taskService.unlinkNote(originalTask.id, path);
+        }
         await taskService.linkNote(originalTask.id, path, linkType);
       }
+      for (const path of originalTypes.keys()) {
+        if (!updatedTypes.has(path)) {
+          await taskService.unlinkNote(originalTask.id, path);
+        }
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error('Task fields saved, but some note links could not be saved. ' + reason);
+    } finally {
+      await this.deps.reloadBoard();
+      this.deps.renderBoard();
     }
-
-    await this.deps.reloadBoard();
-    this.deps.renderBoard();
     new Notice('Task saved');
   }
 

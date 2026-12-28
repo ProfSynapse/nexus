@@ -20,7 +20,8 @@ jest.mock('../../src/settings/components/ConfirmModal', () => ({
 }));
 
 import { Notice } from 'obsidian';
-import type { NoteLink, TaskMetadata } from '../../src/database/repositories/interfaces/ITaskRepository';
+import type { TaskBoardEditableTask } from '../../src/ui/tasks/TaskBoardEditModal';
+import type { NoteLink } from '../../src/database/repositories/interfaces/ITaskRepository';
 import type { ProjectMetadata } from '../../src/database/repositories/interfaces/IProjectRepository';
 import type { TaskBoardTask } from '../../src/ui/tasks/taskBoardTypes';
 import { TaskBoardEditCoordinator } from '../../src/ui/tasks/services/TaskBoardEditCoordinator';
@@ -155,6 +156,41 @@ describe('TaskBoardEditCoordinator', () => {
 
     current = { id: 'turned-on-later' };
     expect(source?.()).toBe(current);
+  });
+
+  it.each([false, true])('replaces a changed link type and refreshes after save (failure=%s, #471)', async fail => {
+    const task = createTask({ noteLinks: [createLink(), createLink({ notePath: 'Keep.md' })] });
+    const taskService = { updateTask: jest.fn(), unlinkNote: jest.fn(), linkNote: jest.fn() };
+    if (fail) taskService.linkNote.mockRejectedValueOnce(new Error('write failed'));
+    const reloadBoard = jest.fn();
+    const renderBoard = jest.fn();
+    const coordinator = new TaskBoardEditCoordinator({
+      app: {} as never, getTaskService: () => taskService as never,
+      getProjects: () => [], getTasks: () => [task], getEmbeddingService: () => undefined,
+      reloadBoard, renderBoard, onEditModalStateChange: jest.fn(), onEditModalClose: jest.fn(),
+      toDateInputValue: () => '', fromDateInputValue: () => undefined
+    });
+    coordinator.openEditModal(task);
+    const modal = lastModalOptions as unknown as {
+      task: TaskBoardEditableTask;
+      onSave: (value: TaskBoardEditableTask) => Promise<void>;
+    };
+    modal.task.noteLinks[0] = createLink({ linkType: 'output' });
+    const saving = modal.onSave(modal.task);
+    if (fail) {
+      await expect(saving).rejects.toThrow(/note links.*write failed/i);
+      expect(Notice).not.toHaveBeenCalledWith('Task saved');
+    } else {
+      await saving;
+      expect(Notice).toHaveBeenCalledWith('Task saved');
+    }
+    expect(taskService.unlinkNote).toHaveBeenCalledTimes(1);
+    expect(taskService.unlinkNote).toHaveBeenCalledWith(task.id, 'Notes/Task One.md');
+    expect(taskService.linkNote).toHaveBeenCalledTimes(1);
+    expect(taskService.linkNote).toHaveBeenCalledWith(task.id, 'Notes/Task One.md', 'output');
+    expect(taskService.unlinkNote.mock.invocationCallOrder[0]).toBeLessThan(taskService.linkNote.mock.invocationCallOrder[0]);
+    expect(reloadBoard).toHaveBeenCalledTimes(1);
+    expect(renderBoard).toHaveBeenCalledTimes(1);
   });
 
   it('saves task changes, moves the task, and syncs linked notes', async () => {

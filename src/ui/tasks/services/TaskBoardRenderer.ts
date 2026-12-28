@@ -48,7 +48,9 @@ export class TaskBoardRenderer {
       });
 
       const groups = this.deps.groupTasksByParent(columnTasks);
-      const cardCount = groups.reduce((sum, group) => sum + group.children.length, 0);
+      // Count each matching task once, including parents rendered as headers.
+      // A header shown only to give a child context may be filtered out itself.
+      const cardCount = columnTasks.length;
 
       header.createSpan({
         cls: 'nexus-task-board-column-count',

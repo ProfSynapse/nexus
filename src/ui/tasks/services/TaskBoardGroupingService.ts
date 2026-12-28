@@ -18,7 +18,7 @@ export class TaskBoardGroupingService {
     }
 
     const grouped = new Map<string, TaskBoardTask[]>();
-    const ungrouped: TaskBoardTask[] = [];
+    const groupedChildIds = new Set<string>();
 
     for (const task of columnTasks) {
       if (parentIdsWithChildren.has(task.id)) {
@@ -32,17 +32,19 @@ export class TaskBoardGroupingService {
         allTaskMap.has(parentId) &&
         parentIdsWithChildren.has(parentId)
       ) {
+        groupedChildIds.add(task.id);
         const existing = grouped.get(parentId);
         if (existing) {
           existing.push(task);
         } else {
           grouped.set(parentId, [task]);
         }
-      } else {
-        ungrouped.push(task);
       }
     }
 
+    // A parent is only represented by a header if this column contains
+    // one of its child cards. Otherwise keep it editable and draggable.
+    const ungrouped = columnTasks.filter(task => !grouped.has(task.id) && !groupedChildIds.has(task.id));
     const groups: SwimlaneGroup[] = [];
     for (const [parentId, children] of grouped) {
       groups.push({
