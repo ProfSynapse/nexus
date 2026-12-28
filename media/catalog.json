@@ -388,11 +388,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "aa4bdc968cac25daee9a64cc1dc6d6822a3b7702",
-        "fingerprint": "524acf1dc693b9920e6171ba830fb8b3394cdad21950b07f59142061bce12b1a",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "f458de2c18f77a42c0b828e0610c5af56968c763c06ecbd65399154cc9569b42",
         "decision": "keep",
-        "note": "Compared the published still with the 5.23.2 candidate in an isolated headless Obsidian on 2026-12-23. Task board columns, filters and cards, task editor labels and controls, and the chat sidebar still match the labeled historical capture; a status change saved through the editor. The matched source change only adds Claude model entries and moves the provider default. No authenticated chat was re-recorded.",
-        "date": "2026-12-23"
+        "note": "5.23.3 Atlas board confirmed two Todo cards and one In progress after saving the guide edit. No parent tasks in this capture.",
+        "date": "2026-12-28"
       }
     },
     {
@@ -432,11 +432,11 @@
       },
       "source": "media/pilot-evidence.json",
       "review": {
-        "head": "aa4bdc968cac25daee9a64cc1dc6d6822a3b7702",
-        "fingerprint": "524acf1dc693b9920e6171ba830fb8b3394cdad21950b07f59142061bce12b1a",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "f458de2c18f77a42c0b828e0610c5af56968c763c06ecbd65399154cc9569b42",
         "decision": "keep",
-        "note": "Compared the published still with the 5.23.2 candidate in an isolated headless Obsidian on 2026-12-23. Task board columns, filters and cards, task editor labels and controls, and the chat sidebar still match the labeled historical capture; a status change saved through the editor. The matched source change only adds Claude model entries and moves the provider default. No authenticated chat was re-recorded.",
-        "date": "2026-12-23"
+        "note": "5.23.3 editor confirmed Maya, November 3 2026, the Input selector and Save task. Changing the link to Output survived reload.",
+        "date": "2026-12-28"
       }
     },
     {
@@ -1061,11 +1061,11 @@
       "width": 1439,
       "height": 959,
       "review": {
-        "head": "aa4bdc968cac25daee9a64cc1dc6d6822a3b7702",
-        "fingerprint": "524acf1dc693b9920e6171ba830fb8b3394cdad21950b07f59142061bce12b1a",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "f458de2c18f77a42c0b828e0610c5af56968c763c06ecbd65399154cc9569b42",
         "decision": "keep",
-        "note": "Compared the published still with the 5.23.2 candidate in an isolated headless Obsidian on 2026-12-23. Task board columns, filters and cards, task editor labels and controls, and the chat sidebar still match the labeled historical capture; a status change saved through the editor. The matched source change only adds Claude model entries and moves the provider default. No authenticated chat was re-recorded.",
-        "date": "2026-12-23"
+        "note": "Reviewed the historical Atlas notes and plan alongside the 5.23.3 board. The note and chat views shown here do not display a parent group or edit link types.",
+        "date": "2026-12-28"
       }
     },
     {
@@ -1814,11 +1814,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "32e537265ec372ff505ea6206152d9efacace01ad1185e3f4deffe9eff661303",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "b37c61e91eb19852e306f61480dc0a72a5138baead533bfa11c2cb5eb6dc2726",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Compared the recorded Atlas QA completion to 5.23.3 in Obsidian. With the same three independent tasks the QA card moves to Done, leaving one each in Todo, In progress and Done. No parent group is shown.",
+        "date": "2026-12-28"
       }
     },
     {
@@ -1863,11 +1863,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "32e537265ec372ff505ea6206152d9efacace01ad1185e3f4deffe9eff661303",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "b37c61e91eb19852e306f61480dc0a72a5138baead533bfa11c2cb5eb6dc2726",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Compared the recorded Atlas QA completion to 5.23.3 in Obsidian. With the same three independent tasks the QA card moves to Done, leaving one each in Todo, In progress and Done. No parent group is shown.",
+        "date": "2026-12-28"
       }
     },
     {
@@ -1912,11 +1912,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "32e537265ec372ff505ea6206152d9efacace01ad1185e3f4deffe9eff661303",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "b37c61e91eb19852e306f61480dc0a72a5138baead533bfa11c2cb5eb6dc2726",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Compared the recorded Atlas QA completion to 5.23.3 in Obsidian. With the same three independent tasks the QA card moves to Done, leaving one each in Todo, In progress and Done. No parent group is shown.",
+        "date": "2026-12-28"
       }
     },
     {
@@ -1959,11 +1959,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "32e537265ec372ff505ea6206152d9efacace01ad1185e3f4deffe9eff661303",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "b37c61e91eb19852e306f61480dc0a72a5138baead533bfa11c2cb5eb6dc2726",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Reviewed the historical Atlas notes and plan alongside the 5.23.3 board. The note and chat views shown here do not display a parent group or edit link types.",
+        "date": "2026-12-28"
       }
     },
     {
@@ -2006,11 +2006,11 @@
         "note": "User reviewed full36.2-second revision7 and said looks great. Captured with Nexus5.21.1; approval does not imply recapture on newer versions."
       },
       "review": {
-        "head": "4794f71defa7edde88956acb9e448412950af182",
-        "fingerprint": "32e537265ec372ff505ea6206152d9efacace01ad1185e3f4deffe9eff661303",
+        "head": "a0f404d8aa5ceebb8ed0bc0c0b278cd37e8771cd",
+        "fingerprint": "b37c61e91eb19852e306f61480dc0a72a5138baead533bfa11c2cb5eb6dc2726",
         "decision": "keep",
-        "note": "Reviewed the published stills and sampled GIF/MP4 frames, then inspected the 5.23.1 candidate in Obsidian 1.15.1 on 2026-12-15. The chat sidebar, board statuses and task editor labels and controls still match the labeled historical workflow captures. The matched source change adds recording suggestions to TextAreaNoteSuggester, without changing the shown note/task workflow. Recording-analysis capture is explicitly planned in the catalog.",
-        "date": "2026-12-15"
+        "note": "Compared the recorded Atlas QA completion to 5.23.3 in Obsidian. With the same three independent tasks the QA card moves to Done, leaving one each in Todo, In progress and Done. No parent group is shown.",
+        "date": "2026-12-28"
       }
     },
     {

@@ -171,3 +171,5 @@ mirrored with the repository sync command.
 - 2026-12-15 | Joseph chose the next patch release after the initial minor-version build started. Cancelled the unpublished 5.24.0 workflow and removed its tag. Regenerated 5.23.1 metadata from the last released mapping. No tag is reused.
 
 - 2026-12-23 | Preparing 5.23.2 on the owner's always-on machine, the headless recipe would have replaced their live Obsidian config. Verified the candidate in an isolated instance instead and documented that route, including the 200 px default window that makes screenshots useless. Version, size, docs, media and readiness steps worked as written. | Files: nexus-testing/protocols/headless-obsidian.md, this log.
+
+- 2026-12-28 | 5.23.3 patch. Confirmed the existing isolated Linux procedure, including a clean shutdown through the plugin manager and window.close(). Imported the npm lockfile into a fresh hoisted pnpm install. Verified the Node 20.19.0 build, Node 24 tests, and the Atlas board and editor against existing captures. No procedure change.
