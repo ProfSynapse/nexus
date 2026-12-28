@@ -273,11 +273,15 @@ export class StorageMaintenanceService {
     try {
       let result: SyncResult;
       if (this.deps.getReconcilePipeline()) {
-        for (const m of modified) {
-          await this.deps.getSyncCoordinator().reconcileStream(m.category, m.streamId);
+        try {
+          for (const m of modified) {
+            await this.deps.getSyncCoordinator().reconcileStream(m.category, m.streamId);
+          }
+          await this.runMissingEntityReconcilers();
+        } finally {
+          // An earlier stream may already have committed when a later one fails.
+          this.deps.getQueryCache().clear();
         }
-        await this.runMissingEntityReconcilers();
-        this.deps.getQueryCache().clear();
         result = {
           success: true,
           eventsApplied: 0,
@@ -317,25 +321,13 @@ export class StorageMaintenanceService {
   async sync(): Promise<SyncResult> {
     try {
       const result = await this.deps.getSyncCoordinator().sync();
-
-      try {
-        await Promise.all([
-          this.deps.reconcileMissingWorkspaces(),
-          this.deps.reconcileMissingConversations(),
-          this.deps.reconcileMissingTasks()
-        ]);
-      } catch (reconcileError) {
-        console.error('[HybridStorageAdapter] Post-sync reconciliation failed:', reconcileError);
-      }
-
-      // Invalidate all query cache on sync
-      this.deps.getQueryCache().clear();
-
+      await this.runMissingEntityReconcilers();
       return result;
-
     } catch (error) {
       console.error('[HybridStorageAdapter] Sync failed:', error);
       throw error;
+    } finally {
+      this.deps.getQueryCache().clear();
     }
   }
 

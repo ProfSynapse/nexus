@@ -67,9 +67,6 @@ export class StateRepository
   // States write to workspace JSONL file
   protected readonly jsonlPath: (workspaceId: string) => string = (workspaceId) => workspaceStreamPath(workspaceId, this.entityType);
 
-  // In-memory cache for full state data (since content not in SQLite)
-  private stateContentCache: Map<string, StateData> = new Map();
-
   constructor(deps: RepositoryDependencies) {
     super(deps);
   }
@@ -132,9 +129,6 @@ export class StateRepository
 
         // 2. Delete from SQLite
         await this.sqliteCache.run('DELETE FROM states WHERE id = ?', [id]);
-
-        // 3. Clear from content cache
-        this.stateContentCache.delete(id);
       });
 
       // Invalidate cache
@@ -274,11 +268,28 @@ export class StateRepository
   }
 
   async getStateData(id: string): Promise<StateData | null> {
-    // Check content cache first
-    if (this.stateContentCache.has(id)) {
-      return this.stateContentCache.get(id) || null;
-    }
+    // Use the same cache as metadata so sync, rebuild and local writes
+    // invalidate both. Store the pending read now: if sync clears it while
+    // JSONL is being read, completion must not put the old body back.
+    const key = `state:content:${id}`;
+    const cached = this.queryCache.get<Promise<StateData | null>>(key);
+    if (cached) return cached;
 
+    const pending = this.readStateData(id);
+    this.queryCache.set(key, pending);
+    let result: StateData | null = null;
+    try {
+      result = await pending;
+      return result;
+    } finally {
+      // A missing shard can arrive at any time. Never cache a failed read.
+      if (!result && this.queryCache.get(key) === pending) {
+        this.queryCache.invalidateKey(key);
+      }
+    }
+  }
+
+  private async readStateData(id: string): Promise<StateData | null> {
     // Get metadata from SQLite
     const metadata = await this.getById(id);
     if (!metadata) {
@@ -309,15 +320,7 @@ export class StateRepository
         }
       }
 
-      const stateData: StateData = {
-        ...metadata,
-        content
-      };
-
-      // Cache for future requests
-      this.stateContentCache.set(id, stateData);
-
-      return stateData;
+      return { ...metadata, content };
     } catch (error) {
       this.logError('getStateData', error);
       return null;
@@ -371,22 +374,14 @@ export class StateRepository
             derived.isArchived ? 1 : 0
           ]
         );
-
-        // 3. Cache full state data
-        this.stateContentCache.set(id, {
-          id,
-          workspaceId,
-          sessionId,
-          name: data.name,
-          description: data.description,
-          created: data.created ?? now,
-          tags: data.tags,
-          content: data.content
-        });
       });
 
-      // Invalidate query cache
       this.invalidateCache();
+      const saved: StateData = {
+        id, workspaceId, sessionId, name: data.name, description: data.description,
+        created: data.created ?? now, tags: data.tags, content: data.content
+      };
+      this.queryCache.set(`state:content:${id}`, Promise.resolve(saved));
       this.log('saveState', { id, workspaceId, sessionId, name: data.name });
 
       return id;
@@ -461,10 +456,6 @@ export class StateRepository
             params
           );
         }
-
-        // Invalidate content cache so the next getStateData re-reads the
-        // folded JSONL (state_saved + state_updated events).
-        this.stateContentCache.delete(id);
       });
 
       this.invalidateCache();

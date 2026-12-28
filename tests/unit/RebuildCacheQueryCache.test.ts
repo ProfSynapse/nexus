@@ -14,6 +14,8 @@
  */
 
 import { WorkspaceRepository } from '../../src/database/repositories/WorkspaceRepository';
+import { StateRepository } from '../../src/database/repositories/StateRepository';
+import { WorkspaceEventApplier } from '../../src/database/sync/WorkspaceEventApplier';
 import { QueryCache } from '../../src/database/optimizations/QueryCache';
 import { SyncCoordinator } from '../../src/database/sync/SyncCoordinator';
 import type { IJSONLWriter, ISQLiteCacheManager, SyncResult } from '../../src/database/sync/SyncCoordinator';
@@ -24,6 +26,7 @@ import type { RepositoryDependencies } from '../../src/database/repositories/bas
 import type { StorageEvent, WorkspaceEvent } from '../../src/database/interfaces/StorageEvents';
 
 interface NodeSqliteDb {
+  close(): void;
   exec(sql: string): void;
   prepare(sql: string): {
     run(...params: unknown[]): unknown;
@@ -114,6 +117,73 @@ describeWithSqlite('rebuildCache clears the repository query cache', () => {
     expect(db.prepare("SELECT description FROM workspaces WHERE id = 'w1'").get()?.description).toBe('from the event store');
     // Pre-fix: 'drifted' — served from the QueryCache entry made before the rebuild.
     expect((await repo.getById('w1'))?.description).toBe('from the event store');
+  });
+});
+
+// #473: SQL can already hide an archived state while the previously loaded
+// body still says it is active. Use the real applier for both directions.
+describeWithSqlite('saved state content after another device changes it', () => {
+  it.each(['watcher', 'sync', 'rebuild', 'partial sync'])('keeps the body and list consistent after %s', async mode => {
+    const { db, cache } = openCache();
+    const queryCache = new QueryCache();
+    const applier = new WorkspaceEventApplier(cache as unknown as ISQLiteCacheManager);
+    const snapshot = (isArchived: boolean) => JSON.stringify({ state: { metadata: { isArchived } } });
+    const ids = { workspaceId: 'w1', sessionId: 's1' };
+    const stream: WorkspaceEvent[] = [
+      events[0],
+      { type: 'session_created', id: 'session', deviceId: 'b', timestamp: 2, workspaceId: 'w1',
+        data: { id: 's1', name: 'Session', startTime: 2 } },
+      { type: 'state_saved', id: 'save', deviceId: 'b', timestamp: 3, ...ids,
+        data: { id: 'st1', name: 'Checkpoint', created: 3, stateJson: snapshot(false) } }
+    ];
+    for (const event of stream) await applier.apply(event);
+    const writer = { ...eventStore, readEvents: async () => stream.slice() };
+    const repo = new StateRepository({ sqliteCache: cache, jsonlWriter: writer, queryCache } as unknown as RepositoryDependencies);
+    const replay = new SyncCoordinator(writer as IJSONLWriter, cache as unknown as ISQLiteCacheManager);
+    const applyLatest = () => applier.apply(stream[stream.length - 1]);
+    const maintenance = new StorageMaintenanceService({
+      getInitLifecycle: () => ({ isInitialized: () => true }),
+      getSqliteCache: () => cache,
+      getCacheBlobStore: () => ({ remove: async () => undefined }),
+      getReconcilePipeline: () => ({}),
+      getSyncCoordinator: () => mode === 'rebuild' ? replay : { reconcileStream: applyLatest, sync: async () => {
+        await applyLatest();
+        if (mode === 'partial sync') throw new Error('later stream failed');
+      } },
+      getQueryCache: () => queryCache,
+      reconcileMissingWorkspaces: async () => 0,
+      reconcileMissingConversations: async () => 0,
+      reconcileMissingTasks: async () => 0
+    } as unknown as StorageMaintenanceDeps);
+
+    const check = async (isArchived: boolean) => {
+      const listed = await repo.getStates('w1', undefined, { includeArchived: false });
+      expect(listed.items).toHaveLength(isArchived ? 0 : 1);
+      expect((await repo.getStateData('st1'))?.content).toEqual(JSON.parse(snapshot(isArchived)));
+    };
+    await check(false);
+    for (const isArchived of [true, false]) {
+      stream.push({ type: 'state_updated', id: 'update-' + stream.length, deviceId: 'a',
+        timestamp: stream.length + 1, ...ids, stateId: 'st1', data: { stateJson: snapshot(isArchived) } });
+      if (mode === 'watcher') {
+        await maintenance.handleExternalJsonlChange([
+          { category: 'workspaces', streamId: 'ws_w1', businessId: 'w1', samplePath: STREAM }
+        ]);
+      } else if (mode === 'partial sync') {
+        const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        try {
+          await expect(maintenance.sync()).rejects.toThrow('later stream failed');
+        } finally {
+          log.mockRestore();
+        }
+      } else if (mode === 'sync') {
+        await maintenance.sync();
+      } else {
+        await maintenance.rebuildCache();
+      }
+      await check(isArchived);
+    }
+    db.close();
   });
 });
 
