@@ -35,6 +35,12 @@ Activity traces keep a compact record of the operation. Large inputs and tool re
 
 ---
 
+## Loading a saved state
+
+After Nexus syncs an archive or restore from another device, you can use the updated state without restarting Obsidian. If a state appears in the list but Nexus cannot read its contents, the error includes the state ID. Let sync finish and check for unresolved sync conflicts in the workspace event files before retrying. Rebuilding the cache cannot recover a missing event.
+
+---
+
 ## Workflows
 
 Use workflows when you want reusable, workspace-scoped operating procedures instead of one-off prompts.

@@ -64,6 +64,14 @@ Set the type when you create a task (`linkedNotes` accepts either a plain path s
 
 ---
 
+## Task board
+
+Each column counts the tasks that match your filters and have that status. A parent appears as a heading above its subtasks. If no subtask appears under it in the parent's own column, you can edit or drag the parent there as a separate card. For example, when the last subtask moves to Done, an open parent stays in Todo.
+
+To change an existing note link, edit the task, select **Input**, **Output**, or **Reference** under **Linked notes**, then choose **Save task**. If Nexus reports that only the task fields were saved, reopen the task and check the links before retrying.
+
+---
+
 ## Settings UI
 
 There is also a built-in management interface in **Settings &rarr; Nexus &rarr; Workspaces**. See [Workspace Memory](workspace-memory.md#task-management-ui) for details.
@@ -72,4 +80,4 @@ There is also a built-in management interface in **Settings &rarr; Nexus &rarr; 
 
 ## Data Storage
 
-Task data is stored in `data/tasks/tasks_[workspaceId].jsonl` inside the plugin directory (event-sourced) with a SQLite cache for fast queries. Edits from chat tools and the settings UI operate on the same data.
+Nexus stores task events in [workspace-specific files under your configured storage root](workspace-memory.md#workspace-memory) and uses a local SQLite cache for fast queries. Edits from chat tools and the settings UI operate on the same data.

@@ -2,6 +2,19 @@
 
 ## December 2026
 
+**v5.23.3** — Task board fixes and more reliable saved states across devices
+
+- An open parent task stays visible in its own column even when all its subtasks are done. Column counts include each matching task once ([#470](https://github.com/ProfSynapse/nexus/issues/470)).
+- Changing an existing note link from Reference to Input or Output now sticks when you save the task. If a link fails to save, the board refreshes and tells you which part of the edit failed ([#471](https://github.com/ProfSynapse/nexus/issues/471)).
+- If a saved state is listed but its contents are unreadable, Nexus now shows its ID and suggests checking for sync conflicts ([#472](https://github.com/ProfSynapse/nexus/issues/472)).
+- After another device archives or restores a state and the change syncs, you can restore or archive it on this device without restarting Obsidian ([#473](https://github.com/ProfSynapse/nexus/issues/473)).
+
+Thanks to gcp007-ops for reporting all four issues and sharing reproductions and proposed fixes ([#474](https://github.com/ProfSynapse/nexus/pull/474)).
+
+The production build, documentation checks and 7,595 application tests passed. In an isolated Linux Obsidian vault, a task edit and a restored state survived a plugin reload. The remote archive was simulated.
+
+---
+
 **v5.23.2** — Claude 5.6, new Gemini voices, and history that stays visible after a restart
 
 **New models**

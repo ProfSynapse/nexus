@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T02:26:46.010Z",
+  "generatedAt": "2026-12-28T17:29:56.703Z",
   "selector": "--help",
   "toolCount": 81,
   "agentCount": 13,
@@ -3869,5 +3869,5 @@
       ]
     }
   ],
-  "nexusVersion": "5.23.2"
+  "nexusVersion": "5.23.3"
 }
