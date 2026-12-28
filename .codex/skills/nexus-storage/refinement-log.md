@@ -192,3 +192,5 @@ Targeted chat message writes continue through the existing adapter/repository ev
 Updated the backend layout, save and close rules, and allocation diagnostics after reproducing a whole-image WASM export failure and verifying a file-backed cache above 2 GiB.
 
 The in-app upgrade caught a worker host-detection failure specific to Electron. Added the error and its regression test to `references/failure-modes.md`.
+
+- 2026-12-28 | #472 and #473 exposed different failure modes for the same state. Added metadata, event and warm-cache checks to references/failure-modes.md.

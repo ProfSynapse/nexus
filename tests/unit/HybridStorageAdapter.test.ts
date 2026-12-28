@@ -1,3 +1,4 @@
+import { QueryCache } from '../../src/database/optimizations/QueryCache';
 jest.mock('@dao-xyz/sqlite3-vec/wasm', () => jest.fn(), { virtual: true });
 
 import {
@@ -275,12 +276,7 @@ describe('HybridStorageAdapter', () => {
           transaction: jest.fn()
         },
         jsonlWriter: writer,
-        queryCache: {
-          cachedQuery: jest.fn((_key: string, fn: () => Promise<unknown>) => fn()),
-          invalidateByType: jest.fn(),
-          invalidateById: jest.fn(),
-          invalidate: jest.fn()
-        }
+        queryCache: new QueryCache()
       } as unknown as RepositoryDependencies);
 
       await expect(repository.getStateData('state-1')).resolves.toMatchObject({

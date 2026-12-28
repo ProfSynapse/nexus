@@ -1,3 +1,4 @@
+import { QueryCache } from '../../src/database/optimizations/QueryCache';
 import { StateRepository } from '../../src/database/repositories/StateRepository';
 import { RepositoryDependencies } from '../../src/database/repositories/base/BaseRepository';
 import type {
@@ -24,12 +25,7 @@ function createMockDeps(events: AnyStateEvent[] = []): RepositoryDependencies {
       })),
       readEvents: jest.fn().mockResolvedValue(events)
     } as never,
-    queryCache: {
-      cachedQuery: jest.fn((_key: string, fn: () => Promise<unknown>) => fn()),
-      invalidateByType: jest.fn(),
-      invalidateById: jest.fn(),
-      invalidate: jest.fn()
-    } as never
+    queryCache: new QueryCache()
   };
 }
 
@@ -83,6 +79,39 @@ function updatedEvent(stateId: string, content: unknown, timestamp = 2, override
 }
 
 describe('StateRepository.getStateData event-folding', () => {
+  it('does not repopulate the cache from a read started before sync (#473)', async () => {
+    const before = savedEvent('state-1', { version: 1 });
+    const deps = createMockDeps([before, updatedEvent('state-1', { version: 2 })]);
+    (deps.sqliteCache.queryOne as jest.Mock).mockResolvedValue(stateMetadataRow());
+    let finish!: (events: AnyStateEvent[]) => void;
+    const pending = new Promise<AnyStateEvent[]>(resolve => { finish = resolve; });
+    let notifyStarted!: () => void;
+    const started = new Promise<void>(resolve => { notifyStarted = resolve; });
+    (deps.jsonlWriter.readEvents as jest.Mock).mockImplementationOnce(() => {
+      notifyStarted();
+      return pending;
+    });
+    const repo = new StateRepository(deps);
+    const first = repo.getStateData('state-1');
+    await started;
+    expect(deps.jsonlWriter.readEvents).toHaveBeenCalledTimes(1);
+    deps.queryCache.clear();
+    finish([before]);
+    await first;
+    expect((await repo.getStateData('state-1'))?.content).toEqual({ version: 2 });
+  });
+
+  it('retries a missing event immediately, then reuses the recovered snapshot', async () => {
+    const deps = createMockDeps([savedEvent('state-1', { recovered: true })]);
+    (deps.sqliteCache.queryOne as jest.Mock).mockResolvedValue(stateMetadataRow());
+    (deps.jsonlWriter.readEvents as jest.Mock).mockResolvedValueOnce([]);
+    const repo = new StateRepository(deps);
+    expect(await repo.getStateData('state-1')).toBeNull();
+    expect((await repo.getStateData('state-1'))?.content).toEqual({ recovered: true });
+    expect((await repo.getStateData('state-1'))?.content).toEqual({ recovered: true });
+    expect(deps.jsonlWriter.readEvents).toHaveBeenCalledTimes(2);
+  });
+
   it('folds a single state_updated event over state_saved (returns updated content)', async () => {
     const events: AnyStateEvent[] = [
       savedEvent('state-1', { value: 'original' }),

@@ -181,14 +181,22 @@ export class LoadStateTool extends BaseTool<LoadStateParams, StateResult> {
         try {
             // Resolve in SQL: a pageSize scan could not see past its own page.
             const matchingState = await memoryService.findState(workspaceId, stateName, { caseSensitiveName: false });
-            if (!matchingState?.sessionId) {
+            if (!matchingState) {
                 return { success: false, error: `State "${stateName}" not found. Use listStates to see available states.` };
+            }
+
+            if (!matchingState.sessionId) {
+                return { success: false, error: `State "${stateName}" (${matchingState.id}) has no session ID and cannot be loaded.` };
             }
 
             // Get full state from memory service by resolved ID/session.
             const loadedState = await memoryService.getState(workspaceId, matchingState.sessionId, matchingState.id);
             if (!loadedState) {
-                return { success: false, error: `State "${stateName}" not found. Use listStates to see available states.` };
+                return {
+                    success: false,
+                    error: `State "${stateName}" (${matchingState.id}) is listed, but its content could not be read from the workspace event log. `
+                        + 'Check that sync has finished and look for unresolved sync conflicts in the workspace files before retrying.'
+                };
             }
 
             // Get related traces if available using the actual state's session ID

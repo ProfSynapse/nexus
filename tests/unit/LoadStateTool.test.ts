@@ -178,6 +178,30 @@ describe('LoadStateTool', () => {
     expect(result.data).toMatchObject({ tags: [] });
   });
 
+  it.each([true, false])('distinguishes unreadable content from unknown names (#472, listed=%s)', async listed => {
+    const memoryService = {
+      findState: jest.fn().mockResolvedValue(listed ? { id: 'state-7', sessionId: 's1' } : null),
+      getState: jest.fn().mockResolvedValue(null)
+    };
+    const tool = createTool(memoryService, {
+      getWorkspaceByNameOrId: jest.fn().mockResolvedValue({ id: 'w1', name: 'Research' })
+    });
+    const result = await tool.execute({
+      context: { workspaceId: 'Research', sessionId: 's1', memory: 'Resuming work', goal: 'Read a checkpoint' },
+      name: 'Checkpoint'
+    });
+    expect(result.success).toBe(false);
+    if (listed) {
+      expect(result.error).toContain('state-7');
+      expect(result.error).toMatch(/content could not be read/i);
+      expect(result.error).toMatch(/sync conflict/i);
+      expect(result.error).not.toMatch(/not found|listStates/i);
+    } else {
+      expect(result.error).toMatch(/not found.*listStates/i);
+      expect(memoryService.getState).not.toHaveBeenCalled();
+    }
+  });
+
   it('returns a clear error when the scoped workspace name cannot be resolved', async () => {
     const memoryService = {
       getStates: jest.fn(),

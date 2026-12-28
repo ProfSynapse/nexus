@@ -17,6 +17,18 @@ Fix: run `scripts/check_schema_consistency.py`, then re-verify both install path
 Unsupported. Add a new column and reshape in `migrationFn`, or leave the old column
 in place unused. Never edit a shipped migration to make it look right.
 
+## A saved state is listed but cannot be loaded, or its archive status disagrees
+
+Check the metadata row and the workspace stream separately. A missing
+`state_saved` event can leave a visible row with no readable content (#472).
+Look for unsynced shards or conflict copies before considering a rebuild.
+
+When the event is present, warm the body cache before replaying a remote
+`state_updated` event (#473). Check both archive and restore against the list
+filter. Cache pending reads in the shared query cache so a read that finishes
+after invalidation cannot restore a stale snapshot. Retry missing content
+without waiting for a cache timeout.
+
 ## "Data vanished after a rebuild"
 
 A write reached SQLite without a corresponding JSONL event, or the event has a type

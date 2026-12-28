@@ -312,3 +312,5 @@ On Linux Obsidian 1.15.1, command-first `eval` reached the focused vault. Vault-
 - 2026-12-10: Rounded chat header controls were checked by before/after screenshots and computed styles in the running app; the mobile CSS probe used computed dimensions because adding the mobile body class can hide the desktop layout. Provider-configuration acceptance was checked separately from microphone/audio behavior. No procedure change.
 
 - 2026-12-11 | On Linux, vault-first eval initially reported a missing command. Vault-first dev:debug on, eval, plugin:reload id=nexus and dev:errors then worked. Tested the real recording suggestion insertion and model discovery in the isolated test vault. Restored plugin assets. Existing live-loop guidance covers this.
+
+- 2026-12-28 | Verified the isolated Linux headless route with --ozone-platform=headless and --remote-debugging-port. Group SIGTERM caused a GPU shutdown error. After a clean restart, await app.plugins.disablePlugin('nexus') followed by window.close() exited cleanly and removed the scratch IPC socket. Updated protocols/headless-obsidian.md.

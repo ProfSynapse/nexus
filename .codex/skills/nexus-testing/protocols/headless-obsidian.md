@@ -23,7 +23,10 @@ would replace the owner's vault list. Run a second, isolated instance instead:
 - Wait for `app.workspace.layoutReady` first; `app` is undefined for several seconds.
 - The headless window is about 200 px wide. Call `Emulation.setDeviceMetricsOverride`
   (1439x959 matches the published captures) before taking a screenshot.
-- Stop it by process group, then confirm nothing still names the scratch folder.
+- Once the scratch vault name is confirmed, run `await app.plugins.disablePlugin('nexus')`
+  and then `window.close()` in its DevTools session. Verify that the recorded
+  process group exited. Use SIGTERM on that group only if needed. Signalling
+  every Electron child at once can trip a fatal GPU-process error during exit.
 
 ## Steps
 

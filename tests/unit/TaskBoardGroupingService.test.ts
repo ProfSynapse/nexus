@@ -1,3 +1,5 @@
+import { createFakeRoot } from '../mocks/obsidian/dom';
+import { TaskBoardRenderer } from '../../src/ui/tasks/services/TaskBoardRenderer';
 import type { TaskBoardViewState } from '../../src/ui/tasks/taskBoardNavigation';
 import type { TaskBoardTask } from '../../src/ui/tasks/taskBoardTypes';
 import { TaskBoardGroupingService } from '../../src/ui/tasks/services/TaskBoardGroupingService';
@@ -48,6 +50,45 @@ describe('TaskBoardGroupingService', () => {
         children: [solo]
       })
     );
+  });
+
+  it('keeps an open parent actionable when all of its children are done (#470)', () => {
+    const parent = createTask({ id: 'parent' });
+    const child = createTask({ id: 'child', parentTaskId: parent.id, status: 'done' });
+    const tasks = [parent, child];
+    const todo = TaskBoardGroupingService.groupTasksByParent(tasks, [parent], {});
+    const done = TaskBoardGroupingService.groupTasksByParent(tasks, [child], {});
+    expect(todo.flatMap(group => group.children)).toEqual([parent]);
+    expect(done).toMatchObject([{ parentTask: parent, children: [child], progress: { done: 1, total: 1 } }]);
+  });
+
+  it('keeps the top parent visible when its only child is itself a swimlane', () => {
+    const top = createTask({ id: 'top' });
+    const middle = createTask({ id: 'middle', parentTaskId: top.id });
+    const leaf = createTask({ id: 'leaf', parentTaskId: middle.id });
+    const tasks = [leaf, middle, top];
+    const groups = TaskBoardGroupingService.groupTasksByParent(tasks, tasks, {});
+    expect(groups).toMatchObject([{ parentTask: middle, children: [leaf] }, { parentTask: null, children: [top] }]);
+  });
+
+  it('counts only matching tasks, including parents shown as headers (#470)', () => {
+    const parent = createTask({ id: 'parent', title: 'Planning' });
+    const child = createTask({ id: 'child', parentTaskId: parent.id, title: 'Write' });
+    const done = createTask({ id: 'done', parentTaskId: parent.id, title: 'Write', status: 'done' });
+    const tasks = [parent, child, done];
+    const root = createFakeRoot();
+    const render = (filtered: TaskBoardTask[], search = '') => {
+      new TaskBoardRenderer({
+        app: {} as never,
+        component: { registerDomEvent: jest.fn() } as never,
+        getDragTaskId: () => null, setDragTaskId: jest.fn(), getCollapsedSwimlanes: () => new Set(),
+        groupTasksByParent: column => TaskBoardGroupingService.groupTasksByParent(tasks, column, { search }),
+        onTaskStatusDrop: jest.fn(), onEditTask: jest.fn(), onDeleteTask: jest.fn(), onFlushPendingEvent: jest.fn()
+      }).renderColumns(root as unknown as HTMLElement, filtered);
+      return root.querySelectorAll('.nexus-task-board-column-count').map(el => el.textContent);
+    };
+    expect(render(tasks)).toEqual(['2', '0', '1', '0']);
+    expect(render([child, done], 'Write')).toEqual(['1', '0', '1', '0']);
   });
 
   it('computes swimlane progress across filtered siblings only', () => {
