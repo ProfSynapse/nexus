@@ -674,7 +674,11 @@ function safeText(response: { text: string }): string | undefined {
 }
 
 function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max)}...` : value;
+  if (value.length <= max) return value;
+  const last = value.charCodeAt(max - 1);
+  const next = value.charCodeAt(max);
+  const cutsPair = last >= 0xd800 && last <= 0xdbff && next >= 0xdc00 && next <= 0xdfff;
+  return `${value.slice(0, cutsPair ? max - 1 : max)}...`;
 }
 
 function base64ToArrayBuffer(data: string): ArrayBuffer {

@@ -374,6 +374,26 @@ describe('GoogleVideoAdapter (Gemini Omni Flash, Interactions API)', () => {
 
       await expect(adapter().generate(request())).rejects.toThrow(/returned no video for "gemini-omni-1.2-flash".*The model said: "I cannot make that video\."/);
     });
+
+    it.each([
+      ['a surrogate pair crossing the limit', `${'a'.repeat(299)}😀tail`, `${'a'.repeat(299)}...`],
+      ['a surrogate pair ending at the limit', `${'a'.repeat(298)}😀tail`, `${'a'.repeat(298)}😀...`],
+      ['a surrogate pair starting after the limit', `${'a'.repeat(300)}😀`, `${'a'.repeat(300)}...`],
+      ['emoji exactly at the limit', '😀'.repeat(150), '😀'.repeat(150)],
+      ['emoji beyond the limit', '😀'.repeat(151), `${'😀'.repeat(150)}...`],
+      ['plain text beyond the limit', 'a'.repeat(301), `${'a'.repeat(300)}...`],
+      ['a negative value', '-1000000', '-1000000'],
+      ['a million', '1000000', '1000000'],
+      ['a larger value', '1000000000000', '1000000000000'],
+    ])('preserves the model text for %s', async (_case, text, expected) => {
+      mockGoogle({
+        'POST /interactions': {
+          json: { id: 'v1_text', status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text }] }] },
+        },
+      });
+
+      await expect(adapter().generate(request())).rejects.toThrow(`The model said: "${expected}"`);
+    });
   });
 
   describe('timeout and abort', () => {
